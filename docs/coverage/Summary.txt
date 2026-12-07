@@ -1,23 +1,23 @@
 Summary
-  Generated on: 07/12/2026 - 22:38:10
-  Coverage date: 07/12/2026 - 22:37:43
+  Generated on: 07/12/2026 - 23:02:55
+  Coverage date: 07/12/2026 - 23:02:29
   Parser: Cobertura
   Assemblies: 5
-  Classes: 24
-  Files: 21
-  Line coverage: 30.7%
-  Covered lines: 569
-  Uncovered lines: 1281
-  Coverable lines: 1850
-  Total lines: 3654
-  Branch coverage: 35.6% (224 of 628)
-  Covered branches: 224
-  Total branches: 628
-  Method coverage: 40% (88 of 220)
-  Full method coverage: 31.3% (69 of 220)
-  Covered methods: 88
-  Fully covered methods: 69
-  Total methods: 220
+  Classes: 26
+  Files: 22
+  Line coverage: 34.9%
+  Covered lines: 705
+  Uncovered lines: 1311
+  Coverable lines: 2016
+  Total lines: 3878
+  Branch coverage: 35.4% (230 of 648)
+  Covered branches: 230
+  Total branches: 648
+  Method coverage: 41.3% (95 of 230)
+  Full method coverage: 32.6% (75 of 230)
+  Covered methods: 95
+  Fully covered methods: 75
+  Total methods: 230
 
 ParentalControl                                           20.7%
   ParentalControl.Application.ProtectionRunner             8.7%
@@ -34,6 +34,7 @@ ParentalControl.Configuration                              100%
   ParentalControl.Configuration.CategoryListOptions        100%
   ParentalControl.Configuration.ProtectionOptions          100%
   ParentalControl.Configuration.TrackingOptions            100%
+  ParentalControl.Configuration.UiOptions                  100%
 
 ParentalControl.Management                                12.5%
   ParentalControl.Management.TaskSchedulerService            0%
@@ -45,10 +46,11 @@ ParentalControl.Tracking                                  57.2%
   ParentalControl.Tracking.TrackingRecord                  100%
   ParentalControl.Tracking.TrackingWorker                 21.1%
 
-ParentalControl.UI.WPF                                       8%
+ParentalControl.UI.WPF                                    25.3%
   ParentalControl.UI.WPF.App                                 0%
   ParentalControl.UI.WPF.CategorySettingViewModel         52.2%
-  ParentalControl.UI.WPF.MainViewModel                       4%
+  ParentalControl.UI.WPF.Localization.UiStrings           98.5%
+  ParentalControl.UI.WPF.MainViewModel                     3.8%
   ParentalControl.UI.WPF.MainWindow                          0%
   ParentalControl.UI.WPF.RelayCommand                       80%
   ParentalControl.UI.WPF.TrackingHistoryItem                 0%

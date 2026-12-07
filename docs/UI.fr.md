@@ -5,6 +5,8 @@
 ## Sommaire
 
 - [Vue d'ensemble](#vue-densemble)
+- [Langue](#langue)
+- [Langue](#langue)
 - [Écrans](#ecrans)
 - [Flux opérationnel](#flux-operationnel)
 - [Composants UML](#composants-uml)
@@ -16,6 +18,11 @@
 
 L'interface WPF utilise .NET 10 et le projet `ParentalControl.Management`.
 Elle n'appelle pas directement SQLite, netsh, sc.exe, firewall ou hosts.
+
+## Langue
+
+La barre supérieure propose italien, anglais, espagnol et français.
+Le choix est enregistré dans `ParentalControl.Ui.Language` dans `appsettings.json`.
 
 ## Écrans
 

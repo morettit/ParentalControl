@@ -2,6 +2,9 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.IO;
+using Microsoft.Extensions.Configuration;
+using ParentalControl.Configuration;
+using ParentalControl.UI.WPF.Localization;
 
 namespace ParentalControl.UI.WPF;
 
@@ -10,6 +13,19 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        var language = "it-IT";
+        var path = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
+        if (File.Exists(path))
+        {
+            var builder = new ConfigurationBuilder()
+                .SetBasePath(AppContext.BaseDirectory)
+                .AddJsonFile("appsettings.json", optional: false);
+            var options = builder.Build()
+                .GetSection(ProtectionOptions.SectionName)
+                .Get<ProtectionOptions>();
+            language = options?.Ui.Language ?? language;
+        }
+        UiStrings.Apply(language);
         var args = Environment.GetCommandLineArgs();
         var captureIndex = Array.FindIndex(
             args,

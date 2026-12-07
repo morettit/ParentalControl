@@ -325,6 +325,8 @@ firewall, DNS or hosts directly. Screens, UML sequence/components/classes and BP
 [docs/UI.en.md](docs/UI.en.md), with [Italian](docs/UI.md),
 [French](docs/UI.fr.md) and [Spanish](docs/UI.es.md) variants.
 
+The UI includes a language selector for Italian, English, Spanish and French. The choice is saved in `ParentalControl.Ui.Language`.
+
 ### WPF screenshots
 
 **Dashboard**
@@ -345,10 +347,10 @@ firewall, DNS or hosts directly. Screens, UML sequence/components/classes and BP
 
 The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The initial measurement reports:
 
-- 82 passing functional tests;
+- 93 passing functional tests;
 - 11 passing SAST tests;
-- 30.8% line coverage;
-- 35.4% branch coverage;
+- 35.0% line coverage;
+- 35.3% branch coverage;
 - `SQLiteTrackingStore`: 99.3%;
 - `TrackingRecord`: 100%;
 - `CategoryListDownloader`: 48.2%;

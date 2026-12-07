@@ -2,6 +2,7 @@ using System.IO;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 using ParentalControl.UI.WPF;
+using ParentalControl.UI.WPF.Localization;
 
 namespace ParentalControl.Tests;
 
@@ -77,6 +78,36 @@ public sealed class ManagementCoverageTests
             maximum,
             "Value");
         Assert.Equal(expected, string.IsNullOrEmpty(error));
+    }
+
+    [Theory]
+    [InlineData("it-IT", "it-IT")]
+    [InlineData("en-US", "en-US")]
+    [InlineData("es-ES", "es-ES")]
+    [InlineData("fr-FR", "fr-FR")]
+    [InlineData("xx-XX", "it-IT")]
+    [InlineData("", "it-IT")]
+    public void UiLanguage_NormalizesSupportedCultures(
+        string culture,
+        string expected)
+    {
+        Assert.Equal(
+            expected,
+            UiStrings.NormalizeCulture(culture));
+    }
+
+    [Theory]
+    [InlineData("it-IT", "Aggiorna")]
+    [InlineData("en-US", "Refresh")]
+    [InlineData("es-ES", "Actualizar")]
+    [InlineData("fr-FR", "Actualiser")]
+    [InlineData("xx-XX", "Aggiorna")]
+    public void UiStrings_ReturnLocalizedRefreshText(
+        string culture,
+        string expected)
+    {
+        UiStrings.Apply(culture);
+        Assert.Equal(expected, UiStrings.Get("Refresh"));
     }
 
     [Theory]

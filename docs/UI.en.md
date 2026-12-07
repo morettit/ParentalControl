@@ -5,6 +5,8 @@
 ## Table of contents
 
 - [Overview](#overview)
+- [Language](#language)
+- [Language](#language)
 - [Screens](#screens)
 - [Operational flow](#operational-flow)
 - [UML component diagram](#uml-component-diagram)
@@ -20,6 +22,11 @@ It does not access SQLite, netsh, sc.exe, firewall or hosts directly.
 ```text
 MainWindow -> MainViewModel -> Management Services -> SQLite/Windows
 ```
+
+## Language
+
+The top toolbar contains a language selector for Italian, English, Spanish and French.
+The selection is saved in `ParentalControl.Ui.Language` inside `appsettings.json`.
 
 
 ## Screenshots

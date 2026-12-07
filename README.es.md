@@ -281,8 +281,8 @@ La base SQLite, las migraciones SQL y la recuperación están descritas en
 
 ## SAST y cobertura
 
-La última medición con Cobertura indica 68 pruebas funcionales y 11 SAST aprobadas,
-con 30,8 % de líneas cubiertas y 35,4 % de ramas cubiertas.
+La última medición con Cobertura indica 93 pruebas funcionales y 11 SAST aprobadas,
+con 35,0 % de líneas cubiertas y 35,3 % de ramas cubiertas.
 Consultar [docs/README.coverage.es.md](docs/README.coverage.es.md) y
 [docs/SECURITY-REVIEW.es.md](docs/SECURITY-REVIEW.es.md).
 
@@ -317,6 +317,8 @@ La interfaz WPF utiliza Management sin acceder directamente a SQLite, netsh, sc.
 firewall, DNS o hosts. UML, secuencia, BPMN y pantallas están en
 [docs/UI.es.md](docs/UI.es.md), [docs/UI.md](docs/UI.md),
 [docs/UI.en.md](docs/UI.en.md) y [docs/UI.fr.md](docs/UI.fr.md).
+
+La UI ofrece italiano, inglés, español y francés. La selección se guarda en `ParentalControl.Ui.Language`.
 
 ### Capturas WPF
 

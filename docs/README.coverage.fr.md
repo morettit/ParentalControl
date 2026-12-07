@@ -32,12 +32,12 @@ Mesure du 2026-12-06.
 
 | Métrique | Résultat |
 |---|---:|
-| Couverture de lignes | 30,8 % |
-| Couverture de branches | 35,4 % |
+| Couverture de lignes | 35,0 % |
+| Couverture de branches | 35,3 % |
 | Lignes couvertes | 524 sur 1410 |
 | Branches couvertes | rapport Cobertura à jour |
 | Méthodes couvertes | rapport Cobertura à jour |
-| Tests | 57 fonctionnels + 10 SAST |
+| Tests | 93 fonctionnels + 11 SAST |
 
 | Assembly | Couverture de lignes |
 |---|---:|

@@ -5,6 +5,8 @@
 ## Índice
 
 - [Descripción general](#descripción-general)
+- [Idioma](#idioma)
+- [Idioma](#idioma)
 - [Pantallas](#pantallas)
 - [Flujo operativo](#flujo-operativo)
 - [Componentes UML](#componentes-uml)
@@ -16,6 +18,11 @@
 
 La UI WPF usa .NET 10 y se comunica con `ParentalControl.Management`.
 No accede directamente a SQLite, netsh, sc.exe, firewall o hosts.
+
+## Idioma
+
+La barra superior permite elegir italiano, inglés, español y francés.
+La selección se guarda en `ParentalControl.Ui.Language` dentro de `appsettings.json`.
 
 ## Pantallas
 

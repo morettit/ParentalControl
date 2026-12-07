@@ -13,6 +13,7 @@ using Microsoft.Extensions.Configuration;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 using ParentalControl.Tracking;
+using ParentalControl.UI.WPF.Localization;
 
 namespace ParentalControl.UI.WPF;
 
@@ -28,12 +29,16 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
     private string _trackingStatus = "Attivo";
     private string _databaseStatus = "Da verificare";
     private string _hostsStatus = "Configurato";
+    private string _selectedLanguage = "it-IT";
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public MainViewModel()
     {
         _options = LoadOptions();
+        _selectedLanguage = UiStrings.NormalizeCulture(
+            _options.Ui.Language);
+        UiStrings.Apply(_selectedLanguage);
         _maintenance = new TrackingMaintenanceService(_options.Tracking);
         var cliExecutable = Path.Combine(
             AppContext.BaseDirectory,
@@ -222,6 +227,25 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
     public ICommand AddCategoryCommand { get; }
     public ICommand RemoveCategoryCommand { get; }
     public ICommand AddBlockedDomainCommand { get; }
+
+    public IReadOnlyCollection<string> AvailableLanguages =>
+        UiStrings.SupportedCultures;
+
+    public string SelectedLanguage
+    {
+        get => _selectedLanguage;
+        set
+        {
+            var normalized = UiStrings.NormalizeCulture(value);
+            if (_selectedLanguage == normalized)
+            {
+                return;
+            }
+            _selectedLanguage = normalized;
+            UiStrings.Apply(normalized);
+            OnPropertyChanged();
+        }
+    }
 
     public string Error =>
         ValidateAll();
@@ -424,6 +448,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
             int.Parse(BackupCountText, CultureInfo.InvariantCulture);
         tracking["SchemaVersion"] = _options.Tracking.SchemaVersion;
         parental["Tracking"] = tracking;
+
+        var ui = parental["Ui"] as JsonObject
+                 ?? new JsonObject();
+        ui["Language"] = SelectedLanguage;
+        parental["Ui"] = ui;
 
         var categoryLists = new JsonObject();
         foreach (var category in Categories)

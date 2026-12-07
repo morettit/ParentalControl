@@ -140,6 +140,9 @@ SQLite, firewall, DNS o file hosts. Schermate, sequenze UML, classi UML e BPMN s
 [docs/UI.md](docs/UI.md), con traduzioni
 [docs/UI.en.md](docs/UI.en.md), [docs/UI.fr.md](docs/UI.fr.md) e [docs/UI.es.md](docs/UI.es.md).
 
+La barra superiore della UI include il selettore lingua in italiano, inglese, spagnolo e francese.
+La scelta viene salvata in `ParentalControl.Ui.Language` nell'`appsettings.json`.
+
 ### Schermate UI
 
 **Dashboard**
@@ -160,10 +163,10 @@ SQLite, firewall, DNS o file hosts. Schermate, sequenze UML, classi UML e BPMN s
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione iniziale registra:
 
-- 82 test funzionali superati;
+- 93 test funzionali superati;
 - 11 test SAST superati;
-- 30,8% line coverage;
-- 35,4% branch coverage;
+- 35,0% line coverage;
+- 35,3% branch coverage;
 - `SQLiteTrackingStore`: 99,3%;
 - `TrackingRecord`: 100%;
 - `CategoryListDownloader`: 48,2%;

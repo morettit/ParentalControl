@@ -10,6 +10,7 @@ public sealed class ProtectionOptions
     public bool UpdateHostsFile { get; set; } = true;
     public bool UpdateFirewallRules { get; set; } = false;
     public TrackingOptions Tracking { get; set; } = new();
+    public UiOptions Ui { get; set; } = new();
 }
 
 public sealed class CategoryListOptions
@@ -31,4 +32,9 @@ public sealed class TrackingOptions
     public int RetentionMaintenanceIntervalHours { get; set; } = 24;
     public int DnsPort { get; set; } = 53;
     public string UpstreamDns { get; set; } = "1.1.1.1";
+}
+
+public sealed class UiOptions
+{
+    public string Language { get; set; } = "it-IT";
 }

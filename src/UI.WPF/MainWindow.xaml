@@ -142,33 +142,42 @@
         </Grid.ColumnDefinitions>
 
         <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="ParentalControl" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
-          <TextBlock Text="Protezione e manutenzione del dispositivo" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0"/>
+          <TextBlock Text="{DynamicResource AppTitle}" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+          <TextBlock Text="{DynamicResource AppSubtitle}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0"/>
         </StackPanel>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="{DynamicResource Language}" VerticalAlignment="Center" Margin="0,0,8,0"
+                     Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+          <ComboBox Width="92"
+                    Height="36"
+                    ItemsSource="{Binding AvailableLanguages}"
+                    SelectedItem="{Binding SelectedLanguage, UpdateSourceTrigger=PropertyChanged}"
+                    Margin="0,0,12,0"
+                    VerticalContentAlignment="Center"/>
           <Border Background="{StaticResource AccentLightBrush}" BorderBrush="#BFD8E4" BorderThickness="1"
                   CornerRadius="16" Padding="12,6" Margin="0,0,12,0">
             <TextBlock Text="{Binding TaskStatus}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentDarkBrush}"/>
           </Border>
-          <Button Content="Aggiorna stato" Command="{Binding RefreshStatusCommand}" Margin="0,0,8,0"/>
-          <Button Content="Installa task" Style="{StaticResource PrimaryButton}" Command="{Binding InstallTaskCommand}"/>
+          <Button Content="{DynamicResource Refresh}" Command="{Binding RefreshStatusCommand}" Margin="0,0,8,0"/>
+          <Button Content="{DynamicResource InstallTask}" Style="{StaticResource PrimaryButton}" Command="{Binding InstallTaskCommand}" Margin="0,0,8,0"/>
+          <Button Content="{DynamicResource RemoveTask}" Command="{Binding RemoveTaskCommand}"/>
         </StackPanel>
       </Grid>
     </Border>
 
     <Border Grid.Row="1" Grid.Column="0" Background="#EEF3F6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
       <StackPanel Margin="12">
-        <TextBlock Text="NAVIGAZIONE" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="10,8,10,10"/>
-        <RadioButton x:Name="DashboardNav" Content="Panoramica" IsChecked="True" GroupName="Navigation"
+        <TextBlock Text="{DynamicResource Navigation}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="10,8,10,10"/>
+        <RadioButton x:Name="DashboardNav" Content="{DynamicResource Dashboard}" IsChecked="True" GroupName="Navigation"
                      Checked="Navigation_Checked" Tag="0" Style="{StaticResource NavigationRadioButton}"/>
-        <RadioButton Content="Protezione" GroupName="Navigation"
+        <RadioButton Content="{DynamicResource Protection}" GroupName="Navigation"
                      Checked="Navigation_Checked" Tag="1" Style="{StaticResource NavigationRadioButton}"/>
-        <RadioButton Content="Impostazioni" GroupName="Navigation"
+        <RadioButton Content="{DynamicResource Settings}" GroupName="Navigation"
                      Checked="Navigation_Checked" Tag="2" Style="{StaticResource NavigationRadioButton}"/>
-        <RadioButton Content="Database" GroupName="Navigation"
+        <RadioButton Content="{DynamicResource Database}" GroupName="Navigation"
                      Checked="Navigation_Checked" Tag="3" Style="{StaticResource NavigationRadioButton}"/>
-        <RadioButton Content="Cronologia" GroupName="Navigation"
+        <RadioButton Content="{DynamicResource History}" GroupName="Navigation"
                      Checked="Navigation_Checked" Tag="4" Style="{StaticResource NavigationRadioButton}"/>
       </StackPanel>
     </Border>

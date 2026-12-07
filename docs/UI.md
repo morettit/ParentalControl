@@ -5,6 +5,8 @@
 ## Indice
 
 - [Panoramica](#panoramica)
+- [Lingua](#lingua)
+- [Lingua](#lingua)
 - [Schermate](#schermate)
 - [Flusso operativo](#flusso-operativo)
 - [Diagramma UML dei componenti](#diagramma-uml-dei-componenti)
@@ -16,6 +18,23 @@
 
 La UI WPF usa .NET 10 e comunica con il progetto `ParentalControl.Management`.
 Non contiene logica diretta per SQLite, netsh, sc.exe, firewall o file hosts.
+
+## Lingua
+
+La barra superiore permette di scegliere italiano, inglese, spagnolo e francese.
+La selezione viene salvata in `ParentalControl.Ui.Language` dentro `appsettings.json`.
+
+## Lingua
+
+La barra superiore include un selettore per:
+
+- Italiano (`it-IT`);
+- Inglese (`en-US`);
+- Spagnolo (`es-ES`);
+- Francese (`fr-FR`).
+
+La lingua selezionata viene salvata in `ParentalControl.Ui.Language` dentro
+`appsettings.json` e applicata in fase di avvio dall'interfaccia.
 
 La UI e il task schedulato condividono gli stessi servizi core:
 
