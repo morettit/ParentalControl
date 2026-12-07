@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/Configuration/ParentalControl.Configuration.csproj" />
+  <Project Path="ParentalControl.csproj" />
+  <Project Path="src/Tests/ParentalControl.Tests.csproj" />
+  <Project Path="src/Tracking/ParentalControl.Tracking.csproj" />
+</Solution>

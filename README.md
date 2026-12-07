@@ -1,0 +1,375 @@
+# ParentalControl
+
+**Lingue:** [English](README.en.md) | [Español](README.es.md) | [Français](README.fr.md) | Italiano
+
+## Indice
+
+- [Panoramica](#panoramica)
+- [Configurazione](#configurazione)
+- [Fonti aggiuntive](#fonti-aggiuntive)
+- [Schema SQLite del tracking](#schema-sqlite-del-tracking)
+- [Deploy del proxy DNS locale](#deploy-del-proxy-dns-locale)
+- [Diagrammi UML](#diagrammi-uml)
+- [Flusso BPMN](#flusso-bpmn)
+- [Compilazione](#compilazione)
+- [Installazione](#installazione)
+- [Visual Studio e unit test](#visual-studio-e-unit-test)
+- [Misurazione SAST e copertura](#misurazione-sast-e-copertura)
+
+## Panoramica
+
+Applicazione C# per Windows che combina:
+
+- blocco di domini nel file `hosts`;
+- scaricamento periodico di blocklist per categoria;
+- blocco DNS tramite file `hosts`, senza bloccare indirizzi IP condivisi;
+- esecuzione continua come servizio Windows o task schedulato all'avvio.
+
+Questa soluzione blocca domini tramite `hosts` e non è un filtro professionale a categorie.
+VPN, DNS crittografati o altre configurazioni possono limitarne l'efficacia.
+
+## Configurazione
+
+Modificare `appsettings.json`:
+
+```json
+{
+  "ParentalControl": {
+    "BlockedDomains": [],
+    "CategoryLists": {
+      "adult": {
+        "Enabled": false,
+        "Urls": [
+          "https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn/hosts"
+        ]
+      },
+      "gambling": {
+        "Enabled": false,
+        "Urls": [
+          "https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling/hosts"
+        ]
+      }
+    },
+    "RefreshIntervalMinutes": 60,
+    "UpdateHostsFile": true,
+    "UpdateFirewallRules": false
+  }
+}
+```
+
+La configurazione può scaricare blocklist mantenute da StevenBlack/hosts o da fonti mirror,
+convertirle in domini validi e aggiornare il file `hosts`. La copia scaricata
+viene salvata in `C:\ProgramData\ParentalControl\lists` e viene usata se la rete non e disponibile.
+Non vengono più create regole firewall basate sugli IP.
+
+Ogni categoria contiene esclusivamente:
+
+- `Enabled`: attiva o disattiva la categoria;
+- `Urls`: elenco delle fonti da cui scaricare i domini.
+
+Tutte le categorie presenti sono disabilitate finché `Enabled` non viene impostato a `true`.
+È possibile aggiungerne altre creando una nuova voce con lo stesso formato.
+Per una categoria possono essere specificate più fonti dentro `Urls`.
+
+## Fonti aggiuntive
+
+- **StevenBlack/hosts**: collezione consolidata mantenuta dal progetto, originariamente verificata con
+  fonti multiple, usata per contenuti adulti, gambling, social e fake news.
+- **OISD NSFW**: https://oisd.nl/ mantiene una lista NSFW esplicita. È stata aggiunta come fonte
+  indipendente adulta e supporta domini wildcard.
+- **ShadowWhisperer BlockLists**: repository pubblico focalizzato su categorie. Il file Gambling
+  distingue casinò e scommesse ed è stato aggiunto alla categoria omonima.
+- **HaGeZi DNS Blocklists**: progetto pubblico con liste tematiche; aggiunte per gambling,
+  malware/phishing, social, fake/scam e tracking nativo Windows/Office.
+- **hMirror/URLhaus**: mirror mantenuto del feed URLhaus, aggiunto come seconda sorgente malware
+  indipendente dalla lista principale URLhaus.
+
+## Compilazione
+
+```powershell
+dotnet publish -c Release -r win-x64 --self-contained false -o publish
+```
+
+## Installazione
+
+Aprire PowerShell come amministratore nella cartella `publish`:
+
+```powershell
+.\ParentalControl.exe --install-service
+```
+
+Alternativa con task schedulato:
+
+```powershell
+.\ParentalControl.exe --install-task
+```
+
+Per rimuovere:
+
+```powershell
+.\ParentalControl.exe --uninstall-service
+.\ParentalControl.exe --uninstall-task
+```
+
+## Visual Studio e unit test
+
+Aprire `ParentalControl.slnx` in Visual Studio o eseguire dalla riga di comando:
+
+```powershell
+dotnet restore ParentalControl.slnx
+dotnet build ParentalControl.slnx -c Release
+dotnet test ParentalControl.slnx -c Release
+```
+
+Il progetto `ParentalControl.Tests` contiene test xUnit per parsing delle blocklist, formati
+hosts/Adblock/wildcard, normalizzazione dei domini e deduplicazione delle righe `hosts`.
+
+## Misurazione SAST e copertura
+
+La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione iniziale registra:
+
+- 48 test superati;
+- 36,3% line coverage;
+- 43,5% branch coverage;
+- `SQLiteTrackingStore`: 99,3%;
+- `TrackingRecord`: 100%;
+- `CategoryListDownloader`: 48,2%;
+- `HostsBlocker`: 34,0%.
+
+Il report completo e i comandi ripetibili sono descritti in
+[docs/README.coverage.md](docs/README.coverage.md).
+La verifica SAST e le relative correzioni sono documentate in
+[docs/SECURITY-REVIEW.md](docs/SECURITY-REVIEW.md).
+
+La soluzione è considerata efficacemente coperta solo a partire da almeno l'80% delle linee
+e dell'80% dei rami del codice di produzione. Attualmente la copertura è inferiore al target
+e richiede integrazione Windows per installer, firewall, host e socket live.
+
+Report coverage tradotti:
+[English](docs/README.coverage.en.md) |
+[Español](docs/README.coverage.es.md) |
+[Français](docs/README.coverage.fr.md) |
+Italiano
+
+La soluzione è organizzata in quattro progetti .NET 10:
+
+- `ParentalControl`: applicazione Windows, hosting e integrazione con Windows;
+- `ParentalControl.Configuration`: modello tipizzato delle opzioni e delle categorie;
+- `ParentalControl.Tracking`: database SQLite embedded e retention dei dati;
+- `ParentalControl.Tests`: suite xUnit indipendente dall'esecuzione come servizio.
+
+## Struttura delle cartelle
+
+```text
+src/
+  Application/
+    Program.cs
+    ProtectionRunner.cs
+    ProtectionWorker.cs
+  Blocklists/
+    CategoryListDownloader.cs
+  Networking/
+    DomainResolver.cs
+  Windows/
+    FirewallBlocker.cs
+    HostsBlocker.cs
+    ProcessRunner.cs
+    WindowsRegistration.cs
+src/Configuration/
+src/Tracking/
+src/Tests/
+```
+
+- `Application`: entry point, comandi CLI e orchestrazione dei worker.
+- `Blocklists`: download, parsing e cache delle liste per categoria.
+- `Networking`: risoluzione DNS e operazioni di rete.
+- `Windows`: file `hosts`, firewall, processi e installazione servizio/task.
+- `Configuration`: modelli tipizzati delle opzioni.
+- `Tracking`: DNS proxy locale, SQLite e retention.
+- `Tests`: test xUnit indipendenti dalla macchina reale.
+
+## Schema SQLite del tracking
+
+Il database predefinito è:
+
+```text
+C:\ProgramData\ParentalControl\data\tracking.db
+```
+
+È configurato in modalità WAL con scritture sincrone `NORMAL`. Il progetto usa transazioni
+SQLite per batch e retention.
+
+### `blocked_attempts`
+
+Contiene i tentativi recenti per i primi 30 giorni.
+
+| Colonna | Tipo | Vincolo | Descrizione |
+|---|---|---|---|
+| `id` | INTEGER | PRIMARY KEY, AUTOINCREMENT | Identificatore interno dell'evento |
+| `timestamp_utc` | TEXT | NOT NULL | Timestamp ISO 8601 in UTC |
+| `domain` | TEXT | NOT NULL | Dominio normalizzato, senza port, URL o wildcard |
+| `category` | TEXT | NOT NULL | Categoria configurata responsabile del blocco |
+| `source` | TEXT | NOT NULL | Blocklist o sorgente responsabile |
+| `blocked` | INTEGER | NOT NULL, 0/1 | Esito del tentativo |
+
+Indici:
+
+- `ix_blocked_attempts_timestamp(timestamp_utc)`
+- `ix_blocked_attempts_domain(domain)`
+
+### `domain_daily_aggregates`
+
+Contiene il conteggio giornaliero per dominio nei 90 giorni successivi alla cronologia recente.
+
+| Colonna | Tipo | Vincolo | Descrizione |
+|---|---|---|---|
+| `day_utc` | TEXT | NOT NULL | Giorno UTC nel formato `YYYY-MM-DD` |
+| `domain` | TEXT | NOT NULL | Dominio normalizzato |
+| `category` | TEXT | NOT NULL | Categoria configurata |
+| `access_count` | INTEGER | NOT NULL | Numero totale dei tentativi nel giorno |
+
+Chiave primaria composta:
+
+```text
+PRIMARY KEY (day_utc, domain, category)
+```
+
+Indice: `ix_domain_daily_aggregates_day(day_utc)`.
+
+### `category_monthly_aggregates`
+
+Contiene il conteggio mensile per categoria per l'ultimo anno.
+
+| Colonna | Tipo | Vincolo | Descrizione |
+|---|---|---|---|
+| `month_utc` | TEXT | NOT NULL | Mese UTC nel formato `YYYY-MM` |
+| `category` | TEXT | NOT NULL | Categoria configurata |
+| `access_count` | INTEGER | NOT NULL | Numero totale dei tentativi nel mese |
+
+Chiave primaria composta:
+
+```text
+PRIMARY KEY (month_utc, category)
+```
+
+Indice: `ix_category_monthly_aggregates_month(month_utc)`.
+
+### Politica di retention
+
+- Gli eventi sono conservati in `blocked_attempts` per 30 giorni.
+- Prima dell'eliminazione oltre i 30 giorni, gli eventi vengono aggregati per giorno, dominio e
+  categoria in `domain_daily_aggregates`.
+- Gli aggregati giornalieri per dominio vengono conservati per 90 giorni.
+- Gli stessi eventi vengono anche aggregati per mese e categoria in
+  `category_monthly_aggregates`.
+- Gli aggregati mensili per categoria vengono conservati per 365 giorni.
+- La manutenzione viene eseguita all'avvio e periodicamente secondo
+  `Tracking.RetentionMaintenanceIntervalHours`.
+
+## Diagrammi UML
+
+Il diagramma dei componenti descrive i progetti della solution e i punti di integrazione.
+
+```mermaid
+flowchart LR
+    subgraph Solution["ParentalControl.slnx"]
+        App["ParentalControl\nHost Windows / Worker"]
+        Config["ParentalControl.Configuration\nOpzioni tipizzate"]
+        Tracking["ParentalControl.Tracking\nDNS proxy / SQLite"]
+        Tests["ParentalControl.Tests\nxUnit"]
+    end
+
+    OS["Windows / DNS / Hosts / Firewall"]
+    Sources["Blocklist remote"]
+    DB[("tracking.db\nSQLite WAL")]
+
+    App --> Config
+    App --> Tracking
+    App --> Sources
+    App --> OS
+    Tracking --> DB
+    Tracking --> OS
+    Tests --> App
+    Tests --> Tracking
+    Tests --> Config
+```
+
+Il diagramma delle responsabilità mostra i tre worker principali.
+
+```mermaid
+classDiagram
+    class ProtectionWorker {
+        +ExecuteAsync()
+        -ApplyAsync()
+    }
+    class TrackingWorker {
+        +UpdateBlockedDomains()
+        +TryEnqueue()
+        +ExecuteAsync()
+    }
+    class SQLiteTrackingStore {
+        +InitializeAsync()
+        +WriteAsync()
+        +ApplyRetentionAsync()
+        +ReadRecentAttemptsAsync()
+    }
+    class WindowsRegistration {
+        +InstallServiceAsync()
+        +UninstallServiceAsync()
+        +InstallTaskAsync()
+    }
+    class HostsBlocker {
+        +ApplyAsync()
+        +RemoveAsync()
+    }
+    class CategoryListDownloader {
+        +DownloadAsync()
+    }
+
+    ProtectionWorker --> HostsBlocker
+    ProtectionWorker --> CategoryListDownloader
+    ProtectionWorker --> TrackingWorker
+    TrackingWorker --> SQLiteTrackingStore
+```
+
+## Flusso BPMN
+
+Il processo operativo, rappresentato come diagramma di flusso BPMN-simile:
+
+```mermaid
+flowchart TD
+    Start(["Avvio servizio/task"])
+    Config["Carica appsettings.json"]
+    Sources["Scarica liste per categoria"]
+    Parse["Normalizza e deduplica domini"]
+    Hosts["Aggiorna file hosts"]
+    Mapping["Aggiorna dominio -> categoria"]
+    DNS["Ascolta DNS UDP/TCP su 127.0.0.1:53"]
+    Query{"Dominio bloccato?"}
+    ResponseBlock["Rispondi 0.0.0.0\nAccoda evento"]
+    Forward["Inoltra al DNS upstream"]
+    Batch{"Buffer pronto o\nintervallo trascorso?"}
+    SQLite["Scrivi batch in SQLite"]
+    Retention["Aggrega oltre 30 giorni\nApplica retention 90/365"]
+    Wait["Attendi prossimo ciclo"]
+
+    Start --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    DNS --> Query
+    Query -->|Sì| ResponseBlock --> Batch
+    Query -->|No| Forward --> Wait
+    ResponseBlock --> Wait
+    Wait --> Batch
+    Batch -->|Sì| SQLite --> Retention --> Wait
+    Batch -->|No| Wait
+```
+
+## Deploy del proxy DNS locale
+
+- Il servizio registra in Windows Firewall quattro regole dedicate:
+  ingresso UDP/TCP sulla porta 53 verso `127.0.0.1`;
+  uscita UDP/TCP verso l'upstream configurato (`1.1.1.1` per impostazione predefinita).
+- Le schede di rete fisiche attive vengono configurate per usare `127.0.0.1` come DNS.
+- Il proxy è incluso nell'eseguibile pubblicato; non sono necessari pacchetti aggiuntivi.
+- Dopo l'avvio del servizio viene verificata la presenza del listener TCP e UDP sulla porta 53.
+- Disinstallazione e rimozione del task ripristinano i DNS delle schede attive a DHCP.
+- Il listener inoltra i domini non bloccati a `Tracking.UpstreamDns`.

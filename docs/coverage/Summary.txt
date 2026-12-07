@@ -1,0 +1,41 @@
+Summary
+  Generated on: 06/12/2026 - 21:38:41
+  Coverage date: 06/12/2026 - 21:37:41
+  Parser: Cobertura
+  Assemblies: 3
+  Classes: 15
+  Files: 13
+  Line coverage: 36.3%
+  Covered lines: 362
+  Uncovered lines: 634
+  Coverable lines: 996
+  Total lines: 1727
+  Branch coverage: 43.5% (135 of 310)
+  Covered branches: 135
+  Total branches: 310
+  Method coverage: 56.7% (55 of 97)
+  Full method coverage: 45.3% (44 of 97)
+  Covered methods: 55
+  Fully covered methods: 44
+  Total methods: 97
+
+ParentalControl                                         24%
+  ParentalControl.Application.ProtectionRunner          18%
+  ParentalControl.Application.ProtectionWorker        37.5%
+  ParentalControl.Blocklists.CategoryListDownloader   50.5%
+  ParentalControl.Networking.DomainResolver           72.7%
+  ParentalControl.Windows.FirewallBlocker                0%
+  ParentalControl.Windows.HostsBlocker                36.1%
+  ParentalControl.Windows.ProcessRunner               95.8%
+  ParentalControl.Windows.WindowsRegistration            0%
+  Program                                                0%
+
+ParentalControl.Configuration                          100%
+  ParentalControl.Configuration.CategoryListOptions    100%
+  ParentalControl.Configuration.ProtectionOptions      100%
+  ParentalControl.Configuration.TrackingOptions        100%
+
+ParentalControl.Tracking                              47.3%
+  ParentalControl.Tracking.SQLiteTrackingStore        99.3%
+  ParentalControl.Tracking.TrackingRecord              100%
+  ParentalControl.Tracking.TrackingWorker             23.3%

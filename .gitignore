@@ -1,0 +1,60 @@
+# Visual Studio / .NET
+.vs/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+dist/
+TestResults/
+coverage-report/
+*.trx
+*.coverage
+*.coveragexml
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+
+# Compilers and caches
+*.cache
+*.ilk
+*.obj
+*.pch
+*.pdb
+*.idb
+*.ipdb
+*.iobj
+*.tlog
+*.lastbuildstate
+*.log
+
+# SQLite runtime data
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Windows / application runtime
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# OS-generated temporary files
+*.tmp
+*.temp
+~$*
+
+# IDE-specific files
+*.rsuser
+*.sln.iml
+.idea/
