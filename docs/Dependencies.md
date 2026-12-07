@@ -1,5 +1,7 @@
 # Dependencies
 
+**Lingue:** [English](Dependencies.en.md) | [Español](Dependencies.es.md) | [Français](Dependencies.fr.md) | Italiano
+
 ## NuGet packages
 
 | Project | Direct package | Version | Purpose |

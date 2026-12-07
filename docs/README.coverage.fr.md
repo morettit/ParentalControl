@@ -32,8 +32,8 @@ Mesure du 2026-12-06.
 
 | Métrique | Résultat |
 |---|---:|
-| Couverture de lignes | 36,1 % |
-| Couverture de branches | 42,5 % |
+| Couverture de lignes | 31,5 % |
+| Couverture de branches | 36,4 % |
 | Lignes couvertes | 524 sur 1410 |
 | Branches couvertes | rapport Cobertura à jour |
 | Méthodes couvertes | rapport Cobertura à jour |

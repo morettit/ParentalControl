@@ -33,6 +33,23 @@ public partial class App : Application
 
             window.Show();
             window.UpdateLayout();
+            var tabIndex = Array.FindIndex(
+                args,
+                argument => argument.Equals(
+                    "--capture-tab",
+                    StringComparison.OrdinalIgnoreCase));
+            if (tabIndex >= 0 && tabIndex + 1 < args.Length)
+            {
+                window.MainTabs.SelectedIndex =
+                    args[tabIndex + 1].ToLowerInvariant() switch
+                    {
+                        "protezione" => 1,
+                        "impostazioni" => 2,
+                        "database" => 3,
+                        "cronologia" => 4,
+                        _ => 0
+                    };
+            }
             if (window.DataContext is MainViewModel viewModel)
             {
                 viewModel.SetStatusText(

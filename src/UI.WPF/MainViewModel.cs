@@ -1,27 +1,36 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
+using System.Net;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
 using Microsoft.Extensions.Configuration;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
+using ParentalControl.Tracking;
 
 namespace ParentalControl.UI.WPF;
 
-public sealed class MainViewModel : INotifyPropertyChanged
+public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
 {
     private readonly TrackingMaintenanceService _maintenance;
     private readonly TaskSchedulerService _taskScheduler;
+    private readonly ProtectionOptions _options;
     private string _statusText = "Ready";
+    private CategorySettingViewModel? _selectedCategory;
+    private string _blockedDomain = "";
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public MainViewModel()
     {
-        var options = LoadOptions();
-        _maintenance = new TrackingMaintenanceService(options.Tracking);
+        _options = LoadOptions();
+        _maintenance = new TrackingMaintenanceService(_options.Tracking);
         var cliExecutable = Path.Combine(
             AppContext.BaseDirectory,
             "ParentalControl.exe");
@@ -30,6 +39,29 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 ? cliExecutable
                 : Environment.ProcessPath);
 
+        RefreshIntervalText = _options.RefreshIntervalMinutes.ToString(
+            CultureInfo.InvariantCulture);
+        DnsPortText = _options.Tracking.DnsPort.ToString(
+            CultureInfo.InvariantCulture);
+        UpstreamDns = _options.Tracking.UpstreamDns;
+        DatabasePath = _options.Tracking.DatabasePath;
+        BackupDirectory = _options.Tracking.BackupDirectory;
+        BackupCountText = _options.Tracking.BackupCount.ToString(
+            CultureInfo.InvariantCulture);
+
+        Categories = new ObservableCollection<CategorySettingViewModel>(
+            _options.CategoryLists.Select(category =>
+                new CategorySettingViewModel
+                {
+                    Name = category.Key,
+                    Enabled = category.Value.Enabled,
+                    UrlsText = string.Join(
+                        Environment.NewLine,
+                        category.Value.Urls)
+                }));
+        SelectedCategory = Categories.FirstOrDefault();
+        History = new ObservableCollection<TrackingHistoryItem>();
+
         RefreshStatusCommand = new RelayCommand(RefreshStatusAsync);
         IntegrityCommand = new RelayCommand(IntegrityAsync);
         BackupCommand = new RelayCommand(BackupAsync);
@@ -37,6 +69,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ResetCommand = new RelayCommand(ResetAsync);
         InstallTaskCommand = new RelayCommand(InstallTaskAsync);
         RemoveTaskCommand = new RelayCommand(RemoveTaskAsync);
+        SaveSettingsCommand = new RelayCommand(SaveSettingsAsync);
+        RefreshHistoryCommand = new RelayCommand(RefreshHistoryAsync);
+        AddCategoryCommand = new RelayCommand(AddCategoryAsync);
+        RemoveCategoryCommand = new RelayCommand(RemoveCategoryAsync);
+        AddBlockedDomainCommand = new RelayCommand(AddBlockedDomainAsync);
     }
 
     public string StatusText
@@ -45,10 +82,39 @@ public sealed class MainViewModel : INotifyPropertyChanged
         private set
         {
             _statusText = value;
-            PropertyChanged?.Invoke(this,
-                new PropertyChangedEventArgs(nameof(StatusText)));
+            OnPropertyChanged();
         }
     }
+
+    public ObservableCollection<CategorySettingViewModel> Categories { get; }
+    public ObservableCollection<TrackingHistoryItem> History { get; }
+
+    public CategorySettingViewModel? SelectedCategory
+    {
+        get => _selectedCategory;
+        set
+        {
+            _selectedCategory = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string BlockedDomain
+    {
+        get => _blockedDomain;
+        set
+        {
+            _blockedDomain = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string RefreshIntervalText { get; set; } = "";
+    public string DnsPortText { get; set; } = "";
+    public string UpstreamDns { get; set; } = "";
+    public string DatabasePath { get; set; } = "";
+    public string BackupDirectory { get; set; } = "";
+    public string BackupCountText { get; set; } = "";
 
     public ICommand RefreshStatusCommand { get; }
     public ICommand IntegrityCommand { get; }
@@ -57,6 +123,48 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public ICommand ResetCommand { get; }
     public ICommand InstallTaskCommand { get; }
     public ICommand RemoveTaskCommand { get; }
+    public ICommand SaveSettingsCommand { get; }
+    public ICommand RefreshHistoryCommand { get; }
+    public ICommand AddCategoryCommand { get; }
+    public ICommand RemoveCategoryCommand { get; }
+    public ICommand AddBlockedDomainCommand { get; }
+
+    public string Error =>
+        ValidateAll();
+
+    public string this[string columnName] =>
+        columnName switch
+        {
+            nameof(RefreshIntervalText) => ValidateInteger(
+                RefreshIntervalText,
+                5,
+                1440,
+                "Refresh interval"),
+            nameof(DnsPortText) => ValidateInteger(
+                DnsPortText,
+                1,
+                65535,
+                "DNS port"),
+            nameof(UpstreamDns) => IsValidDnsAddress(UpstreamDns)
+                ? ""
+                : "Enter an IPv4/IPv6 address or valid DNS hostname.",
+            nameof(DatabasePath) => IsValidAbsolutePath(DatabasePath)
+                ? ""
+                : "Enter a valid absolute database path.",
+            nameof(BackupDirectory) => IsValidAbsolutePath(BackupDirectory)
+                ? ""
+                : "Enter a valid absolute backup directory.",
+            nameof(BackupCountText) => ValidateInteger(
+                BackupCountText,
+                1,
+                365,
+                "Backup count"),
+            nameof(BlockedDomain) => string.IsNullOrWhiteSpace(BlockedDomain)
+                || IsValidDomainName(BlockedDomain)
+                    ? ""
+                    : "Enter a valid domain name.",
+            _ => ""
+        };
 
     public void SetStatusText(string text)
     {
@@ -66,15 +174,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private async Task RefreshStatusAsync()
     {
         var installed = await _taskScheduler.IsInstalledAsync();
-        var options = LoadOptions();
         StatusText = JsonSerializer.Serialize(new
         {
             TaskInstalled = installed,
-            TrackingEnabled = options.Tracking.Enabled,
+            TrackingEnabled = _options.Tracking.Enabled,
             DatabaseExists = File.Exists(
-                Path.GetFullPath(options.Tracking.DatabasePath)),
+                Path.GetFullPath(_options.Tracking.DatabasePath)),
             DatabasePath = Path.GetFullPath(
-                options.Tracking.DatabasePath)
+                _options.Tracking.DatabasePath)
         }, new JsonSerializerOptions { WriteIndented = true });
     }
 
@@ -132,6 +239,229 @@ public sealed class MainViewModel : INotifyPropertyChanged
             : "Scheduled task removal: FAILED";
     }
 
+    private async Task SaveSettingsAsync()
+    {
+        var error = ValidateAll();
+        if (!string.IsNullOrEmpty(error))
+        {
+            StatusText = error;
+            return;
+        }
+
+        var path = Path.Combine(
+            AppContext.BaseDirectory,
+            "appsettings.json");
+        JsonObject root;
+        if (File.Exists(path))
+        {
+            root = JsonNode.Parse(await File.ReadAllTextAsync(path))
+                   as JsonObject
+                   ?? new JsonObject();
+        }
+        else
+        {
+            root = new JsonObject();
+        }
+
+        var parental = root["ParentalControl"] as JsonObject
+                       ?? new JsonObject();
+        parental["RefreshIntervalMinutes"] =
+            int.Parse(RefreshIntervalText, CultureInfo.InvariantCulture);
+        parental["UpdateHostsFile"] = true;
+
+        var tracking = parental["Tracking"] as JsonObject
+                       ?? new JsonObject();
+        tracking["DnsPort"] =
+            int.Parse(DnsPortText, CultureInfo.InvariantCulture);
+        tracking["UpstreamDns"] = UpstreamDns.Trim();
+        tracking["DatabasePath"] = DatabasePath.Trim();
+        tracking["BackupDirectory"] = BackupDirectory.Trim();
+        tracking["BackupCount"] =
+            int.Parse(BackupCountText, CultureInfo.InvariantCulture);
+        tracking["SchemaVersion"] = _options.Tracking.SchemaVersion;
+        parental["Tracking"] = tracking;
+
+        var categoryLists = new JsonObject();
+        foreach (var category in Categories)
+        {
+            var name = category.Name.Trim();
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                continue;
+            }
+            categoryLists[name] = new JsonObject
+            {
+                ["Enabled"] = category.Enabled,
+                ["Urls"] = new JsonArray(
+                    category.UrlsText
+                        .Split(
+                            ['\r', '\n'],
+                            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Select(url => JsonValue.Create(url))
+                        .ToArray())
+            };
+        }
+        parental["CategoryLists"] = categoryLists;
+        root["ParentalControl"] = parental;
+
+        var backup = path + ".backup-" +
+                     DateTime.UtcNow.ToString(
+                         "yyyyMMdd-HHmmss",
+                         CultureInfo.InvariantCulture);
+        if (File.Exists(path))
+        {
+            File.Copy(path, backup, overwrite: false);
+        }
+        await File.WriteAllTextAsync(
+            path,
+            root.ToJsonString(new JsonSerializerOptions
+            {
+                WriteIndented = true
+            }));
+        StatusText = $"Settings saved:\n{path}";
+    }
+
+    private async Task RefreshHistoryAsync()
+    {
+        History.Clear();
+        var store = new SQLiteTrackingStore(_options.Tracking);
+        await store.InitializeAsync();
+        var records = await store.ReadRecentAttemptsAsync(
+            DateTimeOffset.UtcNow.AddDays(-30));
+        foreach (var record in records)
+        {
+            History.Add(new TrackingHistoryItem
+            {
+                Timestamp = record.Timestamp,
+                Domain = record.Domain,
+                Category = record.Category,
+                Source = record.Source,
+                Blocked = record.Blocked
+            });
+        }
+        await store.DisposeAsync();
+        StatusText = $"History loaded: {History.Count} attempts";
+    }
+
+    private Task AddCategoryAsync()
+    {
+        var category = new CategorySettingViewModel
+        {
+            Name = "new-category",
+            Enabled = false,
+            UrlsText = ""
+        };
+        Categories.Add(category);
+        SelectedCategory = category;
+        return Task.CompletedTask;
+    }
+
+    private Task RemoveCategoryAsync()
+    {
+        if (SelectedCategory is not null)
+        {
+            Categories.Remove(SelectedCategory);
+            SelectedCategory = Categories.FirstOrDefault();
+        }
+        return Task.CompletedTask;
+    }
+
+    private Task AddBlockedDomainAsync()
+    {
+        if (!IsValidDomainName(BlockedDomain))
+        {
+            return Task.CompletedTask;
+        }
+
+        var configured = _options.BlockedDomains.ToHashSet(
+            StringComparer.OrdinalIgnoreCase);
+        if (configured.Add(BlockedDomain.Trim()))
+        {
+            _options.BlockedDomains = configured.ToArray();
+            StatusText = $"Blocked domain added: {BlockedDomain.Trim()}";
+            BlockedDomain = "";
+        }
+        return Task.CompletedTask;
+    }
+
+    private string ValidateAll()
+    {
+        var errors = new[]
+        {
+            this[nameof(RefreshIntervalText)],
+            this[nameof(DnsPortText)],
+            this[nameof(UpstreamDns)],
+            this[nameof(DatabasePath)],
+            this[nameof(BackupDirectory)],
+            this[nameof(BackupCountText)]
+        }.Where(error => !string.IsNullOrEmpty(error));
+        var categoryErrors = Categories
+            .SelectMany(category => category.ValidationErrors)
+            .FirstOrDefault(error => !string.IsNullOrEmpty(error));
+        return string.Join(
+            Environment.NewLine,
+            errors.Append(categoryErrors ?? ""));
+    }
+
+    public static string ValidateInteger(
+        string value,
+        int minimum,
+        int maximum,
+        string label)
+    {
+        if (!int.TryParse(
+                value,
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out var result))
+        {
+            return $"{label} must be a whole number.";
+        }
+        return result < minimum || result > maximum
+            ? $"{label} must be between {minimum} and {maximum}."
+            : "";
+    }
+
+    public static bool IsValidDnsAddress(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+        if (IPAddress.TryParse(value.Trim(), out _))
+        {
+            return true;
+        }
+        return IsValidDomainName(value.Trim());
+    }
+
+    public static bool IsValidAbsolutePath(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+        try
+        {
+            return Path.IsPathFullyQualified(value.Trim());
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static bool IsValidDomainName(string value)
+    {
+        var domain = value.Trim().TrimStart('*', '.').TrimEnd('.');
+        return domain.Length is > 0 and <= 253 &&
+               !domain.Contains('/') &&
+               !domain.Contains('\\') &&
+               Regex.IsMatch(
+                   domain,
+                   @"^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$");
+    }
+
     private static ProtectionOptions LoadOptions()
     {
         var path = Path.Combine(
@@ -148,6 +478,91 @@ public sealed class MainViewModel : INotifyPropertyChanged
             .Get<ProtectionOptions>()
             ?? new ProtectionOptions();
     }
+
+    private void OnPropertyChanged(
+        [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(
+            this,
+            new PropertyChangedEventArgs(propertyName));
+    }
+}
+
+public sealed class CategorySettingViewModel : INotifyPropertyChanged
+{
+    private string _name = "";
+    private bool _enabled;
+    private string _urlsText = "";
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string Name
+    {
+        get => _name;
+        set
+        {
+            _name = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool Enabled
+    {
+        get => _enabled;
+        set
+        {
+            _enabled = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string UrlsText
+    {
+        get => _urlsText;
+        set
+        {
+            _urlsText = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public IEnumerable<string> ValidationErrors
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Name))
+            {
+                yield return "Category name is required.";
+            }
+            foreach (var url in UrlsText.Split(
+                         ['\r', '\n'],
+                         StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                    uri.Scheme is not ("http" or "https"))
+                {
+                    yield return $"Invalid category URL: {url}";
+                }
+            }
+        }
+    }
+
+    private void OnPropertyChanged(
+        [CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(
+            this,
+            new PropertyChangedEventArgs(propertyName));
+    }
+}
+
+public sealed class TrackingHistoryItem
+{
+    public DateTimeOffset Timestamp { get; init; }
+    public string Domain { get; init; } = "";
+    public string Category { get; init; } = "";
+    public string Source { get; init; } = "";
+    public bool Blocked { get; init; }
 }
 
 public sealed class RelayCommand(Func<Task> execute) : ICommand

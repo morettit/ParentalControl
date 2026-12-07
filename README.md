@@ -146,10 +146,10 @@ SQLite, firewall, DNS o file hosts. Schermate, sequenze UML, classi UML e BPMN s
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione iniziale registra:
 
-- 58 test funzionali superati;
+- 68 test funzionali superati;
 - 11 test SAST superati;
-- 36,1% line coverage;
-- 42,5% branch coverage;
+- 31,5% line coverage;
+- 36,4% branch coverage;
 - `SQLiteTrackingStore`: 99,3%;
 - `TrackingRecord`: 100%;
 - `CategoryListDownloader`: 48,2%;
@@ -181,6 +181,9 @@ La soluzione è organizzata in quattro progetti .NET 10:
 
 Package NuGet diretti e transitivi, project reference e comandi di verifica sono documentati in
 [docs/Dependencies.md](docs/Dependencies.md).
+
+Schema SQLite, migrazioni versionate e recovery sono documentati in
+[docs/Database.md](docs/Database.md).
 
 ## Struttura delle cartelle
 

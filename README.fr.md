@@ -276,10 +276,14 @@ src/Tests/
 - `Tracking` : proxy DNS local, SQLite et retention ;
 - `Tests` : tests xUnit.
 
+La base SQLite, les migrations SQL et le recovery sont décrits dans
+[docs/Database.fr.md](docs/Database.fr.md). Les dépendances sont dans
+[docs/Dependencies.fr.md](docs/Dependencies.fr.md).
+
 ## SAST et couverture
 
-La dernière mesure avec Cobertura indique 58 tests fonctionnels et 11 tests SAST réussis,
-avec 36,1 % de couverture des lignes et 42,5 % des branches.
+La dernière mesure avec Cobertura indique 68 tests fonctionnels et 11 tests SAST réussis,
+avec 31,5 % de couverture des lignes et 36,4 % des branches.
 Voir [docs/README.coverage.fr.md](docs/README.coverage.fr.md) et
 [docs/SECURITY-REVIEW.fr.md](docs/SECURITY-REVIEW.fr.md).
 

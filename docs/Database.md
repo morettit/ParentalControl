@@ -1,5 +1,7 @@
 # Database
 
+**Lingue:** [English](Database.en.md) | [Español](Database.es.md) | [Français](Database.fr.md) | Italiano
+
 Il database SQLite viene creato automaticamente all'avvio.
 
 Percorso:

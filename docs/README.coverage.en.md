@@ -32,12 +32,12 @@ Measurement date: 2026-12-06.
 
 | Metric | Result |
 |---|---:|
-| Line coverage | 36.1% |
-| Branch coverage | 42.5% |
+| Line coverage | 31.5% |
+| Branch coverage | 36.4% |
 | Covered lines | 524 of 1410 |
 | Covered branches | from updated Cobertura |
 | Covered methods | from updated Cobertura |
-| Test count | 58 functional + 11 SAST |
+| Test count | 68 functional + 11 SAST |
 
 | Assembly | Line coverage |
 |---|---:|

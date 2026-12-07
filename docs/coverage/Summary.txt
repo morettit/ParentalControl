@@ -1,23 +1,23 @@
 Summary
-  Generated on: 07/12/2026 - 21:50:04
-  Coverage date: 07/12/2026 - 21:49:36
+  Generated on: 07/12/2026 - 22:01:59
+  Coverage date: 07/12/2026 - 22:01:10
   Parser: Cobertura
   Assemblies: 5
-  Classes: 22
-  Files: 22
-  Line coverage: 36%
-  Covered lines: 530
-  Uncovered lines: 939
-  Coverable lines: 1469
-  Total lines: 2724
-  Branch coverage: 42.9% (197 of 459)
-  Covered branches: 197
-  Total branches: 459
-  Method coverage: 50% (79 of 158)
-  Full method coverage: 39.2% (62 of 158)
-  Covered methods: 79
-  Fully covered methods: 62
-  Total methods: 158
+  Classes: 24
+  Files: 21
+  Line coverage: 31.4%
+  Covered lines: 546
+  Uncovered lines: 1189
+  Coverable lines: 1735
+  Total lines: 3324
+  Branch coverage: 36.6% (211 of 575)
+  Covered branches: 211
+  Total branches: 575
+  Method coverage: 40.2% (81 of 201)
+  Full method coverage: 31.8% (64 of 201)
+  Covered methods: 81
+  Fully covered methods: 64
+  Total methods: 201
 
 ParentalControl                                           20.7%
   ParentalControl.Application.ProtectionRunner             8.7%
@@ -45,8 +45,10 @@ ParentalControl.Tracking                                  57.2%
   ParentalControl.Tracking.TrackingRecord                  100%
   ParentalControl.Tracking.TrackingWorker                 21.1%
 
-ParentalControl.UI.WPF                                     2.5%
+ParentalControl.UI.WPF                                     4.7%
   ParentalControl.UI.WPF.App                                 0%
-  ParentalControl.UI.WPF.MainViewModel                       0%
+  ParentalControl.UI.WPF.CategorySettingViewModel            0%
+  ParentalControl.UI.WPF.MainViewModel                     5.1%
   ParentalControl.UI.WPF.MainWindow                          0%
   ParentalControl.UI.WPF.RelayCommand                       80%
+  ParentalControl.UI.WPF.TrackingHistoryItem                 0%

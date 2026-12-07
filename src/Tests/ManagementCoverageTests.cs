@@ -44,4 +44,39 @@ public sealed class ManagementCoverageTests
         Assert.True(command.CanExecute(null));
         Assert.True(completed);
     }
+
+    [Theory]
+    [InlineData("example.com", true)]
+    [InlineData("sub.example.org", true)]
+    [InlineData("example", false)]
+    [InlineData("https://example.com", false)]
+    [InlineData("", false)]
+    public void DomainValidation_UsesExpectedRules(
+        string domain,
+        bool expected)
+    {
+        Assert.Equal(
+            expected,
+            MainViewModel.IsValidDomainName(domain));
+    }
+
+    [Theory]
+    [InlineData("5", 5, 1440, true)]
+    [InlineData("1440", 5, 1440, true)]
+    [InlineData("4", 5, 1440, false)]
+    [InlineData("abc", 5, 1440, false)]
+    [InlineData("1441", 5, 1440, false)]
+    public void IntegerValidation_UsesConfiguredRanges(
+        string value,
+        int minimum,
+        int maximum,
+        bool expected)
+    {
+        var error = MainViewModel.ValidateInteger(
+            value,
+            minimum,
+            maximum,
+            "Value");
+        Assert.Equal(expected, string.IsNullOrEmpty(error));
+    }
 }

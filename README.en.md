@@ -331,10 +331,10 @@ firewall, DNS or hosts directly. Screens, UML sequence/components/classes and BP
 
 The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The initial measurement reports:
 
-- 58 passing functional tests;
+- 68 passing functional tests;
 - 11 passing SAST tests;
-- 36.1% line coverage;
-- 42.5% branch coverage;
+- 31.5% line coverage;
+- 36.4% branch coverage;
 - `SQLiteTrackingStore`: 99.3%;
 - `TrackingRecord`: 100%;
 - `CategoryListDownloader`: 48.2%;
@@ -371,3 +371,6 @@ src/Tests/
 
 Direct/transitive NuGet packages, project references and verification commands are in
 [docs/Dependencies.md](docs/Dependencies.md).
+
+SQLite schema, versioned migrations and recovery are documented in
+[docs/Database.en.md](docs/Database.en.md).
