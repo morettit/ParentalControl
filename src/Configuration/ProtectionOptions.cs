@@ -23,6 +23,10 @@ public sealed class TrackingOptions
     public bool Enabled { get; set; } = true;
     public string DatabasePath { get; set; } =
         @"C:\ProgramData\ParentalControl\data\tracking.db";
+    public string BackupDirectory { get; set; } =
+        @"C:\ProgramData\ParentalControl\backups";
+    public int BackupCount { get; set; } = 7;
+    public int SchemaVersion { get; set; } = 1;
     public int FlushIntervalSeconds { get; set; } = 30;
     public int RetentionMaintenanceIntervalHours { get; set; } = 24;
     public int DnsPort { get; set; } = 53;

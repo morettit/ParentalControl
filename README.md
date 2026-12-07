@@ -128,9 +128,10 @@ hosts/Adblock/wildcard, normalizzazione dei domini e deduplicazione delle righe 
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione iniziale registra:
 
-- 48 test superati;
-- 36,3% line coverage;
-- 43,5% branch coverage;
+- 57 test funzionali superati;
+- 10 test SAST superati;
+- 37,1% line coverage;
+- 43,3% branch coverage;
 - `SQLiteTrackingStore`: 99,3%;
 - `TrackingRecord`: 100%;
 - `CategoryListDownloader`: 48,2%;

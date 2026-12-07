@@ -32,18 +32,20 @@ Measurement date: 2026-12-06.
 
 | Metric | Result |
 |---|---:|
-| Line coverage | 36.3% |
-| Branch coverage | 43.5% |
-| Covered lines | 362 of 996 |
-| Covered branches | 135 of 310 |
-| Covered methods | 55 of 97 |
-| Test count | 48 |
+| Line coverage | 37.1% |
+| Branch coverage | 43.3% |
+| Covered lines | 524 of 1410 |
+| Covered branches | from updated Cobertura |
+| Covered methods | from updated Cobertura |
+| Test count | 57 functional + 10 SAST |
 
 | Assembly | Line coverage |
 |---|---:|
-| ParentalControl | 24.0% |
+| ParentalControl | 20.7% |
 | ParentalControl.Configuration | 100.0% |
-| ParentalControl.Tracking | 47.4% |
+| ParentalControl.Management | 12.5% |
+| ParentalControl.Tracking | 56.9% |
+| ParentalControl.UI.WPF | 3.9% |
 
 | Component | Line coverage |
 |---|---:|

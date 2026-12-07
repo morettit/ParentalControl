@@ -22,6 +22,8 @@
     <ProjectReference Include="..\..\ParentalControl.csproj" />
     <ProjectReference Include="..\Configuration\ParentalControl.Configuration.csproj" />
     <ProjectReference Include="..\Tracking\ParentalControl.Tracking.csproj" />
+    <ProjectReference Include="..\Management\ParentalControl.Management.csproj" />
+    <ProjectReference Include="..\UI.WPF\ParentalControl.UI.WPF.csproj" />
   </ItemGroup>
 
 </Project>

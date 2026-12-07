@@ -275,8 +275,8 @@ src/Tests/
 
 ## SAST y cobertura
 
-La última medición con Cobertura indica 48 pruebas aprobadas, 36,3 % de líneas cubiertas
-y 43,5 % de ramas cubiertas. `SQLiteTrackingStore` alcanza el 99,3 %.
+La última medición con Cobertura indica 57 pruebas funcionales y 10 SAST aprobadas,
+con 37,1 % de líneas cubiertas y 43,3 % de ramas cubiertas.
 Consultar [docs/README.coverage.es.md](docs/README.coverage.es.md) y
 [docs/SECURITY-REVIEW.es.md](docs/SECURITY-REVIEW.es.md).
 

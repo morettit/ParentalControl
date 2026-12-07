@@ -290,29 +290,44 @@ var assemblies = [
   {
     "name": "ParentalControl",
     "classes": [
-      { "name": "ParentalControl.Application.ProtectionRunner", "rp": "ParentalControl_ProtectionRunner.html", "cl": 9, "ucl": 41, "cal": 50, "tl": 102, "cb": 2, "tb": 18, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Application.ProtectionRunner", "rp": "ParentalControl_ProtectionRunner.html", "cl": 9, "ucl": 94, "cal": 103, "tl": 188, "cb": 2, "tb": 30, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Application.ProtectionWorker", "rp": "ParentalControl_ProtectionWorker.html", "cl": 21, "ucl": 35, "cal": 56, "tl": 113, "cb": 5, "tb": 16, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Blocklists.CategoryListDownloader", "rp": "ParentalControl_CategoryListDownloader.html", "cl": 43, "ucl": 42, "cal": 85, "tl": 154, "cb": 55, "tb": 64, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Networking.DomainResolver", "rp": "ParentalControl_DomainResolver.html", "cl": 8, "ucl": 3, "cal": 11, "tl": 32, "cb": 4, "tb": 6, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Windows.FirewallBlocker", "rp": "ParentalControl_FirewallBlocker.html", "cl": 0, "ucl": 36, "cal": 36, "tl": 69, "cb": 0, "tb": 10, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Windows.HostsBlocker", "rp": "ParentalControl_HostsBlocker.html", "cl": 17, "ucl": 30, "cal": 47, "tl": 96, "cb": 8, "tb": 22, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Windows.ProcessRunner", "rp": "ParentalControl_ProcessRunner.html", "cl": 23, "ucl": 1, "cal": 24, "tl": 47, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Windows.WindowsRegistration", "rp": "ParentalControl_WindowsRegistration.html", "cl": 0, "ucl": 155, "cal": 155, "tl": 242, "cb": 0, "tb": 12, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "Program", "rp": "ParentalControl_Program.html", "cl": 0, "ucl": 40, "cal": 40, "tl": 65, "cb": 0, "tb": 30, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Windows.ProcessRunner", "rp": "ParentalControl_ProcessRunner.html", "cl": 23, "ucl": 1, "cal": 24, "tl": 46, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Windows.WindowsRegistration", "rp": "ParentalControl_WindowsRegistration.html", "cl": 0, "ucl": 167, "cal": 167, "tl": 258, "cb": 0, "tb": 16, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "Program", "rp": "ParentalControl_Program.html", "cl": 0, "ucl": 55, "cal": 55, "tl": 88, "cb": 0, "tb": 55, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
     ]},
   {
     "name": "ParentalControl.Configuration",
     "classes": [
-      { "name": "ParentalControl.Configuration.CategoryListOptions", "rp": "ParentalControl.Configuration_CategoryListOptions.html", "cl": 2, "ucl": 0, "cal": 2, "tl": 30, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Configuration.ProtectionOptions", "rp": "ParentalControl.Configuration_ProtectionOptions.html", "cl": 6, "ucl": 0, "cal": 6, "tl": 30, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Configuration.TrackingOptions", "rp": "ParentalControl.Configuration_TrackingOptions.html", "cl": 7, "ucl": 0, "cal": 7, "tl": 30, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Configuration.CategoryListOptions", "rp": "ParentalControl.Configuration_CategoryListOptions.html", "cl": 2, "ucl": 0, "cal": 2, "tl": 34, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Configuration.ProtectionOptions", "rp": "ParentalControl.Configuration_ProtectionOptions.html", "cl": 6, "ucl": 0, "cal": 6, "tl": 34, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Configuration.TrackingOptions", "rp": "ParentalControl.Configuration_TrackingOptions.html", "cl": 11, "ucl": 0, "cal": 11, "tl": 34, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+    ]},
+  {
+    "name": "ParentalControl.Management",
+    "classes": [
+      { "name": "ParentalControl.Management.TaskSchedulerService", "rp": "ParentalControl.Management_TaskSchedulerService.html", "cl": 0, "ucl": 41, "cal": 41, "tl": 71, "cb": 0, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Management.TrackingMaintenanceService", "rp": "ParentalControl.Management_TrackingMaintenanceService.html", "cl": 6, "ucl": 1, "cal": 7, "tl": 38, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
     ]},
   {
     "name": "ParentalControl.Tracking",
     "classes": [
-      { "name": "ParentalControl.Tracking.SQLiteTrackingStore", "rp": "ParentalControl.Tracking_SQLiteTrackingStore.html", "cl": 144, "ucl": 1, "cal": 145, "tl": 220, "cb": 29, "tb": 30, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Tracking.SQLiteRecoveryService", "rp": "ParentalControl.Tracking_SQLiteRecoveryService.html", "cl": 152, "ucl": 25, "cal": 177, "tl": 316, "cb": 57, "tb": 66, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Tracking.SQLiteTrackingStore", "rp": "ParentalControl.Tracking_SQLiteTrackingStore.html", "cl": 147, "ucl": 1, "cal": 148, "tl": 224, "cb": 29, "tb": 30, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Tracking.TrackingRecord", "rp": "ParentalControl.Tracking_TrackingRecord.html", "cl": 6, "ucl": 0, "cal": 6, "tl": 8, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Tracking.TrackingWorker", "rp": "ParentalControl.Tracking_TrackingWorker.html", "cl": 76, "ucl": 250, "cal": 326, "tl": 549, "cb": 30, "tb": 100, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Tracking.TrackingWorker", "rp": "ParentalControl.Tracking_TrackingWorker.html", "cl": 69, "ucl": 257, "cal": 326, "tl": 549, "cb": 29, "tb": 100, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+    ]},
+  {
+    "name": "ParentalControl.UI.WPF",
+    "classes": [
+      { "name": "ParentalControl.UI.WPF.App", "rp": "ParentalControl.UI.WPF_App.html", "cl": 0, "ucl": 1, "cal": 1, "tl": 6, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.MainViewModel", "rp": "ParentalControl.UI.WPF_MainViewModel.html", "cl": 0, "ucl": 87, "cal": 87, "tl": 159, "cb": 0, "tb": 18, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.MainWindow", "rp": "ParentalControl.UI.WPF_MainWindow.html", "cl": 0, "ucl": 9, "cal": 9, "tl": 134, "cb": 0, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.RelayCommand", "rp": "ParentalControl.UI.WPF_RelayCommand.html", "cl": 4, "ucl": 1, "cal": 5, "tl": 159, "cb": 1, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
     ]},
 ];
 
@@ -327,10 +342,10 @@ var riskHotspotMetrics = [
 
 var riskHotspots = [
   {
-    "assembly": "ParentalControl", "class": "Program", "reportPath": "ParentalControl_Program.html", "methodName": "\u003CMain\u003E$()", "methodShortName": "\u003CMain\u003E$()", "fileIndex": 0, "line": 10,
+    "assembly": "ParentalControl", "class": "Program", "reportPath": "ParentalControl_Program.html", "methodName": "\u003CMain\u003E$()", "methodShortName": "\u003CMain\u003E$()", "fileIndex": 0, "line": 11,
     "metrics": [
-      { "value": 930, "exceeded": true },
-      { "value": 30, "exceeded": true },
+      { "value": 3080, "exceeded": true },
+      { "value": 55, "exceeded": true },
     ]},
   {
     "assembly": "ParentalControl.Tracking", "class": "ParentalControl.Tracking.TrackingWorker", "reportPath": "ParentalControl.Tracking_TrackingWorker.html", "methodName": "TryReadDnsName(System.ReadOnlySpan\u00601\u003CSystem.Byte\u003E)", "methodShortName": "TryReadDnsName(...)", "fileIndex": 0, "line": 483,
@@ -345,16 +360,16 @@ var riskHotspots = [
       { "value": 12, "exceeded": false },
     ]},
   {
-    "assembly": "ParentalControl", "class": "ParentalControl.Application.ProtectionRunner", "reportPath": "ParentalControl_ProtectionRunner.html", "methodName": "ApplyNowAsync()", "methodShortName": "ApplyNowAsync()", "fileIndex": 0, "line": 14,
+    "assembly": "ParentalControl.Tracking", "class": "ParentalControl.Tracking.TrackingWorker", "reportPath": "ParentalControl.Tracking_TrackingWorker.html", "methodName": "ExecuteAsync()", "methodShortName": "ExecuteAsync()", "fileIndex": 0, "line": 73,
+    "metrics": [
+      { "value": 145, "exceeded": true },
+      { "value": 12, "exceeded": false },
+    ]},
+  {
+    "assembly": "ParentalControl", "class": "ParentalControl.Application.ProtectionRunner", "reportPath": "ParentalControl_ProtectionRunner.html", "methodName": "ApplyNowAsync()", "methodShortName": "ApplyNowAsync()", "fileIndex": 0, "line": 75,
     "metrics": [
       { "value": 110, "exceeded": true },
       { "value": 10, "exceeded": false },
-    ]},
-  {
-    "assembly": "ParentalControl.Tracking", "class": "ParentalControl.Tracking.TrackingWorker", "reportPath": "ParentalControl.Tracking_TrackingWorker.html", "methodName": "ExecuteAsync()", "methodShortName": "ExecuteAsync()", "fileIndex": 0, "line": 73,
-    "metrics": [
-      { "value": 83, "exceeded": true },
-      { "value": 12, "exceeded": false },
     ]},
   {
     "assembly": "ParentalControl", "class": "ParentalControl.Application.ProtectionWorker", "reportPath": "ParentalControl_ProtectionWorker.html", "methodName": "AddCategoryAsync()", "methodShortName": "AddCategoryAsync()", "fileIndex": 0, "line": 90,
@@ -364,6 +379,12 @@ var riskHotspots = [
     ]},
   {
     "assembly": "ParentalControl", "class": "ParentalControl.Windows.HostsBlocker", "reportPath": "ParentalControl_HostsBlocker.html", "methodName": "RemoveAsync()", "methodShortName": "RemoveAsync()", "fileIndex": 0, "line": 40,
+    "metrics": [
+      { "value": 72, "exceeded": true },
+      { "value": 8, "exceeded": false },
+    ]},
+  {
+    "assembly": "ParentalControl", "class": "ParentalControl.Windows.WindowsRegistration", "reportPath": "ParentalControl_WindowsRegistration.html", "methodName": "DeployToProtectedDirectoryAsync()", "methodShortName": "DeployToProtectedDirectoryAsync()", "fileIndex": 0, "line": 177,
     "metrics": [
       { "value": 72, "exceeded": true },
       { "value": 8, "exceeded": false },
@@ -399,7 +420,7 @@ var riskHotspots = [
       { "value": 6, "exceeded": false },
     ]},
   {
-    "assembly": "ParentalControl", "class": "ParentalControl.Application.ProtectionRunner", "reportPath": "ParentalControl_ProtectionRunner.html", "methodName": "AddCategoryAsync()", "methodShortName": "AddCategoryAsync()", "fileIndex": 0, "line": 81,
+    "assembly": "ParentalControl", "class": "ParentalControl.Application.ProtectionRunner", "reportPath": "ParentalControl_ProtectionRunner.html", "methodName": "AddCategoryAsync()", "methodShortName": "AddCategoryAsync()", "fileIndex": 0, "line": 167,
     "metrics": [
       { "value": 37, "exceeded": true },
       { "value": 8, "exceeded": false },

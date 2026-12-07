@@ -1,140 +1,270 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE coverage SYSTEM "http://cobertura.sourceforge.net/xml/coverage-04.dtd">
-<coverage line-rate="0.3634538152610442" branch-rate="0.43548387096774194" lines-covered="362" lines-valid="996" branches-covered="135" branches-valid="310" complexity="367" version="0" timestamp="1796589521">
+<coverage line-rate="0.37163120567375885" branch-rate="0.43340857787810383" lines-covered="524" lines-valid="1410" branches-covered="192" branches-valid="443" complexity="531" version="0" timestamp="1796674552">
   <sources>
     <source>C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\</source>
   </sources>
   <packages>
-    <package name="ParentalControl" line-rate="0.2400793650793651" branch-rate="0.4222222222222222" complexity="208">
+    <package name="ParentalControl" line-rate="0.2071917808219178" branch-rate="0.3438914027149321" complexity="250">
       <classes>
-        <class name="ParentalControl.Application.ProtectionRunner" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Application\ProtectionRunner.cs" line-rate="0.18" branch-rate="0.1111111111111111" complexity="23">
+        <class name="ParentalControl.Application.ProtectionRunner" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Application\ProtectionRunner.cs" line-rate="0.08737864077669903" branch-rate="0.06666666666666667" complexity="36">
           <methods>
-            <method name="LoadConfiguration" signature="()" line-rate="0" branch-rate="1" complexity="1">
+            <method name="LoadConfiguration" signature="()" line-rate="0" branch-rate="0" complexity="4">
               <lines>
-                <line number="49" hits="0" branch="false" />
-                <line number="50" hits="0" branch="false" />
-                <line number="51" hits="0" branch="false" />
-                <line number="52" hits="0" branch="false" />
+                <line number="110" hits="0" branch="false" />
+                <line number="111" hits="0" branch="false" />
+                <line number="112" hits="0" branch="false" />
+                <line number="113" hits="0" branch="false" />
+                <line number="115" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="117" hits="0" branch="false" />
+                <line number="118" hits="0" branch="false" />
+                <line number="122" hits="0" branch="false" />
+                <line number="123" hits="0" branch="false" />
+                <line number="124" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="126" hits="0" branch="false" />
+                <line number="130" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="LoadOptions" signature="()" line-rate="0" branch-rate="0" complexity="2">
+              <lines>
+                <line number="135" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="136" hits="0" branch="false" />
+                <line number="137" hits="0" branch="false" />
+                <line number="138" hits="0" branch="false" />
               </lines>
             </method>
             <method name="BuildProvider" signature="()" line-rate="0" branch-rate="1" complexity="1">
               <lines>
-                <line number="57" hits="0" branch="false" />
-                <line number="58" hits="0" branch="false" />
-                <line number="59" hits="0" branch="false" />
-                <line number="60" hits="0" branch="false" />
-                <line number="61" hits="0" branch="false" />
-                <line number="62" hits="0" branch="false" />
+                <line number="143" hits="0" branch="false" />
+                <line number="144" hits="0" branch="false" />
+                <line number="145" hits="0" branch="false" />
+                <line number="146" hits="0" branch="false" />
+                <line number="147" hits="0" branch="false" />
+                <line number="148" hits="0" branch="false" />
               </lines>
             </method>
             <method name="NormalizeDomains" signature="(System.Collections.Generic.IEnumerable`1&lt;System.String&gt;)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="67" hits="1" branch="false" />
-                <line number="68" hits="6" branch="false" />
-                <line number="69" hits="5" branch="false" />
-                <line number="70" hits="5" branch="false" />
-                <line number="71" hits="1" branch="false" />
-                <line number="72" hits="1" branch="false" />
+                <line number="153" hits="1" branch="false" />
+                <line number="154" hits="6" branch="false" />
+                <line number="155" hits="5" branch="false" />
+                <line number="156" hits="5" branch="false" />
+                <line number="157" hits="1" branch="false" />
+                <line number="158" hits="1" branch="false" />
               </lines>
             </method>
             <method name="AddCategoryAsync" signature="()" line-rate="0.21428571428571427" branch-rate="0.3333333333333333" complexity="8">
               <lines>
-                <line number="81" hits="1" branch="true" condition-coverage="50% (2/4)" />
-                <line number="83" hits="1" branch="false" />
-                <line number="86" hits="0" branch="false" />
-                <line number="87" hits="0" branch="false" />
-                <line number="89" hits="0" branch="true" condition-coverage="0% (0/2)" />
-                <line number="90" hits="0" branch="false" />
-                <line number="91" hits="0" branch="false" />
-                <line number="92" hits="0" branch="false" />
-                <line number="94" hits="0" branch="false" />
-                <line number="97" hits="0" branch="false" />
-                <line number="98" hits="0" branch="false" />
-                <line number="99" hits="0" branch="false" />
-                <line number="100" hits="0" branch="false" />
-                <line number="101" hits="1" branch="false" />
+                <line number="167" hits="1" branch="true" condition-coverage="50% (2/4)" />
+                <line number="169" hits="1" branch="false" />
+                <line number="172" hits="0" branch="false" />
+                <line number="173" hits="0" branch="false" />
+                <line number="175" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="176" hits="0" branch="false" />
+                <line number="177" hits="0" branch="false" />
+                <line number="178" hits="0" branch="false" />
+                <line number="180" hits="0" branch="false" />
+                <line number="183" hits="0" branch="false" />
+                <line number="184" hits="0" branch="false" />
+                <line number="185" hits="0" branch="false" />
+                <line number="186" hits="0" branch="false" />
+                <line number="187" hits="1" branch="false" />
               </lines>
             </method>
             <method name="ApplyNowAsync" signature="()" line-rate="0" branch-rate="0" complexity="10">
               <lines>
-                <line number="14" hits="0" branch="false" />
-                <line number="15" hits="0" branch="true" condition-coverage="0% (0/2)" />
-                <line number="16" hits="0" branch="false" />
-                <line number="17" hits="0" branch="false" />
-                <line number="19" hits="0" branch="false" />
-                <line number="20" hits="0" branch="false" />
-                <line number="21" hits="0" branch="true" condition-coverage="0% (0/2)" />
-                <line number="23" hits="0" branch="false" />
-                <line number="26" hits="0" branch="true" condition-coverage="0% (0/2)" />
-                <line number="28" hits="0" branch="false" />
-                <line number="29" hits="0" branch="false" />
-                <line number="32" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="75" hits="0" branch="false" />
+                <line number="76" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="77" hits="0" branch="false" />
+                <line number="78" hits="0" branch="false" />
+                <line number="80" hits="0" branch="false" />
+                <line number="81" hits="0" branch="false" />
+                <line number="82" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="84" hits="0" branch="false" />
+                <line number="87" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="89" hits="0" branch="false" />
+                <line number="90" hits="0" branch="false" />
+                <line number="93" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="95" hits="0" branch="false" />
+                <line number="97" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="98" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="BackupDatabaseAsync" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="42" hits="0" branch="false" />
+                <line number="43" hits="0" branch="false" />
+                <line number="44" hits="0" branch="false" />
+                <line number="45" hits="0" branch="false" />
+                <line number="46" hits="0" branch="false" />
+                <line number="47" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="IntegrityCheckAsync" signature="()" line-rate="0" branch-rate="0" complexity="2">
+              <lines>
+                <line number="33" hits="0" branch="false" />
                 <line number="34" hits="0" branch="false" />
+                <line number="35" hits="0" branch="false" />
                 <line number="36" hits="0" branch="true" condition-coverage="0% (0/2)" />
                 <line number="37" hits="0" branch="false" />
+                <line number="38" hits="0" branch="false" />
               </lines>
             </method>
             <method name="RemoveNowAsync" signature="()" line-rate="0" branch-rate="0" complexity="2">
               <lines>
-                <line number="41" hits="0" branch="false" />
-                <line number="42" hits="0" branch="false" />
-                <line number="43" hits="0" branch="false" />
-                <line number="44" hits="0" branch="true" condition-coverage="0% (0/2)" />
-                <line number="45" hits="0" branch="false" />
+                <line number="102" hits="0" branch="false" />
+                <line number="103" hits="0" branch="false" />
+                <line number="104" hits="0" branch="false" />
+                <line number="105" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="106" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="RepairDatabaseAsync" signature="()" line-rate="0" branch-rate="0" complexity="2">
+              <lines>
+                <line number="51" hits="0" branch="false" />
+                <line number="52" hits="0" branch="false" />
+                <line number="53" hits="0" branch="false" />
+                <line number="54" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="55" hits="0" branch="false" />
+                <line number="56" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="ResetDatabaseAsync" signature="()" line-rate="0" branch-rate="0" complexity="2">
+              <lines>
+                <line number="60" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="62" hits="0" branch="false" />
+                <line number="63" hits="0" branch="false" />
+                <line number="66" hits="0" branch="false" />
+                <line number="67" hits="0" branch="false" />
+                <line number="68" hits="0" branch="false" />
+                <line number="69" hits="0" branch="false" />
+                <line number="70" hits="0" branch="false" />
+                <line number="71" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="StatusAsync" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="16" hits="0" branch="false" />
+                <line number="17" hits="0" branch="false" />
+                <line number="18" hits="0" branch="false" />
+                <line number="19" hits="0" branch="false" />
+                <line number="20" hits="0" branch="false" />
+                <line number="21" hits="0" branch="false" />
+                <line number="22" hits="0" branch="false" />
+                <line number="23" hits="0" branch="false" />
+                <line number="24" hits="0" branch="false" />
+                <line number="25" hits="0" branch="false" />
+                <line number="26" hits="0" branch="false" />
+                <line number="27" hits="0" branch="false" />
+                <line number="28" hits="0" branch="false" />
+                <line number="29" hits="0" branch="false" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="14" hits="0" branch="false" />
-            <line number="15" hits="0" branch="true" condition-coverage="0% (0/2)" />
             <line number="16" hits="0" branch="false" />
             <line number="17" hits="0" branch="false" />
+            <line number="18" hits="0" branch="false" />
             <line number="19" hits="0" branch="false" />
             <line number="20" hits="0" branch="false" />
-            <line number="21" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="21" hits="0" branch="false" />
+            <line number="22" hits="0" branch="false" />
             <line number="23" hits="0" branch="false" />
-            <line number="26" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="24" hits="0" branch="false" />
+            <line number="25" hits="0" branch="false" />
+            <line number="26" hits="0" branch="false" />
+            <line number="27" hits="0" branch="false" />
             <line number="28" hits="0" branch="false" />
             <line number="29" hits="0" branch="false" />
-            <line number="32" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="33" hits="0" branch="false" />
             <line number="34" hits="0" branch="false" />
+            <line number="35" hits="0" branch="false" />
             <line number="36" hits="0" branch="true" condition-coverage="0% (0/2)" />
             <line number="37" hits="0" branch="false" />
-            <line number="41" hits="0" branch="false" />
+            <line number="38" hits="0" branch="false" />
             <line number="42" hits="0" branch="false" />
             <line number="43" hits="0" branch="false" />
-            <line number="44" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="44" hits="0" branch="false" />
             <line number="45" hits="0" branch="false" />
-            <line number="49" hits="0" branch="false" />
-            <line number="50" hits="0" branch="false" />
+            <line number="46" hits="0" branch="false" />
+            <line number="47" hits="0" branch="false" />
             <line number="51" hits="0" branch="false" />
             <line number="52" hits="0" branch="false" />
-            <line number="57" hits="0" branch="false" />
-            <line number="58" hits="0" branch="false" />
-            <line number="59" hits="0" branch="false" />
-            <line number="60" hits="0" branch="false" />
-            <line number="61" hits="0" branch="false" />
+            <line number="53" hits="0" branch="false" />
+            <line number="54" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="55" hits="0" branch="false" />
+            <line number="56" hits="0" branch="false" />
+            <line number="60" hits="0" branch="true" condition-coverage="0% (0/2)" />
             <line number="62" hits="0" branch="false" />
-            <line number="67" hits="1" branch="false" />
-            <line number="68" hits="6" branch="false" />
-            <line number="69" hits="5" branch="false" />
-            <line number="70" hits="5" branch="false" />
-            <line number="71" hits="1" branch="false" />
-            <line number="72" hits="1" branch="false" />
-            <line number="81" hits="1" branch="true" condition-coverage="50% (2/4)" />
-            <line number="83" hits="1" branch="false" />
-            <line number="86" hits="0" branch="false" />
-            <line number="87" hits="0" branch="false" />
-            <line number="89" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="63" hits="0" branch="false" />
+            <line number="66" hits="0" branch="false" />
+            <line number="67" hits="0" branch="false" />
+            <line number="68" hits="0" branch="false" />
+            <line number="69" hits="0" branch="false" />
+            <line number="70" hits="0" branch="false" />
+            <line number="71" hits="0" branch="false" />
+            <line number="75" hits="0" branch="false" />
+            <line number="76" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="77" hits="0" branch="false" />
+            <line number="78" hits="0" branch="false" />
+            <line number="80" hits="0" branch="false" />
+            <line number="81" hits="0" branch="false" />
+            <line number="82" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="84" hits="0" branch="false" />
+            <line number="87" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="89" hits="0" branch="false" />
             <line number="90" hits="0" branch="false" />
-            <line number="91" hits="0" branch="false" />
-            <line number="92" hits="0" branch="false" />
-            <line number="94" hits="0" branch="false" />
-            <line number="97" hits="0" branch="false" />
+            <line number="93" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="95" hits="0" branch="false" />
+            <line number="97" hits="0" branch="true" condition-coverage="0% (0/2)" />
             <line number="98" hits="0" branch="false" />
-            <line number="99" hits="0" branch="false" />
-            <line number="100" hits="0" branch="false" />
-            <line number="101" hits="1" branch="false" />
+            <line number="102" hits="0" branch="false" />
+            <line number="103" hits="0" branch="false" />
+            <line number="104" hits="0" branch="false" />
+            <line number="105" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="106" hits="0" branch="false" />
+            <line number="110" hits="0" branch="false" />
+            <line number="111" hits="0" branch="false" />
+            <line number="112" hits="0" branch="false" />
+            <line number="113" hits="0" branch="false" />
+            <line number="115" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="117" hits="0" branch="false" />
+            <line number="118" hits="0" branch="false" />
+            <line number="122" hits="0" branch="false" />
+            <line number="123" hits="0" branch="false" />
+            <line number="124" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="126" hits="0" branch="false" />
+            <line number="130" hits="0" branch="false" />
+            <line number="135" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="136" hits="0" branch="false" />
+            <line number="137" hits="0" branch="false" />
+            <line number="138" hits="0" branch="false" />
+            <line number="143" hits="0" branch="false" />
+            <line number="144" hits="0" branch="false" />
+            <line number="145" hits="0" branch="false" />
+            <line number="146" hits="0" branch="false" />
+            <line number="147" hits="0" branch="false" />
+            <line number="148" hits="0" branch="false" />
+            <line number="153" hits="1" branch="false" />
+            <line number="154" hits="6" branch="false" />
+            <line number="155" hits="5" branch="false" />
+            <line number="156" hits="5" branch="false" />
+            <line number="157" hits="1" branch="false" />
+            <line number="158" hits="1" branch="false" />
+            <line number="167" hits="1" branch="true" condition-coverage="50% (2/4)" />
+            <line number="169" hits="1" branch="false" />
+            <line number="172" hits="0" branch="false" />
+            <line number="173" hits="0" branch="false" />
+            <line number="175" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="176" hits="0" branch="false" />
+            <line number="177" hits="0" branch="false" />
+            <line number="178" hits="0" branch="false" />
+            <line number="180" hits="0" branch="false" />
+            <line number="183" hits="0" branch="false" />
+            <line number="184" hits="0" branch="false" />
+            <line number="185" hits="0" branch="false" />
+            <line number="186" hits="0" branch="false" />
+            <line number="187" hits="1" branch="false" />
           </lines>
         </class>
         <class name="ParentalControl.Application.ProtectionWorker" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Application\ProtectionWorker.cs" line-rate="0.375" branch-rate="0.3125" complexity="19">
@@ -737,6 +867,7 @@
           <methods>
             <method name="RunAsync" signature="()" line-rate="1" branch-rate="1" complexity="2">
               <lines>
+                <line number="21" hits="2" branch="false" />
                 <line number="22" hits="2" branch="false" />
                 <line number="23" hits="2" branch="false" />
                 <line number="24" hits="2" branch="false" />
@@ -745,35 +876,35 @@
                 <line number="27" hits="2" branch="false" />
                 <line number="28" hits="2" branch="false" />
                 <line number="29" hits="2" branch="false" />
-                <line number="30" hits="2" branch="false" />
+                <line number="31" hits="2" branch="false" />
                 <line number="32" hits="2" branch="false" />
-                <line number="33" hits="2" branch="false" />
+                <line number="34" hits="2" branch="false" />
                 <line number="35" hits="2" branch="false" />
                 <line number="36" hits="2" branch="false" />
-                <line number="37" hits="2" branch="false" />
-                <line number="39" hits="2" branch="true" condition-coverage="100% (2/2)" />
+                <line number="38" hits="2" branch="true" condition-coverage="100% (2/2)" />
+                <line number="40" hits="1" branch="false" />
                 <line number="41" hits="1" branch="false" />
-                <line number="42" hits="1" branch="false" />
+                <line number="44" hits="1" branch="false" />
                 <line number="45" hits="1" branch="false" />
-                <line number="46" hits="1" branch="false" />
               </lines>
             </method>
             <method name="TryRunAsync" signature="()" line-rate="0.8" branch-rate="1" complexity="1">
               <lines>
-                <line number="12" hits="1" branch="false" />
-                <line number="13" hits="0" branch="false" />
-                <line number="14" hits="1" branch="false" />
+                <line number="11" hits="1" branch="false" />
+                <line number="12" hits="0" branch="false" />
+                <line number="13" hits="1" branch="false" />
+                <line number="16" hits="1" branch="false" />
                 <line number="17" hits="1" branch="false" />
-                <line number="18" hits="1" branch="false" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="12" hits="1" branch="false" />
-            <line number="13" hits="0" branch="false" />
-            <line number="14" hits="1" branch="false" />
+            <line number="11" hits="1" branch="false" />
+            <line number="12" hits="0" branch="false" />
+            <line number="13" hits="1" branch="false" />
+            <line number="16" hits="1" branch="false" />
             <line number="17" hits="1" branch="false" />
-            <line number="18" hits="1" branch="false" />
+            <line number="21" hits="2" branch="false" />
             <line number="22" hits="2" branch="false" />
             <line number="23" hits="2" branch="false" />
             <line number="24" hits="2" branch="false" />
@@ -782,27 +913,26 @@
             <line number="27" hits="2" branch="false" />
             <line number="28" hits="2" branch="false" />
             <line number="29" hits="2" branch="false" />
-            <line number="30" hits="2" branch="false" />
+            <line number="31" hits="2" branch="false" />
             <line number="32" hits="2" branch="false" />
-            <line number="33" hits="2" branch="false" />
+            <line number="34" hits="2" branch="false" />
             <line number="35" hits="2" branch="false" />
             <line number="36" hits="2" branch="false" />
-            <line number="37" hits="2" branch="false" />
-            <line number="39" hits="2" branch="true" condition-coverage="100% (2/2)" />
+            <line number="38" hits="2" branch="true" condition-coverage="100% (2/2)" />
+            <line number="40" hits="1" branch="false" />
             <line number="41" hits="1" branch="false" />
-            <line number="42" hits="1" branch="false" />
+            <line number="44" hits="1" branch="false" />
             <line number="45" hits="1" branch="false" />
-            <line number="46" hits="1" branch="false" />
           </lines>
         </class>
-        <class name="ParentalControl.Windows.WindowsRegistration" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Windows\WindowsRegistration.cs" line-rate="0" branch-rate="0" complexity="19">
+        <class name="ParentalControl.Windows.WindowsRegistration" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Windows\WindowsRegistration.cs" line-rate="0" branch-rate="0" complexity="23">
           <methods>
             <method name="IsAdministrator" signature="()" line-rate="0" branch-rate="1" complexity="1">
               <lines>
-                <line number="226" hits="0" branch="false" />
-                <line number="227" hits="0" branch="false" />
-                <line number="228" hits="0" branch="false" />
-                <line number="229" hits="0" branch="false" />
+                <line number="242" hits="0" branch="false" />
+                <line number="243" hits="0" branch="false" />
+                <line number="244" hits="0" branch="false" />
+                <line number="245" hits="0" branch="false" />
               </lines>
             </method>
             <method name="ConfigureLocalDnsFirewallAsync" signature="()" line-rate="0" branch-rate="1" complexity="1">
@@ -840,7 +970,7 @@
                 <line number="142" hits="0" branch="false" />
               </lines>
             </method>
-            <method name="DeployToProtectedDirectoryAsync" signature="()" line-rate="0" branch-rate="0" complexity="4">
+            <method name="DeployToProtectedDirectoryAsync" signature="()" line-rate="0" branch-rate="0" complexity="8">
               <lines>
                 <line number="177" hits="0" branch="true" condition-coverage="0% (0/2)" />
                 <line number="178" hits="0" branch="false" />
@@ -878,11 +1008,23 @@
                 <line number="215" hits="0" branch="false" />
                 <line number="216" hits="0" branch="false" />
                 <line number="217" hits="0" branch="false" />
-                <line number="218" hits="0" branch="false" />
-                <line number="219" hits="0" branch="false" />
+                <line number="218" hits="0" branch="true" condition-coverage="0% (0/2)" />
                 <line number="220" hits="0" branch="false" />
                 <line number="221" hits="0" branch="false" />
-                <line number="222" hits="0" branch="false" />
+                <line number="222" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="224" hits="0" branch="false" />
+                <line number="225" hits="0" branch="false" />
+                <line number="227" hits="0" branch="false" />
+                <line number="228" hits="0" branch="false" />
+                <line number="229" hits="0" branch="false" />
+                <line number="231" hits="0" branch="false" />
+                <line number="232" hits="0" branch="false" />
+                <line number="233" hits="0" branch="false" />
+                <line number="234" hits="0" branch="false" />
+                <line number="235" hits="0" branch="false" />
+                <line number="236" hits="0" branch="false" />
+                <line number="237" hits="0" branch="false" />
+                <line number="238" hits="0" branch="false" />
               </lines>
             </method>
             <method name="InstallServiceAsync" signature="()" line-rate="0" branch-rate="0" complexity="2">
@@ -962,11 +1104,11 @@
             </method>
             <method name="TryRunAsync" signature="()" line-rate="0" branch-rate="1" complexity="1">
               <lines>
-                <line number="235" hits="0" branch="false" />
-                <line number="236" hits="0" branch="false" />
-                <line number="237" hits="0" branch="false" />
-                <line number="240" hits="0" branch="false" />
-                <line number="241" hits="0" branch="false" />
+                <line number="251" hits="0" branch="false" />
+                <line number="252" hits="0" branch="false" />
+                <line number="253" hits="0" branch="false" />
+                <line number="256" hits="0" branch="false" />
+                <line number="257" hits="0" branch="false" />
               </lines>
             </method>
             <method name="UninstallServiceAsync" signature="()" line-rate="0" branch-rate="1" complexity="1">
@@ -1147,26 +1289,83 @@
             <line number="215" hits="0" branch="false" />
             <line number="216" hits="0" branch="false" />
             <line number="217" hits="0" branch="false" />
-            <line number="218" hits="0" branch="false" />
-            <line number="219" hits="0" branch="false" />
+            <line number="218" hits="0" branch="true" condition-coverage="0% (0/2)" />
             <line number="220" hits="0" branch="false" />
             <line number="221" hits="0" branch="false" />
-            <line number="222" hits="0" branch="false" />
-            <line number="226" hits="0" branch="false" />
+            <line number="222" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="224" hits="0" branch="false" />
+            <line number="225" hits="0" branch="false" />
             <line number="227" hits="0" branch="false" />
             <line number="228" hits="0" branch="false" />
             <line number="229" hits="0" branch="false" />
+            <line number="231" hits="0" branch="false" />
+            <line number="232" hits="0" branch="false" />
+            <line number="233" hits="0" branch="false" />
+            <line number="234" hits="0" branch="false" />
             <line number="235" hits="0" branch="false" />
             <line number="236" hits="0" branch="false" />
             <line number="237" hits="0" branch="false" />
-            <line number="240" hits="0" branch="false" />
-            <line number="241" hits="0" branch="false" />
+            <line number="238" hits="0" branch="false" />
+            <line number="242" hits="0" branch="false" />
+            <line number="243" hits="0" branch="false" />
+            <line number="244" hits="0" branch="false" />
+            <line number="245" hits="0" branch="false" />
+            <line number="251" hits="0" branch="false" />
+            <line number="252" hits="0" branch="false" />
+            <line number="253" hits="0" branch="false" />
+            <line number="256" hits="0" branch="false" />
+            <line number="257" hits="0" branch="false" />
           </lines>
         </class>
-        <class name="Program" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Application\Program.cs" line-rate="0" branch-rate="0" complexity="31">
+        <class name="Program" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Application\Program.cs" line-rate="0" branch-rate="0" complexity="56">
           <methods>
             <method name="PrintHelp" signature="()" line-rate="0" branch-rate="1" complexity="1">
               <lines>
+                <line number="69" hits="0" branch="false" />
+                <line number="70" hits="0" branch="false" />
+                <line number="71" hits="0" branch="false" />
+                <line number="72" hits="0" branch="false" />
+                <line number="73" hits="0" branch="false" />
+                <line number="74" hits="0" branch="false" />
+                <line number="75" hits="0" branch="false" />
+                <line number="76" hits="0" branch="false" />
+                <line number="77" hits="0" branch="false" />
+                <line number="78" hits="0" branch="false" />
+                <line number="79" hits="0" branch="false" />
+                <line number="80" hits="0" branch="false" />
+                <line number="81" hits="0" branch="false" />
+                <line number="82" hits="0" branch="false" />
+                <line number="83" hits="0" branch="false" />
+                <line number="84" hits="0" branch="false" />
+                <line number="85" hits="0" branch="false" />
+                <line number="86" hits="0" branch="false" />
+                <line number="87" hits="0" branch="false" />
+                <line number="88" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="&lt;Main&gt;$" signature="()" line-rate="0" branch-rate="0" complexity="55">
+              <lines>
+                <line number="11" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="13" hits="0" branch="true" condition-coverage="0% (0/51)" />
+                <line number="16" hits="0" branch="false" />
+                <line number="18" hits="0" branch="false" />
+                <line number="20" hits="0" branch="false" />
+                <line number="22" hits="0" branch="false" />
+                <line number="24" hits="0" branch="false" />
+                <line number="26" hits="0" branch="false" />
+                <line number="28" hits="0" branch="false" />
+                <line number="30" hits="0" branch="false" />
+                <line number="32" hits="0" branch="false" />
+                <line number="34" hits="0" branch="false" />
+                <line number="36" hits="0" branch="false" />
+                <line number="37" hits="0" branch="false" />
+                <line number="39" hits="0" branch="false" />
+                <line number="40" hits="0" branch="false" />
+                <line number="44" hits="0" branch="false" />
+                <line number="45" hits="0" branch="false" />
+                <line number="46" hits="0" branch="false" />
+                <line number="47" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="49" hits="0" branch="false" />
                 <line number="51" hits="0" branch="false" />
                 <line number="52" hits="0" branch="false" />
                 <line number="53" hits="0" branch="false" />
@@ -1179,67 +1378,33 @@
                 <line number="60" hits="0" branch="false" />
                 <line number="61" hits="0" branch="false" />
                 <line number="62" hits="0" branch="false" />
-                <line number="63" hits="0" branch="false" />
                 <line number="64" hits="0" branch="false" />
                 <line number="65" hits="0" branch="false" />
               </lines>
             </method>
-            <method name="&lt;Main&gt;$" signature="()" line-rate="0" branch-rate="0" complexity="30">
-              <lines>
-                <line number="10" hits="0" branch="true" condition-coverage="0% (0/2)" />
-                <line number="12" hits="0" branch="true" condition-coverage="0% (0/28)" />
-                <line number="15" hits="0" branch="false" />
-                <line number="17" hits="0" branch="false" />
-                <line number="19" hits="0" branch="false" />
-                <line number="21" hits="0" branch="false" />
-                <line number="23" hits="0" branch="false" />
-                <line number="25" hits="0" branch="false" />
-                <line number="27" hits="0" branch="false" />
-                <line number="28" hits="0" branch="false" />
-                <line number="32" hits="0" branch="false" />
-                <line number="33" hits="0" branch="false" />
-                <line number="34" hits="0" branch="false" />
-                <line number="35" hits="0" branch="false" />
-                <line number="36" hits="0" branch="false" />
-                <line number="37" hits="0" branch="false" />
-                <line number="38" hits="0" branch="false" />
-                <line number="39" hits="0" branch="false" />
-                <line number="40" hits="0" branch="false" />
-                <line number="41" hits="0" branch="false" />
-                <line number="42" hits="0" branch="false" />
-                <line number="43" hits="0" branch="false" />
-                <line number="44" hits="0" branch="false" />
-                <line number="46" hits="0" branch="false" />
-                <line number="47" hits="0" branch="false" />
-              </lines>
-            </method>
           </methods>
           <lines>
-            <line number="10" hits="0" branch="true" condition-coverage="0% (0/2)" />
-            <line number="12" hits="0" branch="true" condition-coverage="0% (0/28)" />
-            <line number="15" hits="0" branch="false" />
-            <line number="17" hits="0" branch="false" />
-            <line number="19" hits="0" branch="false" />
-            <line number="21" hits="0" branch="false" />
-            <line number="23" hits="0" branch="false" />
-            <line number="25" hits="0" branch="false" />
-            <line number="27" hits="0" branch="false" />
+            <line number="11" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="13" hits="0" branch="true" condition-coverage="0% (0/51)" />
+            <line number="16" hits="0" branch="false" />
+            <line number="18" hits="0" branch="false" />
+            <line number="20" hits="0" branch="false" />
+            <line number="22" hits="0" branch="false" />
+            <line number="24" hits="0" branch="false" />
+            <line number="26" hits="0" branch="false" />
             <line number="28" hits="0" branch="false" />
+            <line number="30" hits="0" branch="false" />
             <line number="32" hits="0" branch="false" />
-            <line number="33" hits="0" branch="false" />
             <line number="34" hits="0" branch="false" />
-            <line number="35" hits="0" branch="false" />
             <line number="36" hits="0" branch="false" />
             <line number="37" hits="0" branch="false" />
-            <line number="38" hits="0" branch="false" />
             <line number="39" hits="0" branch="false" />
             <line number="40" hits="0" branch="false" />
-            <line number="41" hits="0" branch="false" />
-            <line number="42" hits="0" branch="false" />
-            <line number="43" hits="0" branch="false" />
             <line number="44" hits="0" branch="false" />
+            <line number="45" hits="0" branch="false" />
             <line number="46" hits="0" branch="false" />
-            <line number="47" hits="0" branch="false" />
+            <line number="47" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="49" hits="0" branch="false" />
             <line number="51" hits="0" branch="false" />
             <line number="52" hits="0" branch="false" />
             <line number="53" hits="0" branch="false" />
@@ -1252,14 +1417,33 @@
             <line number="60" hits="0" branch="false" />
             <line number="61" hits="0" branch="false" />
             <line number="62" hits="0" branch="false" />
-            <line number="63" hits="0" branch="false" />
             <line number="64" hits="0" branch="false" />
             <line number="65" hits="0" branch="false" />
+            <line number="69" hits="0" branch="false" />
+            <line number="70" hits="0" branch="false" />
+            <line number="71" hits="0" branch="false" />
+            <line number="72" hits="0" branch="false" />
+            <line number="73" hits="0" branch="false" />
+            <line number="74" hits="0" branch="false" />
+            <line number="75" hits="0" branch="false" />
+            <line number="76" hits="0" branch="false" />
+            <line number="77" hits="0" branch="false" />
+            <line number="78" hits="0" branch="false" />
+            <line number="79" hits="0" branch="false" />
+            <line number="80" hits="0" branch="false" />
+            <line number="81" hits="0" branch="false" />
+            <line number="82" hits="0" branch="false" />
+            <line number="83" hits="0" branch="false" />
+            <line number="84" hits="0" branch="false" />
+            <line number="85" hits="0" branch="false" />
+            <line number="86" hits="0" branch="false" />
+            <line number="87" hits="0" branch="false" />
+            <line number="88" hits="0" branch="false" />
           </lines>
         </class>
       </classes>
     </package>
-    <package name="ParentalControl.Configuration" line-rate="1" branch-rate="1" complexity="15">
+    <package name="ParentalControl.Configuration" line-rate="1" branch-rate="1" complexity="18">
       <classes>
         <class name="ParentalControl.Configuration.CategoryListOptions" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Configuration\ProtectionOptions.cs" line-rate="1" branch-rate="1" complexity="2">
           <methods>
@@ -1308,7 +1492,7 @@
             </method>
             <method name="get_Tracking" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="12" hits="13" branch="false" />
+                <line number="12" hits="12" branch="false" />
               </lines>
             </method>
           </methods>
@@ -1318,83 +1502,669 @@
             <line number="9" hits="6" branch="false" />
             <line number="10" hits="8" branch="false" />
             <line number="11" hits="1" branch="false" />
-            <line number="12" hits="13" branch="false" />
+            <line number="12" hits="12" branch="false" />
           </lines>
         </class>
-        <class name="ParentalControl.Configuration.TrackingOptions" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Configuration\ProtectionOptions.cs" line-rate="1" branch-rate="1" complexity="7">
+        <class name="ParentalControl.Configuration.TrackingOptions" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Configuration\ProtectionOptions.cs" line-rate="1" branch-rate="1" complexity="10">
           <methods>
             <method name="get_Enabled" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="23" hits="19" branch="false" />
+                <line number="23" hits="26" branch="false" />
               </lines>
             </method>
             <method name="get_DatabasePath" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="24" hits="18" branch="false" />
+                <line number="24" hits="55" branch="false" />
+              </lines>
+            </method>
+            <method name="get_BackupDirectory" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="26" hits="28" branch="false" />
+              </lines>
+            </method>
+            <method name="get_BackupCount" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="28" hits="49" branch="false" />
+              </lines>
+            </method>
+            <method name="get_SchemaVersion" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="29" hits="32" branch="false" />
               </lines>
             </method>
             <method name="get_FlushIntervalSeconds" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="26" hits="14" branch="false" />
+                <line number="30" hits="22" branch="false" />
               </lines>
             </method>
             <method name="get_RetentionMaintenanceIntervalHours" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="27" hits="14" branch="false" />
+                <line number="31" hits="22" branch="false" />
               </lines>
             </method>
             <method name="get_DnsPort" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="28" hits="14" branch="false" />
+                <line number="32" hits="22" branch="false" />
               </lines>
             </method>
             <method name="get_UpstreamDns" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="29" hits="14" branch="false" />
+                <line number="33" hits="22" branch="false" />
               </lines>
             </method>
             <method name=".ctor" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="25" hits="14" branch="false" />
+                <line number="25" hits="22" branch="false" />
+                <line number="26" hits="28" branch="false" />
+                <line number="27" hits="22" branch="false" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="23" hits="19" branch="false" />
-            <line number="24" hits="18" branch="false" />
-            <line number="25" hits="14" branch="false" />
-            <line number="26" hits="14" branch="false" />
-            <line number="27" hits="14" branch="false" />
-            <line number="28" hits="14" branch="false" />
-            <line number="29" hits="14" branch="false" />
+            <line number="23" hits="26" branch="false" />
+            <line number="24" hits="55" branch="false" />
+            <line number="25" hits="22" branch="false" />
+            <line number="26" hits="28" branch="false" />
+            <line number="27" hits="22" branch="false" />
+            <line number="28" hits="49" branch="false" />
+            <line number="29" hits="32" branch="false" />
+            <line number="30" hits="22" branch="false" />
+            <line number="31" hits="22" branch="false" />
+            <line number="32" hits="22" branch="false" />
+            <line number="33" hits="22" branch="false" />
           </lines>
         </class>
       </classes>
     </package>
-    <package name="ParentalControl.Tracking" line-rate="0.47379454926624737" branch-rate="0.45384615384615384" complexity="144">
+    <package name="ParentalControl.Management" line-rate="0.125" branch-rate="0" complexity="13">
       <classes>
-        <class name="ParentalControl.Tracking.SQLiteTrackingStore" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Tracking\SQLiteTrackingStore.cs" line-rate="0.993103448275862" branch-rate="0.9666666666666667" complexity="33">
+        <class name="ParentalControl.Management.TaskSchedulerService" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Management\TaskSchedulerService.cs" line-rate="0" branch-rate="0" complexity="8">
           <methods>
-            <method name="NormalizeDomain" signature="(System.String)" line-rate="1" branch-rate="1" complexity="1">
+            <method name=".ctor" signature="(System.String)" line-rate="0" branch-rate="0" complexity="4">
               <lines>
-                <line number="213" hits="6" branch="false" />
+                <line number="10" hits="0" branch="false" />
+                <line number="12" hits="0" branch="true" condition-coverage="0% (0/4)" />
+                <line number="13" hits="0" branch="false" />
+                <line number="14" hits="0" branch="false" />
+                <line number="15" hits="0" branch="false" />
+                <line number="16" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="InstallAsync" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="31" hits="0" branch="false" />
+                <line number="32" hits="0" branch="false" />
+                <line number="33" hits="0" branch="false" />
+                <line number="34" hits="0" branch="false" />
+                <line number="35" hits="0" branch="false" />
+                <line number="36" hits="0" branch="false" />
+                <line number="37" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="IsInstalledAsync" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="21" hits="0" branch="false" />
+                <line number="22" hits="0" branch="false" />
+                <line number="23" hits="0" branch="false" />
+                <line number="24" hits="0" branch="false" />
+                <line number="25" hits="0" branch="false" />
+                <line number="26" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="RemoveAsync" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="42" hits="0" branch="false" />
+                <line number="43" hits="0" branch="false" />
+                <line number="44" hits="0" branch="false" />
+                <line number="45" hits="0" branch="false" />
+                <line number="46" hits="0" branch="false" />
+                <line number="47" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="RunAsync" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="54" hits="0" branch="false" />
+                <line number="55" hits="0" branch="false" />
+                <line number="56" hits="0" branch="false" />
+                <line number="57" hits="0" branch="false" />
+                <line number="58" hits="0" branch="false" />
+                <line number="59" hits="0" branch="false" />
+                <line number="60" hits="0" branch="false" />
+                <line number="61" hits="0" branch="false" />
+                <line number="62" hits="0" branch="false" />
+                <line number="64" hits="0" branch="false" />
+                <line number="65" hits="0" branch="false" />
+                <line number="66" hits="0" branch="false" />
+                <line number="67" hits="0" branch="false" />
+                <line number="68" hits="0" branch="false" />
+                <line number="69" hits="0" branch="false" />
+                <line number="70" hits="0" branch="false" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="10" hits="0" branch="false" />
+            <line number="12" hits="0" branch="true" condition-coverage="0% (0/4)" />
+            <line number="13" hits="0" branch="false" />
+            <line number="14" hits="0" branch="false" />
+            <line number="15" hits="0" branch="false" />
+            <line number="16" hits="0" branch="false" />
+            <line number="21" hits="0" branch="false" />
+            <line number="22" hits="0" branch="false" />
+            <line number="23" hits="0" branch="false" />
+            <line number="24" hits="0" branch="false" />
+            <line number="25" hits="0" branch="false" />
+            <line number="26" hits="0" branch="false" />
+            <line number="31" hits="0" branch="false" />
+            <line number="32" hits="0" branch="false" />
+            <line number="33" hits="0" branch="false" />
+            <line number="34" hits="0" branch="false" />
+            <line number="35" hits="0" branch="false" />
+            <line number="36" hits="0" branch="false" />
+            <line number="37" hits="0" branch="false" />
+            <line number="42" hits="0" branch="false" />
+            <line number="43" hits="0" branch="false" />
+            <line number="44" hits="0" branch="false" />
+            <line number="45" hits="0" branch="false" />
+            <line number="46" hits="0" branch="false" />
+            <line number="47" hits="0" branch="false" />
+            <line number="54" hits="0" branch="false" />
+            <line number="55" hits="0" branch="false" />
+            <line number="56" hits="0" branch="false" />
+            <line number="57" hits="0" branch="false" />
+            <line number="58" hits="0" branch="false" />
+            <line number="59" hits="0" branch="false" />
+            <line number="60" hits="0" branch="false" />
+            <line number="61" hits="0" branch="false" />
+            <line number="62" hits="0" branch="false" />
+            <line number="64" hits="0" branch="false" />
+            <line number="65" hits="0" branch="false" />
+            <line number="66" hits="0" branch="false" />
+            <line number="67" hits="0" branch="false" />
+            <line number="68" hits="0" branch="false" />
+            <line number="69" hits="0" branch="false" />
+            <line number="70" hits="0" branch="false" />
+          </lines>
+        </class>
+        <class name="ParentalControl.Management.TrackingMaintenanceService" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Management\TrackingMaintenanceService.cs" line-rate="0.8571428571428571" branch-rate="1" complexity="5">
+          <methods>
+            <method name="IntegrityCheckAsync" signature="(System.Threading.CancellationToken)" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="18" hits="2" branch="false" />
+              </lines>
+            </method>
+            <method name="BackupAsync" signature="(System.Threading.CancellationToken)" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="24" hits="1" branch="false" />
+              </lines>
+            </method>
+            <method name="RepairAsync" signature="(System.Threading.CancellationToken)" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="30" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="ResetAsync" signature="(System.Threading.CancellationToken)" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="36" hits="1" branch="false" />
               </lines>
             </method>
             <method name=".ctor" signature="(ParentalControl.Configuration.TrackingOptions)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="10" hits="9" branch="false" />
-                <line number="12" hits="9" branch="false" />
+                <line number="10" hits="1" branch="false" />
+                <line number="12" hits="1" branch="false" />
+                <line number="13" hits="1" branch="false" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="10" hits="1" branch="false" />
+            <line number="12" hits="1" branch="false" />
+            <line number="13" hits="1" branch="false" />
+            <line number="18" hits="2" branch="false" />
+            <line number="24" hits="1" branch="false" />
+            <line number="30" hits="0" branch="false" />
+            <line number="36" hits="1" branch="false" />
+          </lines>
+        </class>
+      </classes>
+    </package>
+    <package name="ParentalControl.Tracking" line-rate="0.5692541856925418" branch-rate="0.5867346938775511" complexity="213">
+      <classes>
+        <class name="ParentalControl.Tracking.SQLiteRecoveryService" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Tracking\SQLiteRecoveryService.cs" line-rate="0.8587570621468926" branch-rate="0.8636363636363636" complexity="69">
+          <methods>
+            <method name="DeleteDatabaseFiles" signature="(System.String)" line-rate="1" branch-rate="1" complexity="4">
+              <lines>
+                <line number="270" hits="24" branch="true" condition-coverage="100% (2/2)" />
+                <line number="271" hits="3" branch="false" />
+                <line number="272" hits="3" branch="false" />
+                <line number="273" hits="3" branch="false" />
+                <line number="274" hits="3" branch="false" />
+                <line number="275" hits="3" branch="false" />
+                <line number="277" hits="9" branch="true" condition-coverage="100% (2/2)" />
+                <line number="279" hits="9" branch="false" />
+                <line number="282" hits="3" branch="false" />
+              </lines>
+            </method>
+            <method name="PruneBackupsAsync" signature="(System.String)" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="286" hits="19" branch="false" />
+                <line number="287" hits="19" branch="false" />
+                <line number="288" hits="19" branch="false" />
+                <line number="289" hits="19" branch="false" />
+                <line number="290" hits="19" branch="false" />
+                <line number="291" hits="60" branch="true" condition-coverage="100% (2/2)" />
+                <line number="293" hits="11" branch="false" />
+                <line number="295" hits="19" branch="false" />
+              </lines>
+            </method>
+            <method name=".ctor" signature="(ParentalControl.Configuration.TrackingOptions)" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="10" hits="15" branch="false" />
+                <line number="12" hits="15" branch="false" />
+                <line number="13" hits="15" branch="false" />
+              </lines>
+            </method>
+            <method name=".cctor" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="298" hits="1" branch="false" />
+                <line number="299" hits="1" branch="false" />
+                <line number="300" hits="1" branch="false" />
+                <line number="301" hits="1" branch="false" />
+                <line number="302" hits="1" branch="false" />
+                <line number="303" hits="1" branch="false" />
+                <line number="304" hits="1" branch="false" />
+                <line number="305" hits="1" branch="false" />
+                <line number="306" hits="1" branch="false" />
+                <line number="307" hits="1" branch="false" />
+              </lines>
+            </method>
+            <method name="BackupAsync" signature="()" line-rate="1" branch-rate="1" complexity="4">
+              <lines>
+                <line number="198" hits="19" branch="false" />
+                <line number="199" hits="19" branch="false" />
+                <line number="201" hits="19" branch="false" />
+                <line number="202" hits="19" branch="false" />
+                <line number="203" hits="19" branch="false" />
+                <line number="204" hits="19" branch="false" />
+                <line number="206" hits="19" branch="false" />
+                <line number="207" hits="19" branch="false" />
+                <line number="208" hits="19" branch="false" />
+                <line number="209" hits="19" branch="false" />
+                <line number="210" hits="19" branch="false" />
+                <line number="211" hits="19" branch="false" />
+                <line number="212" hits="19" branch="false" />
+                <line number="214" hits="19" branch="false" />
+                <line number="215" hits="19" branch="true" condition-coverage="100% (4/4)" />
+                <line number="216" hits="19" branch="false" />
+              </lines>
+            </method>
+            <method name="BackupAsync" signature="()" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="71" hits="5" branch="false" />
+                <line number="72" hits="5" branch="false" />
+                <line number="73" hits="5" branch="false" />
+              </lines>
+            </method>
+            <method name="CheckIntegrityAsync" signature="()" line-rate="0.8125" branch-rate="0.9" complexity="10">
+              <lines>
+                <line number="119" hits="11" branch="false" />
+                <line number="120" hits="11" branch="false" />
+                <line number="121" hits="11" branch="false" />
+                <line number="122" hits="11" branch="false" />
+                <line number="123" hits="11" branch="false" />
+                <line number="124" hits="11" branch="false" />
+                <line number="125" hits="8" branch="false" />
+                <line number="126" hits="16" branch="true" condition-coverage="100% (2/2)" />
+                <line number="128" hits="8" branch="false" />
+                <line number="130" hits="8" branch="true" condition-coverage="88% (7/8)" />
+                <line number="131" hits="0" branch="false" />
+                <line number="132" hits="3" branch="false" />
+                <line number="134" hits="3" branch="false" />
+                <line number="136" hits="0" branch="false" />
+                <line number="138" hits="0" branch="false" />
+                <line number="140" hits="11" branch="false" />
+              </lines>
+            </method>
+            <method name="CreateSchemaAsync" signature="()" line-rate="1" branch-rate="1" complexity="14">
+              <lines>
+                <line number="146" hits="18" branch="false" />
+                <line number="147" hits="18" branch="true" condition-coverage="100% (2/2)" />
+                <line number="149" hits="18" branch="false" />
+                <line number="152" hits="18" branch="false" />
+                <line number="153" hits="18" branch="false" />
+                <line number="154" hits="18" branch="false" />
+                <line number="156" hits="144" branch="true" condition-coverage="100% (2/2)" />
+                <line number="157" hits="18" branch="false" />
+                <line number="158" hits="18" branch="false" />
+                <line number="159" hits="18" branch="false" />
+                <line number="160" hits="18" branch="false" />
+                <line number="161" hits="18" branch="false" />
+                <line number="163" hits="54" branch="false" />
+                <line number="164" hits="54" branch="false" />
+                <line number="165" hits="54" branch="true" condition-coverage="100% (2/2)" />
+                <line number="166" hits="54" branch="false" />
+                <line number="168" hits="18" branch="false" />
+                <line number="169" hits="18" branch="false" />
+                <line number="170" hits="288" branch="true" condition-coverage="100% (2/2)" />
+                <line number="172" hits="126" branch="false" />
+                <line number="173" hits="126" branch="false" />
+                <line number="174" hits="126" branch="false" />
+                <line number="175" hits="126" branch="true" condition-coverage="100% (2/2)" />
+                <line number="176" hits="126" branch="false" />
+                <line number="177" hits="18" branch="true" condition-coverage="100% (4/4)" />
+                <line number="178" hits="18" branch="false" />
+              </lines>
+            </method>
+            <method name="InitializeAsync" signature="()" line-rate="0.64" branch-rate="0.75" complexity="8">
+              <lines>
+                <line number="18" hits="14" branch="false" />
+                <line number="19" hits="14" branch="false" />
+                <line number="20" hits="14" branch="true" condition-coverage="100% (2/2)" />
+                <line number="22" hits="14" branch="false" />
+                <line number="25" hits="14" branch="true" condition-coverage="100% (2/2)" />
+                <line number="27" hits="13" branch="false" />
+                <line number="28" hits="13" branch="false" />
+                <line number="29" hits="13" branch="false" />
+                <line number="32" hits="1" branch="false" />
+                <line number="33" hits="1" branch="true" condition-coverage="50% (1/2)" />
+                <line number="35" hits="0" branch="false" />
+                <line number="36" hits="0" branch="false" />
+                <line number="37" hits="0" branch="false" />
+                <line number="38" hits="0" branch="false" />
+                <line number="41" hits="1" branch="false" />
+                <line number="42" hits="1" branch="false" />
+                <line number="43" hits="1" branch="false" />
+                <line number="44" hits="1" branch="true" condition-coverage="50% (1/2)" />
+                <line number="46" hits="1" branch="false" />
+                <line number="49" hits="0" branch="false" />
+                <line number="50" hits="0" branch="false" />
+                <line number="51" hits="0" branch="false" />
+                <line number="52" hits="0" branch="false" />
+                <line number="53" hits="0" branch="false" />
+                <line number="54" hits="14" branch="false" />
+              </lines>
+            </method>
+            <method name="IntegrityCheckAsync" signature="()" line-rate="1" branch-rate="1" complexity="2">
+              <lines>
+                <line number="59" hits="7" branch="false" />
+                <line number="60" hits="7" branch="true" condition-coverage="100% (2/2)" />
+                <line number="62" hits="1" branch="false" />
+                <line number="65" hits="7" branch="false" />
+                <line number="66" hits="7" branch="false" />
+              </lines>
+            </method>
+            <method name="RepairAsync" signature="()" line-rate="0.5" branch-rate="0.25" complexity="4">
+              <lines>
+                <line number="78" hits="1" branch="false" />
+                <line number="79" hits="1" branch="true" condition-coverage="50% (1/2)" />
+                <line number="81" hits="1" branch="false" />
+                <line number="82" hits="1" branch="false" />
+                <line number="85" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="87" hits="0" branch="false" />
+                <line number="88" hits="0" branch="false" />
+                <line number="89" hits="0" branch="false" />
+                <line number="92" hits="0" branch="false" />
+                <line number="93" hits="1" branch="false" />
+              </lines>
+            </method>
+            <method name="ResetAsync" signature="()" line-rate="1" branch-rate="1" complexity="4">
+              <lines>
+                <line number="98" hits="2" branch="false" />
+                <line number="99" hits="2" branch="true" condition-coverage="100% (2/2)" />
+                <line number="101" hits="2" branch="true" condition-coverage="100% (2/2)" />
+                <line number="103" hits="1" branch="false" />
+                <line number="105" hits="2" branch="false" />
+                <line number="106" hits="2" branch="false" />
+                <line number="109" hits="2" branch="false" />
+                <line number="110" hits="2" branch="false" />
+                <line number="111" hits="2" branch="false" />
+              </lines>
+            </method>
+            <method name="RestoreLatestBackupAsync" signature="()" line-rate="0.7142857142857143" branch-rate="0.7" complexity="10">
+              <lines>
+                <line number="222" hits="1" branch="false" />
+                <line number="223" hits="1" branch="true" condition-coverage="50% (1/2)" />
+                <line number="225" hits="0" branch="false" />
+                <line number="228" hits="1" branch="false" />
+                <line number="229" hits="1" branch="false" />
+                <line number="230" hits="1" branch="false" />
+                <line number="231" hits="1" branch="true" condition-coverage="50% (1/2)" />
+                <line number="233" hits="0" branch="false" />
+                <line number="238" hits="1" branch="false" />
+                <line number="239" hits="1" branch="false" />
+                <line number="241" hits="1" branch="false" />
+                <line number="242" hits="1" branch="false" />
+                <line number="243" hits="1" branch="false" />
+                <line number="244" hits="1" branch="false" />
+                <line number="245" hits="1" branch="false" />
+                <line number="246" hits="1" branch="false" />
+                <line number="247" hits="1" branch="false" />
+                <line number="249" hits="1" branch="true" condition-coverage="50% (1/2)" />
+                <line number="251" hits="1" branch="false" />
+                <line number="252" hits="1" branch="false" />
+                <line number="253" hits="1" branch="true" condition-coverage="100% (4/4)" />
+                <line number="255" hits="0" branch="false" />
+                <line number="256" hits="0" branch="false" />
+                <line number="258" hits="0" branch="false" />
+                <line number="260" hits="0" branch="false" />
+                <line number="262" hits="0" branch="false" />
+                <line number="265" hits="0" branch="false" />
+                <line number="266" hits="1" branch="false" />
+              </lines>
+            </method>
+            <method name="SetSchemaVersionAsync" signature="()" line-rate="1" branch-rate="1" complexity="4">
+              <lines>
+                <line number="184" hits="3" branch="false" />
+                <line number="185" hits="3" branch="false" />
+                <line number="186" hits="3" branch="false" />
+                <line number="187" hits="3" branch="false" />
+                <line number="188" hits="3" branch="false" />
+                <line number="189" hits="3" branch="false" />
+                <line number="190" hits="3" branch="false" />
+                <line number="191" hits="3" branch="true" condition-coverage="100% (4/4)" />
+                <line number="192" hits="3" branch="false" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="10" hits="15" branch="false" />
+            <line number="12" hits="15" branch="false" />
+            <line number="13" hits="15" branch="false" />
+            <line number="18" hits="14" branch="false" />
+            <line number="19" hits="14" branch="false" />
+            <line number="20" hits="14" branch="true" condition-coverage="100% (2/2)" />
+            <line number="22" hits="14" branch="false" />
+            <line number="25" hits="14" branch="true" condition-coverage="100% (2/2)" />
+            <line number="27" hits="13" branch="false" />
+            <line number="28" hits="13" branch="false" />
+            <line number="29" hits="13" branch="false" />
+            <line number="32" hits="1" branch="false" />
+            <line number="33" hits="1" branch="true" condition-coverage="50% (1/2)" />
+            <line number="35" hits="0" branch="false" />
+            <line number="36" hits="0" branch="false" />
+            <line number="37" hits="0" branch="false" />
+            <line number="38" hits="0" branch="false" />
+            <line number="41" hits="1" branch="false" />
+            <line number="42" hits="1" branch="false" />
+            <line number="43" hits="1" branch="false" />
+            <line number="44" hits="1" branch="true" condition-coverage="50% (1/2)" />
+            <line number="46" hits="1" branch="false" />
+            <line number="49" hits="0" branch="false" />
+            <line number="50" hits="0" branch="false" />
+            <line number="51" hits="0" branch="false" />
+            <line number="52" hits="0" branch="false" />
+            <line number="53" hits="0" branch="false" />
+            <line number="54" hits="14" branch="false" />
+            <line number="59" hits="7" branch="false" />
+            <line number="60" hits="7" branch="true" condition-coverage="100% (2/2)" />
+            <line number="62" hits="1" branch="false" />
+            <line number="65" hits="7" branch="false" />
+            <line number="66" hits="7" branch="false" />
+            <line number="71" hits="5" branch="false" />
+            <line number="72" hits="5" branch="false" />
+            <line number="73" hits="5" branch="false" />
+            <line number="78" hits="1" branch="false" />
+            <line number="79" hits="1" branch="true" condition-coverage="50% (1/2)" />
+            <line number="81" hits="1" branch="false" />
+            <line number="82" hits="1" branch="false" />
+            <line number="85" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="87" hits="0" branch="false" />
+            <line number="88" hits="0" branch="false" />
+            <line number="89" hits="0" branch="false" />
+            <line number="92" hits="0" branch="false" />
+            <line number="93" hits="1" branch="false" />
+            <line number="98" hits="2" branch="false" />
+            <line number="99" hits="2" branch="true" condition-coverage="100% (2/2)" />
+            <line number="101" hits="2" branch="true" condition-coverage="100% (2/2)" />
+            <line number="103" hits="1" branch="false" />
+            <line number="105" hits="2" branch="false" />
+            <line number="106" hits="2" branch="false" />
+            <line number="109" hits="2" branch="false" />
+            <line number="110" hits="2" branch="false" />
+            <line number="111" hits="2" branch="false" />
+            <line number="119" hits="11" branch="false" />
+            <line number="120" hits="11" branch="false" />
+            <line number="121" hits="11" branch="false" />
+            <line number="122" hits="11" branch="false" />
+            <line number="123" hits="11" branch="false" />
+            <line number="124" hits="11" branch="false" />
+            <line number="125" hits="8" branch="false" />
+            <line number="126" hits="16" branch="true" condition-coverage="100% (2/2)" />
+            <line number="128" hits="8" branch="false" />
+            <line number="130" hits="8" branch="true" condition-coverage="88% (7/8)" />
+            <line number="131" hits="0" branch="false" />
+            <line number="132" hits="3" branch="false" />
+            <line number="134" hits="3" branch="false" />
+            <line number="136" hits="0" branch="false" />
+            <line number="138" hits="0" branch="false" />
+            <line number="140" hits="11" branch="false" />
+            <line number="146" hits="18" branch="false" />
+            <line number="147" hits="18" branch="true" condition-coverage="100% (2/2)" />
+            <line number="149" hits="18" branch="false" />
+            <line number="152" hits="18" branch="false" />
+            <line number="153" hits="18" branch="false" />
+            <line number="154" hits="18" branch="false" />
+            <line number="156" hits="144" branch="true" condition-coverage="100% (2/2)" />
+            <line number="157" hits="18" branch="false" />
+            <line number="158" hits="18" branch="false" />
+            <line number="159" hits="18" branch="false" />
+            <line number="160" hits="18" branch="false" />
+            <line number="161" hits="18" branch="false" />
+            <line number="163" hits="54" branch="false" />
+            <line number="164" hits="54" branch="false" />
+            <line number="165" hits="54" branch="true" condition-coverage="100% (2/2)" />
+            <line number="166" hits="54" branch="false" />
+            <line number="168" hits="18" branch="false" />
+            <line number="169" hits="18" branch="false" />
+            <line number="170" hits="288" branch="true" condition-coverage="100% (2/2)" />
+            <line number="172" hits="126" branch="false" />
+            <line number="173" hits="126" branch="false" />
+            <line number="174" hits="126" branch="false" />
+            <line number="175" hits="126" branch="true" condition-coverage="100% (2/2)" />
+            <line number="176" hits="126" branch="false" />
+            <line number="177" hits="18" branch="true" condition-coverage="100% (4/4)" />
+            <line number="178" hits="18" branch="false" />
+            <line number="184" hits="3" branch="false" />
+            <line number="185" hits="3" branch="false" />
+            <line number="186" hits="3" branch="false" />
+            <line number="187" hits="3" branch="false" />
+            <line number="188" hits="3" branch="false" />
+            <line number="189" hits="3" branch="false" />
+            <line number="190" hits="3" branch="false" />
+            <line number="191" hits="3" branch="true" condition-coverage="100% (4/4)" />
+            <line number="192" hits="3" branch="false" />
+            <line number="198" hits="19" branch="false" />
+            <line number="199" hits="19" branch="false" />
+            <line number="201" hits="19" branch="false" />
+            <line number="202" hits="19" branch="false" />
+            <line number="203" hits="19" branch="false" />
+            <line number="204" hits="19" branch="false" />
+            <line number="206" hits="19" branch="false" />
+            <line number="207" hits="19" branch="false" />
+            <line number="208" hits="19" branch="false" />
+            <line number="209" hits="19" branch="false" />
+            <line number="210" hits="19" branch="false" />
+            <line number="211" hits="19" branch="false" />
+            <line number="212" hits="19" branch="false" />
+            <line number="214" hits="19" branch="false" />
+            <line number="215" hits="19" branch="true" condition-coverage="100% (4/4)" />
+            <line number="216" hits="19" branch="false" />
+            <line number="222" hits="1" branch="false" />
+            <line number="223" hits="1" branch="true" condition-coverage="50% (1/2)" />
+            <line number="225" hits="0" branch="false" />
+            <line number="228" hits="1" branch="false" />
+            <line number="229" hits="1" branch="false" />
+            <line number="230" hits="1" branch="false" />
+            <line number="231" hits="1" branch="true" condition-coverage="50% (1/2)" />
+            <line number="233" hits="0" branch="false" />
+            <line number="238" hits="1" branch="false" />
+            <line number="239" hits="1" branch="false" />
+            <line number="241" hits="1" branch="false" />
+            <line number="242" hits="1" branch="false" />
+            <line number="243" hits="1" branch="false" />
+            <line number="244" hits="1" branch="false" />
+            <line number="245" hits="1" branch="false" />
+            <line number="246" hits="1" branch="false" />
+            <line number="247" hits="1" branch="false" />
+            <line number="249" hits="1" branch="true" condition-coverage="50% (1/2)" />
+            <line number="251" hits="1" branch="false" />
+            <line number="252" hits="1" branch="false" />
+            <line number="253" hits="1" branch="true" condition-coverage="100% (4/4)" />
+            <line number="255" hits="0" branch="false" />
+            <line number="256" hits="0" branch="false" />
+            <line number="258" hits="0" branch="false" />
+            <line number="260" hits="0" branch="false" />
+            <line number="262" hits="0" branch="false" />
+            <line number="265" hits="0" branch="false" />
+            <line number="266" hits="1" branch="false" />
+            <line number="270" hits="24" branch="true" condition-coverage="100% (2/2)" />
+            <line number="271" hits="3" branch="false" />
+            <line number="272" hits="3" branch="false" />
+            <line number="273" hits="3" branch="false" />
+            <line number="274" hits="3" branch="false" />
+            <line number="275" hits="3" branch="false" />
+            <line number="277" hits="9" branch="true" condition-coverage="100% (2/2)" />
+            <line number="279" hits="9" branch="false" />
+            <line number="282" hits="3" branch="false" />
+            <line number="286" hits="19" branch="false" />
+            <line number="287" hits="19" branch="false" />
+            <line number="288" hits="19" branch="false" />
+            <line number="289" hits="19" branch="false" />
+            <line number="290" hits="19" branch="false" />
+            <line number="291" hits="60" branch="true" condition-coverage="100% (2/2)" />
+            <line number="293" hits="11" branch="false" />
+            <line number="295" hits="19" branch="false" />
+            <line number="298" hits="1" branch="false" />
+            <line number="299" hits="1" branch="false" />
+            <line number="300" hits="1" branch="false" />
+            <line number="301" hits="1" branch="false" />
+            <line number="302" hits="1" branch="false" />
+            <line number="303" hits="1" branch="false" />
+            <line number="304" hits="1" branch="false" />
+            <line number="305" hits="1" branch="false" />
+            <line number="306" hits="1" branch="false" />
+            <line number="307" hits="1" branch="false" />
+          </lines>
+        </class>
+        <class name="ParentalControl.Tracking.SQLiteTrackingStore" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Tracking\SQLiteTrackingStore.cs" line-rate="0.9932432432432432" branch-rate="0.9666666666666667" complexity="33">
+          <methods>
+            <method name="NormalizeDomain" signature="(System.String)" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="217" hits="6" branch="false" />
+              </lines>
+            </method>
+            <method name=".ctor" signature="(ParentalControl.Configuration.TrackingOptions)" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="11" hits="9" branch="false" />
                 <line number="13" hits="9" branch="false" />
                 <line number="14" hits="9" branch="false" />
                 <line number="15" hits="9" branch="false" />
+                <line number="16" hits="9" branch="false" />
+                <line number="17" hits="9" branch="false" />
               </lines>
             </method>
             <method name="AggregateCategoryAttemptsAsync" signature="()" line-rate="1" branch-rate="1" complexity="2">
               <lines>
-                <line number="166" hits="3" branch="false" />
-                <line number="167" hits="3" branch="false" />
-                <line number="168" hits="3" branch="false" />
-                <line number="169" hits="3" branch="false" />
                 <line number="170" hits="3" branch="false" />
                 <line number="171" hits="3" branch="false" />
                 <line number="172" hits="3" branch="false" />
@@ -1406,16 +2176,16 @@
                 <line number="178" hits="3" branch="false" />
                 <line number="179" hits="3" branch="false" />
                 <line number="180" hits="3" branch="false" />
-                <line number="181" hits="3" branch="true" condition-coverage="100% (2/2)" />
+                <line number="181" hits="3" branch="false" />
                 <line number="182" hits="3" branch="false" />
+                <line number="183" hits="3" branch="false" />
+                <line number="184" hits="3" branch="false" />
+                <line number="185" hits="3" branch="true" condition-coverage="100% (2/2)" />
+                <line number="186" hits="3" branch="false" />
               </lines>
             </method>
             <method name="AggregateDomainAttemptsAsync" signature="()" line-rate="1" branch-rate="1" complexity="2">
               <lines>
-                <line number="142" hits="3" branch="false" />
-                <line number="143" hits="3" branch="false" />
-                <line number="144" hits="3" branch="false" />
-                <line number="145" hits="3" branch="false" />
                 <line number="146" hits="3" branch="false" />
                 <line number="147" hits="3" branch="false" />
                 <line number="148" hits="3" branch="false" />
@@ -1428,20 +2198,20 @@
                 <line number="155" hits="3" branch="false" />
                 <line number="156" hits="3" branch="false" />
                 <line number="157" hits="3" branch="false" />
-                <line number="158" hits="3" branch="true" condition-coverage="100% (2/2)" />
+                <line number="158" hits="3" branch="false" />
                 <line number="159" hits="3" branch="false" />
+                <line number="160" hits="3" branch="false" />
+                <line number="161" hits="3" branch="false" />
+                <line number="162" hits="3" branch="true" condition-coverage="100% (2/2)" />
+                <line number="163" hits="3" branch="false" />
               </lines>
             </method>
             <method name="ApplyRetentionAsync" signature="()" line-rate="1" branch-rate="1" complexity="2">
               <lines>
-                <line number="75" hits="3" branch="false" />
-                <line number="76" hits="3" branch="false" />
-                <line number="77" hits="3" branch="false" />
                 <line number="79" hits="3" branch="false" />
+                <line number="80" hits="3" branch="false" />
                 <line number="81" hits="3" branch="false" />
-                <line number="82" hits="3" branch="false" />
                 <line number="83" hits="3" branch="false" />
-                <line number="84" hits="3" branch="false" />
                 <line number="85" hits="3" branch="false" />
                 <line number="86" hits="3" branch="false" />
                 <line number="87" hits="3" branch="false" />
@@ -1450,10 +2220,10 @@
                 <line number="90" hits="3" branch="false" />
                 <line number="91" hits="3" branch="false" />
                 <line number="92" hits="3" branch="false" />
+                <line number="93" hits="3" branch="false" />
                 <line number="94" hits="3" branch="false" />
                 <line number="95" hits="3" branch="false" />
                 <line number="96" hits="3" branch="false" />
-                <line number="97" hits="3" branch="false" />
                 <line number="98" hits="3" branch="false" />
                 <line number="99" hits="3" branch="false" />
                 <line number="100" hits="3" branch="false" />
@@ -1462,41 +2232,43 @@
                 <line number="103" hits="3" branch="false" />
                 <line number="104" hits="3" branch="false" />
                 <line number="105" hits="3" branch="false" />
-                <line number="107" hits="3" branch="true" condition-coverage="100% (2/2)" />
+                <line number="106" hits="3" branch="false" />
+                <line number="107" hits="3" branch="false" />
                 <line number="108" hits="3" branch="false" />
+                <line number="109" hits="3" branch="false" />
+                <line number="111" hits="3" branch="true" condition-coverage="100% (2/2)" />
+                <line number="112" hits="3" branch="false" />
               </lines>
             </method>
             <method name="DeleteAttemptsAsync" signature="()" line-rate="1" branch-rate="1" complexity="2">
               <lines>
-                <line number="189" hits="3" branch="false" />
-                <line number="190" hits="3" branch="false" />
-                <line number="191" hits="3" branch="false" />
-                <line number="192" hits="3" branch="false" />
                 <line number="193" hits="3" branch="false" />
-                <line number="194" hits="3" branch="true" condition-coverage="100% (2/2)" />
+                <line number="194" hits="3" branch="false" />
                 <line number="195" hits="3" branch="false" />
+                <line number="196" hits="3" branch="false" />
+                <line number="197" hits="3" branch="false" />
+                <line number="198" hits="3" branch="true" condition-coverage="100% (2/2)" />
+                <line number="199" hits="3" branch="false" />
               </lines>
             </method>
             <method name="DeleteOlderThanAsync" signature="()" line-rate="1" branch-rate="1" complexity="2">
               <lines>
-                <line number="204" hits="6" branch="false" />
-                <line number="205" hits="6" branch="false" />
-                <line number="206" hits="6" branch="false" />
-                <line number="207" hits="6" branch="false" />
-                <line number="208" hits="6" branch="true" condition-coverage="100% (2/2)" />
+                <line number="208" hits="6" branch="false" />
                 <line number="209" hits="6" branch="false" />
+                <line number="210" hits="6" branch="false" />
+                <line number="211" hits="6" branch="false" />
+                <line number="212" hits="6" branch="true" condition-coverage="100% (2/2)" />
+                <line number="213" hits="6" branch="false" />
               </lines>
             </method>
             <method name="DisposeAsync" signature="()" line-rate="1" branch-rate="1" complexity="1">
               <lines>
-                <line number="218" hits="7" branch="false" />
-                <line number="219" hits="7" branch="false" />
+                <line number="222" hits="6" branch="false" />
+                <line number="223" hits="6" branch="false" />
               </lines>
             </method>
             <method name="InitializeAsync" signature="()" line-rate="1" branch-rate="1" complexity="4">
               <lines>
-                <line number="19" hits="7" branch="false" />
-                <line number="20" hits="7" branch="false" />
                 <line number="21" hits="7" branch="false" />
                 <line number="22" hits="7" branch="false" />
                 <line number="23" hits="7" branch="false" />
@@ -1509,47 +2281,47 @@
                 <line number="30" hits="7" branch="false" />
                 <line number="31" hits="7" branch="false" />
                 <line number="32" hits="7" branch="false" />
-                <line number="34" hits="154" branch="true" condition-coverage="100% (2/2)" />
-                <line number="36" hits="70" branch="false" />
-                <line number="37" hits="70" branch="false" />
-                <line number="38" hits="70" branch="true" condition-coverage="100% (2/2)" />
-                <line number="39" hits="70" branch="false" />
-                <line number="40" hits="7" branch="false" />
+                <line number="33" hits="7" branch="false" />
+                <line number="34" hits="7" branch="false" />
+                <line number="35" hits="7" branch="false" />
+                <line number="36" hits="7" branch="false" />
+                <line number="38" hits="137" branch="true" condition-coverage="100% (2/2)" />
+                <line number="40" hits="62" branch="false" />
+                <line number="41" hits="62" branch="false" />
+                <line number="42" hits="62" branch="true" condition-coverage="100% (2/2)" />
+                <line number="43" hits="61" branch="false" />
+                <line number="44" hits="6" branch="false" />
               </lines>
             </method>
             <method name="ReadRecentAttemptsAsync" signature="()" line-rate="1" branch-rate="1" complexity="6">
               <lines>
-                <line number="114" hits="2" branch="false" />
-                <line number="115" hits="2" branch="false" />
-                <line number="116" hits="2" branch="false" />
-                <line number="117" hits="2" branch="false" />
                 <line number="118" hits="2" branch="false" />
                 <line number="119" hits="2" branch="false" />
                 <line number="120" hits="2" branch="false" />
                 <line number="121" hits="2" branch="false" />
                 <line number="122" hits="2" branch="false" />
+                <line number="123" hits="2" branch="false" />
                 <line number="124" hits="2" branch="false" />
-                <line number="125" hits="6" branch="true" condition-coverage="100% (2/2)" />
-                <line number="127" hits="4" branch="false" />
-                <line number="128" hits="4" branch="false" />
-                <line number="129" hits="4" branch="false" />
-                <line number="130" hits="4" branch="false" />
+                <line number="125" hits="2" branch="false" />
+                <line number="126" hits="2" branch="false" />
+                <line number="128" hits="2" branch="false" />
+                <line number="129" hits="6" branch="true" condition-coverage="100% (2/2)" />
                 <line number="131" hits="4" branch="false" />
                 <line number="132" hits="4" branch="false" />
-                <line number="134" hits="2" branch="true" condition-coverage="100% (4/4)" />
-                <line number="135" hits="2" branch="false" />
+                <line number="133" hits="4" branch="false" />
+                <line number="134" hits="4" branch="false" />
+                <line number="135" hits="4" branch="false" />
+                <line number="136" hits="4" branch="false" />
+                <line number="138" hits="2" branch="true" condition-coverage="100% (4/4)" />
+                <line number="139" hits="2" branch="false" />
               </lines>
             </method>
             <method name="WriteAsync" signature="()" line-rate="0.95" branch-rate="0.9" complexity="10">
               <lines>
-                <line number="46" hits="3" branch="true" condition-coverage="50% (1/2)" />
-                <line number="48" hits="0" branch="false" />
-                <line number="51" hits="3" branch="true" condition-coverage="100% (2/2)" />
-                <line number="52" hits="18" branch="true" condition-coverage="100% (2/2)" />
-                <line number="54" hits="6" branch="false" />
-                <line number="55" hits="6" branch="false" />
-                <line number="56" hits="6" branch="false" />
-                <line number="57" hits="6" branch="false" />
+                <line number="50" hits="3" branch="true" condition-coverage="50% (1/2)" />
+                <line number="52" hits="0" branch="false" />
+                <line number="55" hits="3" branch="true" condition-coverage="100% (2/2)" />
+                <line number="56" hits="18" branch="true" condition-coverage="100% (2/2)" />
                 <line number="58" hits="6" branch="false" />
                 <line number="59" hits="6" branch="false" />
                 <line number="60" hits="6" branch="false" />
@@ -1558,21 +2330,24 @@
                 <line number="63" hits="6" branch="false" />
                 <line number="64" hits="6" branch="false" />
                 <line number="65" hits="6" branch="false" />
-                <line number="66" hits="6" branch="true" condition-coverage="100% (2/2)" />
+                <line number="66" hits="6" branch="false" />
                 <line number="67" hits="6" branch="false" />
-                <line number="68" hits="3" branch="true" condition-coverage="100% (2/2)" />
-                <line number="69" hits="3" branch="false" />
+                <line number="68" hits="6" branch="false" />
+                <line number="69" hits="6" branch="false" />
+                <line number="70" hits="6" branch="true" condition-coverage="100% (2/2)" />
+                <line number="71" hits="6" branch="false" />
+                <line number="72" hits="3" branch="true" condition-coverage="100% (2/2)" />
+                <line number="73" hits="3" branch="false" />
               </lines>
             </method>
           </methods>
           <lines>
-            <line number="10" hits="9" branch="false" />
-            <line number="12" hits="9" branch="false" />
+            <line number="11" hits="9" branch="false" />
             <line number="13" hits="9" branch="false" />
             <line number="14" hits="9" branch="false" />
             <line number="15" hits="9" branch="false" />
-            <line number="19" hits="7" branch="false" />
-            <line number="20" hits="7" branch="false" />
+            <line number="16" hits="9" branch="false" />
+            <line number="17" hits="9" branch="false" />
             <line number="21" hits="7" branch="false" />
             <line number="22" hits="7" branch="false" />
             <line number="23" hits="7" branch="false" />
@@ -1585,20 +2360,20 @@
             <line number="30" hits="7" branch="false" />
             <line number="31" hits="7" branch="false" />
             <line number="32" hits="7" branch="false" />
-            <line number="34" hits="154" branch="true" condition-coverage="100% (2/2)" />
-            <line number="36" hits="70" branch="false" />
-            <line number="37" hits="70" branch="false" />
-            <line number="38" hits="70" branch="true" condition-coverage="100% (2/2)" />
-            <line number="39" hits="70" branch="false" />
-            <line number="40" hits="7" branch="false" />
-            <line number="46" hits="3" branch="true" condition-coverage="50% (1/2)" />
-            <line number="48" hits="0" branch="false" />
-            <line number="51" hits="3" branch="true" condition-coverage="100% (2/2)" />
-            <line number="52" hits="18" branch="true" condition-coverage="100% (2/2)" />
-            <line number="54" hits="6" branch="false" />
-            <line number="55" hits="6" branch="false" />
-            <line number="56" hits="6" branch="false" />
-            <line number="57" hits="6" branch="false" />
+            <line number="33" hits="7" branch="false" />
+            <line number="34" hits="7" branch="false" />
+            <line number="35" hits="7" branch="false" />
+            <line number="36" hits="7" branch="false" />
+            <line number="38" hits="137" branch="true" condition-coverage="100% (2/2)" />
+            <line number="40" hits="62" branch="false" />
+            <line number="41" hits="62" branch="false" />
+            <line number="42" hits="62" branch="true" condition-coverage="100% (2/2)" />
+            <line number="43" hits="61" branch="false" />
+            <line number="44" hits="6" branch="false" />
+            <line number="50" hits="3" branch="true" condition-coverage="50% (1/2)" />
+            <line number="52" hits="0" branch="false" />
+            <line number="55" hits="3" branch="true" condition-coverage="100% (2/2)" />
+            <line number="56" hits="18" branch="true" condition-coverage="100% (2/2)" />
             <line number="58" hits="6" branch="false" />
             <line number="59" hits="6" branch="false" />
             <line number="60" hits="6" branch="false" />
@@ -1607,18 +2382,18 @@
             <line number="63" hits="6" branch="false" />
             <line number="64" hits="6" branch="false" />
             <line number="65" hits="6" branch="false" />
-            <line number="66" hits="6" branch="true" condition-coverage="100% (2/2)" />
+            <line number="66" hits="6" branch="false" />
             <line number="67" hits="6" branch="false" />
-            <line number="68" hits="3" branch="true" condition-coverage="100% (2/2)" />
-            <line number="69" hits="3" branch="false" />
-            <line number="75" hits="3" branch="false" />
-            <line number="76" hits="3" branch="false" />
-            <line number="77" hits="3" branch="false" />
+            <line number="68" hits="6" branch="false" />
+            <line number="69" hits="6" branch="false" />
+            <line number="70" hits="6" branch="true" condition-coverage="100% (2/2)" />
+            <line number="71" hits="6" branch="false" />
+            <line number="72" hits="3" branch="true" condition-coverage="100% (2/2)" />
+            <line number="73" hits="3" branch="false" />
             <line number="79" hits="3" branch="false" />
+            <line number="80" hits="3" branch="false" />
             <line number="81" hits="3" branch="false" />
-            <line number="82" hits="3" branch="false" />
             <line number="83" hits="3" branch="false" />
-            <line number="84" hits="3" branch="false" />
             <line number="85" hits="3" branch="false" />
             <line number="86" hits="3" branch="false" />
             <line number="87" hits="3" branch="false" />
@@ -1627,10 +2402,10 @@
             <line number="90" hits="3" branch="false" />
             <line number="91" hits="3" branch="false" />
             <line number="92" hits="3" branch="false" />
+            <line number="93" hits="3" branch="false" />
             <line number="94" hits="3" branch="false" />
             <line number="95" hits="3" branch="false" />
             <line number="96" hits="3" branch="false" />
-            <line number="97" hits="3" branch="false" />
             <line number="98" hits="3" branch="false" />
             <line number="99" hits="3" branch="false" />
             <line number="100" hits="3" branch="false" />
@@ -1639,31 +2414,31 @@
             <line number="103" hits="3" branch="false" />
             <line number="104" hits="3" branch="false" />
             <line number="105" hits="3" branch="false" />
-            <line number="107" hits="3" branch="true" condition-coverage="100% (2/2)" />
+            <line number="106" hits="3" branch="false" />
+            <line number="107" hits="3" branch="false" />
             <line number="108" hits="3" branch="false" />
-            <line number="114" hits="2" branch="false" />
-            <line number="115" hits="2" branch="false" />
-            <line number="116" hits="2" branch="false" />
-            <line number="117" hits="2" branch="false" />
+            <line number="109" hits="3" branch="false" />
+            <line number="111" hits="3" branch="true" condition-coverage="100% (2/2)" />
+            <line number="112" hits="3" branch="false" />
             <line number="118" hits="2" branch="false" />
             <line number="119" hits="2" branch="false" />
             <line number="120" hits="2" branch="false" />
             <line number="121" hits="2" branch="false" />
             <line number="122" hits="2" branch="false" />
+            <line number="123" hits="2" branch="false" />
             <line number="124" hits="2" branch="false" />
-            <line number="125" hits="6" branch="true" condition-coverage="100% (2/2)" />
-            <line number="127" hits="4" branch="false" />
-            <line number="128" hits="4" branch="false" />
-            <line number="129" hits="4" branch="false" />
-            <line number="130" hits="4" branch="false" />
+            <line number="125" hits="2" branch="false" />
+            <line number="126" hits="2" branch="false" />
+            <line number="128" hits="2" branch="false" />
+            <line number="129" hits="6" branch="true" condition-coverage="100% (2/2)" />
             <line number="131" hits="4" branch="false" />
             <line number="132" hits="4" branch="false" />
-            <line number="134" hits="2" branch="true" condition-coverage="100% (4/4)" />
-            <line number="135" hits="2" branch="false" />
-            <line number="142" hits="3" branch="false" />
-            <line number="143" hits="3" branch="false" />
-            <line number="144" hits="3" branch="false" />
-            <line number="145" hits="3" branch="false" />
+            <line number="133" hits="4" branch="false" />
+            <line number="134" hits="4" branch="false" />
+            <line number="135" hits="4" branch="false" />
+            <line number="136" hits="4" branch="false" />
+            <line number="138" hits="2" branch="true" condition-coverage="100% (4/4)" />
+            <line number="139" hits="2" branch="false" />
             <line number="146" hits="3" branch="false" />
             <line number="147" hits="3" branch="false" />
             <line number="148" hits="3" branch="false" />
@@ -1676,12 +2451,12 @@
             <line number="155" hits="3" branch="false" />
             <line number="156" hits="3" branch="false" />
             <line number="157" hits="3" branch="false" />
-            <line number="158" hits="3" branch="true" condition-coverage="100% (2/2)" />
+            <line number="158" hits="3" branch="false" />
             <line number="159" hits="3" branch="false" />
-            <line number="166" hits="3" branch="false" />
-            <line number="167" hits="3" branch="false" />
-            <line number="168" hits="3" branch="false" />
-            <line number="169" hits="3" branch="false" />
+            <line number="160" hits="3" branch="false" />
+            <line number="161" hits="3" branch="false" />
+            <line number="162" hits="3" branch="true" condition-coverage="100% (2/2)" />
+            <line number="163" hits="3" branch="false" />
             <line number="170" hits="3" branch="false" />
             <line number="171" hits="3" branch="false" />
             <line number="172" hits="3" branch="false" />
@@ -1693,24 +2468,28 @@
             <line number="178" hits="3" branch="false" />
             <line number="179" hits="3" branch="false" />
             <line number="180" hits="3" branch="false" />
-            <line number="181" hits="3" branch="true" condition-coverage="100% (2/2)" />
+            <line number="181" hits="3" branch="false" />
             <line number="182" hits="3" branch="false" />
-            <line number="189" hits="3" branch="false" />
-            <line number="190" hits="3" branch="false" />
-            <line number="191" hits="3" branch="false" />
-            <line number="192" hits="3" branch="false" />
+            <line number="183" hits="3" branch="false" />
+            <line number="184" hits="3" branch="false" />
+            <line number="185" hits="3" branch="true" condition-coverage="100% (2/2)" />
+            <line number="186" hits="3" branch="false" />
             <line number="193" hits="3" branch="false" />
-            <line number="194" hits="3" branch="true" condition-coverage="100% (2/2)" />
+            <line number="194" hits="3" branch="false" />
             <line number="195" hits="3" branch="false" />
-            <line number="204" hits="6" branch="false" />
-            <line number="205" hits="6" branch="false" />
-            <line number="206" hits="6" branch="false" />
-            <line number="207" hits="6" branch="false" />
-            <line number="208" hits="6" branch="true" condition-coverage="100% (2/2)" />
+            <line number="196" hits="3" branch="false" />
+            <line number="197" hits="3" branch="false" />
+            <line number="198" hits="3" branch="true" condition-coverage="100% (2/2)" />
+            <line number="199" hits="3" branch="false" />
+            <line number="208" hits="6" branch="false" />
             <line number="209" hits="6" branch="false" />
+            <line number="210" hits="6" branch="false" />
+            <line number="211" hits="6" branch="false" />
+            <line number="212" hits="6" branch="true" condition-coverage="100% (2/2)" />
             <line number="213" hits="6" branch="false" />
-            <line number="218" hits="7" branch="false" />
-            <line number="219" hits="7" branch="false" />
+            <line number="217" hits="6" branch="false" />
+            <line number="222" hits="6" branch="false" />
+            <line number="223" hits="6" branch="false" />
           </lines>
         </class>
         <class name="ParentalControl.Tracking.TrackingRecord" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Tracking\TrackingRecord.cs" line-rate="1" branch-rate="1" complexity="6">
@@ -1755,7 +2534,7 @@
             <line number="8" hits="18" branch="false" />
           </lines>
         </class>
-        <class name="ParentalControl.Tracking.TrackingWorker" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Tracking\TrackingWorker.cs" line-rate="0.2331288343558282" branch-rate="0.3" complexity="105">
+        <class name="ParentalControl.Tracking.TrackingWorker" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\Tracking\TrackingWorker.cs" line-rate="0.2116564417177914" branch-rate="0.29" complexity="105">
           <methods>
             <method name="UpdateBlockedDomains" signature="(System.Collections.Generic.IReadOnlyDictionary`2&lt;System.String,System.String&gt;)" line-rate="1" branch-rate="1" complexity="1">
               <lines>
@@ -1924,16 +2703,16 @@
                 <line number="26" hits="3" branch="false" />
               </lines>
             </method>
-            <method name="ExecuteAsync" signature="()" line-rate="0.21052631578947367" branch-rate="0.08333333333333333" complexity="12">
+            <method name="ExecuteAsync" signature="()" line-rate="0.02631578947368421" branch-rate="0" complexity="12">
               <lines>
                 <line number="73" hits="1" branch="false" />
-                <line number="74" hits="1" branch="true" condition-coverage="50% (1/2)" />
-                <line number="78" hits="1" branch="false" />
+                <line number="74" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="78" hits="0" branch="false" />
                 <line number="79" hits="0" branch="false" />
-                <line number="80" hits="1" branch="false" />
-                <line number="82" hits="1" branch="false" />
-                <line number="85" hits="1" branch="false" />
-                <line number="87" hits="1" branch="false" />
+                <line number="80" hits="0" branch="false" />
+                <line number="82" hits="0" branch="false" />
+                <line number="85" hits="0" branch="false" />
+                <line number="87" hits="0" branch="false" />
                 <line number="90" hits="0" branch="false" />
                 <line number="91" hits="0" branch="false" />
                 <line number="92" hits="0" branch="false" />
@@ -1963,7 +2742,7 @@
                 <line number="131" hits="0" branch="false" />
                 <line number="132" hits="0" branch="false" />
                 <line number="135" hits="0" branch="false" />
-                <line number="136" hits="1" branch="false" />
+                <line number="136" hits="0" branch="false" />
               </lines>
             </method>
             <method name="ForwardTcpAsync" signature="()" line-rate="0" branch-rate="0" complexity="4">
@@ -2189,13 +2968,13 @@
             <line number="65" hits="2" branch="false" />
             <line number="68" hits="1" branch="false" />
             <line number="73" hits="1" branch="false" />
-            <line number="74" hits="1" branch="true" condition-coverage="50% (1/2)" />
-            <line number="78" hits="1" branch="false" />
+            <line number="74" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="78" hits="0" branch="false" />
             <line number="79" hits="0" branch="false" />
-            <line number="80" hits="1" branch="false" />
-            <line number="82" hits="1" branch="false" />
-            <line number="85" hits="1" branch="false" />
-            <line number="87" hits="1" branch="false" />
+            <line number="80" hits="0" branch="false" />
+            <line number="82" hits="0" branch="false" />
+            <line number="85" hits="0" branch="false" />
+            <line number="87" hits="0" branch="false" />
             <line number="90" hits="0" branch="false" />
             <line number="91" hits="0" branch="false" />
             <line number="92" hits="0" branch="false" />
@@ -2225,7 +3004,7 @@
             <line number="131" hits="0" branch="false" />
             <line number="132" hits="0" branch="false" />
             <line number="135" hits="0" branch="false" />
-            <line number="136" hits="1" branch="false" />
+            <line number="136" hits="0" branch="false" />
             <line number="140" hits="0" branch="false" />
             <line number="141" hits="0" branch="false" />
             <line number="142" hits="0" branch="false" />
@@ -2483,6 +3262,350 @@
             <line number="546" hits="1" branch="true" condition-coverage="50% (1/2)" />
             <line number="547" hits="1" branch="false" />
             <line number="548" hits="1" branch="false" />
+          </lines>
+        </class>
+      </classes>
+    </package>
+    <package name="ParentalControl.UI.WPF" line-rate="0.0392156862745098" branch-rate="0.045454545454545456" complexity="37">
+      <classes>
+        <class name="ParentalControl.UI.WPF.App" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\UI.WPF\App.xaml" line-rate="0" branch-rate="1" complexity="1">
+          <methods>
+            <method name="InitializeComponent" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="4" hits="0" branch="false" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="4" hits="0" branch="false" />
+          </lines>
+        </class>
+        <class name="ParentalControl.UI.WPF.MainViewModel" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\UI.WPF\MainViewModel.cs" line-rate="0" branch-rate="0" complexity="28">
+          <methods>
+            <method name="get_StatusText" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="44" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="set_StatusText" signature="(System.String)" line-rate="0" branch-rate="0" complexity="2">
+              <lines>
+                <line number="47" hits="0" branch="false" />
+                <line number="48" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="49" hits="0" branch="false" />
+                <line number="50" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="get_RefreshStatusCommand" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="53" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="get_IntegrityCommand" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="54" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="get_BackupCommand" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="55" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="get_RepairCommand" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="56" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="get_ResetCommand" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="57" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="get_InstallTaskCommand" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="58" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="get_RemoveTaskCommand" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="59" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="LoadOptions" signature="()" line-rate="0" branch-rate="0" complexity="4">
+              <lines>
+                <line number="132" hits="0" branch="false" />
+                <line number="133" hits="0" branch="false" />
+                <line number="134" hits="0" branch="false" />
+                <line number="135" hits="0" branch="false" />
+                <line number="136" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="138" hits="0" branch="false" />
+                <line number="139" hits="0" branch="false" />
+                <line number="141" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="142" hits="0" branch="false" />
+                <line number="143" hits="0" branch="false" />
+                <line number="144" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name=".ctor" signature="()" line-rate="0" branch-rate="0" complexity="2">
+              <lines>
+                <line number="17" hits="0" branch="false" />
+                <line number="21" hits="0" branch="false" />
+                <line number="23" hits="0" branch="false" />
+                <line number="24" hits="0" branch="false" />
+                <line number="25" hits="0" branch="false" />
+                <line number="26" hits="0" branch="false" />
+                <line number="27" hits="0" branch="false" />
+                <line number="28" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="29" hits="0" branch="false" />
+                <line number="30" hits="0" branch="false" />
+                <line number="31" hits="0" branch="false" />
+                <line number="33" hits="0" branch="false" />
+                <line number="34" hits="0" branch="false" />
+                <line number="35" hits="0" branch="false" />
+                <line number="36" hits="0" branch="false" />
+                <line number="37" hits="0" branch="false" />
+                <line number="38" hits="0" branch="false" />
+                <line number="39" hits="0" branch="false" />
+                <line number="40" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="BackupAsync" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="86" hits="0" branch="false" />
+                <line number="87" hits="0" branch="false" />
+                <line number="88" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="InstallTaskAsync" signature="()" line-rate="0" branch-rate="0" complexity="2">
+              <lines>
+                <line number="116" hits="0" branch="false" />
+                <line number="117" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="118" hits="0" branch="false" />
+                <line number="119" hits="0" branch="false" />
+                <line number="120" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="IntegrityAsync" signature="()" line-rate="0" branch-rate="0" complexity="2">
+              <lines>
+                <line number="78" hits="0" branch="false" />
+                <line number="79" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="80" hits="0" branch="false" />
+                <line number="81" hits="0" branch="false" />
+                <line number="82" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="RefreshStatusAsync" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="63" hits="0" branch="false" />
+                <line number="64" hits="0" branch="false" />
+                <line number="65" hits="0" branch="false" />
+                <line number="66" hits="0" branch="false" />
+                <line number="67" hits="0" branch="false" />
+                <line number="68" hits="0" branch="false" />
+                <line number="69" hits="0" branch="false" />
+                <line number="70" hits="0" branch="false" />
+                <line number="71" hits="0" branch="false" />
+                <line number="72" hits="0" branch="false" />
+                <line number="73" hits="0" branch="false" />
+                <line number="74" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="RemoveTaskAsync" signature="()" line-rate="0" branch-rate="0" complexity="2">
+              <lines>
+                <line number="124" hits="0" branch="false" />
+                <line number="125" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="126" hits="0" branch="false" />
+                <line number="127" hits="0" branch="false" />
+                <line number="128" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="RepairAsync" signature="()" line-rate="0" branch-rate="0" complexity="2">
+              <lines>
+                <line number="92" hits="0" branch="false" />
+                <line number="93" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="94" hits="0" branch="false" />
+                <line number="95" hits="0" branch="false" />
+                <line number="96" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name="ResetAsync" signature="()" line-rate="0" branch-rate="0" complexity="2">
+              <lines>
+                <line number="100" hits="0" branch="false" />
+                <line number="101" hits="0" branch="false" />
+                <line number="102" hits="0" branch="false" />
+                <line number="103" hits="0" branch="false" />
+                <line number="104" hits="0" branch="false" />
+                <line number="105" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="107" hits="0" branch="false" />
+                <line number="110" hits="0" branch="false" />
+                <line number="111" hits="0" branch="false" />
+                <line number="112" hits="0" branch="false" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="17" hits="0" branch="false" />
+            <line number="21" hits="0" branch="false" />
+            <line number="23" hits="0" branch="false" />
+            <line number="24" hits="0" branch="false" />
+            <line number="25" hits="0" branch="false" />
+            <line number="26" hits="0" branch="false" />
+            <line number="27" hits="0" branch="false" />
+            <line number="28" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="29" hits="0" branch="false" />
+            <line number="30" hits="0" branch="false" />
+            <line number="31" hits="0" branch="false" />
+            <line number="33" hits="0" branch="false" />
+            <line number="34" hits="0" branch="false" />
+            <line number="35" hits="0" branch="false" />
+            <line number="36" hits="0" branch="false" />
+            <line number="37" hits="0" branch="false" />
+            <line number="38" hits="0" branch="false" />
+            <line number="39" hits="0" branch="false" />
+            <line number="40" hits="0" branch="false" />
+            <line number="44" hits="0" branch="false" />
+            <line number="47" hits="0" branch="false" />
+            <line number="48" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="49" hits="0" branch="false" />
+            <line number="50" hits="0" branch="false" />
+            <line number="53" hits="0" branch="false" />
+            <line number="54" hits="0" branch="false" />
+            <line number="55" hits="0" branch="false" />
+            <line number="56" hits="0" branch="false" />
+            <line number="57" hits="0" branch="false" />
+            <line number="58" hits="0" branch="false" />
+            <line number="59" hits="0" branch="false" />
+            <line number="63" hits="0" branch="false" />
+            <line number="64" hits="0" branch="false" />
+            <line number="65" hits="0" branch="false" />
+            <line number="66" hits="0" branch="false" />
+            <line number="67" hits="0" branch="false" />
+            <line number="68" hits="0" branch="false" />
+            <line number="69" hits="0" branch="false" />
+            <line number="70" hits="0" branch="false" />
+            <line number="71" hits="0" branch="false" />
+            <line number="72" hits="0" branch="false" />
+            <line number="73" hits="0" branch="false" />
+            <line number="74" hits="0" branch="false" />
+            <line number="78" hits="0" branch="false" />
+            <line number="79" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="80" hits="0" branch="false" />
+            <line number="81" hits="0" branch="false" />
+            <line number="82" hits="0" branch="false" />
+            <line number="86" hits="0" branch="false" />
+            <line number="87" hits="0" branch="false" />
+            <line number="88" hits="0" branch="false" />
+            <line number="92" hits="0" branch="false" />
+            <line number="93" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="94" hits="0" branch="false" />
+            <line number="95" hits="0" branch="false" />
+            <line number="96" hits="0" branch="false" />
+            <line number="100" hits="0" branch="false" />
+            <line number="101" hits="0" branch="false" />
+            <line number="102" hits="0" branch="false" />
+            <line number="103" hits="0" branch="false" />
+            <line number="104" hits="0" branch="false" />
+            <line number="105" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="107" hits="0" branch="false" />
+            <line number="110" hits="0" branch="false" />
+            <line number="111" hits="0" branch="false" />
+            <line number="112" hits="0" branch="false" />
+            <line number="116" hits="0" branch="false" />
+            <line number="117" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="118" hits="0" branch="false" />
+            <line number="119" hits="0" branch="false" />
+            <line number="120" hits="0" branch="false" />
+            <line number="124" hits="0" branch="false" />
+            <line number="125" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="126" hits="0" branch="false" />
+            <line number="127" hits="0" branch="false" />
+            <line number="128" hits="0" branch="false" />
+            <line number="132" hits="0" branch="false" />
+            <line number="133" hits="0" branch="false" />
+            <line number="134" hits="0" branch="false" />
+            <line number="135" hits="0" branch="false" />
+            <line number="136" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="138" hits="0" branch="false" />
+            <line number="139" hits="0" branch="false" />
+            <line number="141" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="142" hits="0" branch="false" />
+            <line number="143" hits="0" branch="false" />
+            <line number="144" hits="0" branch="false" />
+          </lines>
+        </class>
+        <class name="ParentalControl.UI.WPF.MainWindow" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\UI.WPF\MainWindow.xaml" line-rate="0" branch-rate="1" complexity="1">
+          <methods>
+            <method name="InitializeComponent" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="1" hits="0" branch="false" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="1" hits="0" branch="false" />
+          </lines>
+        </class>
+        <class name="ParentalControl.UI.WPF.MainWindow" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\UI.WPF\MainWindow.xaml.cs" line-rate="0" branch-rate="1" complexity="1">
+          <methods>
+            <method name=".ctor" signature="()" line-rate="0" branch-rate="1" complexity="1">
+              <lines>
+                <line number="7" hits="0" branch="false" />
+                <line number="9" hits="0" branch="false" />
+                <line number="10" hits="0" branch="false" />
+                <line number="11" hits="0" branch="false" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="7" hits="0" branch="false" />
+            <line number="9" hits="0" branch="false" />
+            <line number="10" hits="0" branch="false" />
+            <line number="11" hits="0" branch="false" />
+          </lines>
+        </class>
+        <class name="ParentalControl.UI.WPF.MainWindow" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\UI.WPF\obj\Release\net10.0-windows\MainWindow.g.cs" line-rate="0" branch-rate="0" complexity="2">
+          <methods>
+            <method name="InitializeComponent" signature="()" line-rate="0" branch-rate="0" complexity="2">
+              <lines>
+                <line number="50" hits="0" branch="true" condition-coverage="0% (0/2)" />
+                <line number="51" hits="0" branch="false" />
+                <line number="53" hits="0" branch="false" />
+                <line number="54" hits="0" branch="false" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="50" hits="0" branch="true" condition-coverage="0% (0/2)" />
+            <line number="51" hits="0" branch="false" />
+            <line number="53" hits="0" branch="false" />
+            <line number="54" hits="0" branch="false" />
+          </lines>
+        </class>
+        <class name="ParentalControl.UI.WPF.RelayCommand" filename="C:\Users\moret\Downloads\Copilot TMP\New Project TMP\src\UI.WPF\MainViewModel.cs" line-rate="0.8" branch-rate="0.5" complexity="4">
+          <methods>
+            <method name="CanExecute" signature="(System.Object)" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="152" hits="1" branch="false" />
+              </lines>
+            </method>
+            <method name="Execute" signature="(System.Object)" line-rate="0.6666666666666666" branch-rate="0.5" complexity="2">
+              <lines>
+                <line number="156" hits="1" branch="false" />
+                <line number="157" hits="1" branch="true" condition-coverage="50% (1/2)" />
+                <line number="158" hits="0" branch="false" />
+              </lines>
+            </method>
+            <method name=".ctor" signature="(System.Func`1&lt;System.Threading.Tasks.Task&gt;)" line-rate="1" branch-rate="1" complexity="1">
+              <lines>
+                <line number="148" hits="1" branch="false" />
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="148" hits="1" branch="false" />
+            <line number="152" hits="1" branch="false" />
+            <line number="156" hits="1" branch="false" />
+            <line number="157" hits="1" branch="true" condition-coverage="50% (1/2)" />
+            <line number="158" hits="0" branch="false" />
           </lines>
         </class>
       </classes>

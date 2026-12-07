@@ -6,6 +6,7 @@ using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
 using ParentalControl.Tracking;
 using ParentalControl.Windows;
+using ParentalControl.Management;
 
 if (args.Length > 0)
 {
@@ -23,6 +24,17 @@ if (args.Length > 0)
             return await ProtectionRunner.ApplyNowAsync();
         case "--unblock-now":
             return await ProtectionRunner.RemoveNowAsync();
+        case "--status":
+            return await ProtectionRunner.StatusAsync();
+        case "--integrity-check":
+            return await ProtectionRunner.IntegrityCheckAsync();
+        case "--backup-db":
+            return await ProtectionRunner.BackupDatabaseAsync();
+        case "--repair-db":
+            return await ProtectionRunner.RepairDatabaseAsync();
+        case "--reset-db":
+            return await ProtectionRunner.ResetDatabaseAsync(
+                args.Contains("--yes", StringComparer.OrdinalIgnoreCase));
         case "--help":
             PrintHelp();
             return 0;
@@ -61,6 +73,11 @@ static void PrintHelp()
           ParentalControl.exe --run              Run interactively or as a Windows service
           ParentalControl.exe --block-now       Apply the configured blocks once
           ParentalControl.exe --unblock-now     Remove rules and hosts entries created by this app
+          ParentalControl.exe --status           Show protection and database status
+          ParentalControl.exe --integrity-check  Verify tracking SQLite integrity
+          ParentalControl.exe --backup-db        Create a tracking SQLite backup
+          ParentalControl.exe --repair-db        Repair tracking SQLite or restore its backup
+          ParentalControl.exe --reset-db --yes   Recreate tracking SQLite
           ParentalControl.exe --install-service Install as an automatic Windows service (Admin)
           ParentalControl.exe --uninstall-service
           ParentalControl.exe --install-task    Install as a task launched at Windows startup (Admin)

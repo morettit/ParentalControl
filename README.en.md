@@ -313,9 +313,10 @@ hosts/Adblock/wildcard formats, domain normalization, hosts deduplication and SQ
 
 The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The initial measurement reports:
 
-- 48 passing tests;
-- 36.3% line coverage;
-- 43.5% branch coverage;
+- 57 passing functional tests;
+- 10 passing SAST tests;
+- 37.1% line coverage;
+- 43.3% branch coverage;
 - `SQLiteTrackingStore`: 99.3%;
 - `TrackingRecord`: 100%;
 - `CategoryListDownloader`: 48.2%;

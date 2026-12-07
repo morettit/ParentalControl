@@ -3,4 +3,7 @@
   <Project Path="ParentalControl.csproj" />
   <Project Path="src/Tests/ParentalControl.Tests.csproj" />
   <Project Path="src/Tracking/ParentalControl.Tracking.csproj" />
+  <Project Path="src/Management/ParentalControl.Management.csproj" />
+  <Project Path="src/UI.WPF/ParentalControl.UI.WPF.csproj" />
+  <Project Path="src/Tests.SAST/ParentalControl.Tests.SAST.csproj" />
 </Solution>

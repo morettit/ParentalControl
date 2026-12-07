@@ -12,8 +12,12 @@
 artifacts/
 publish/
 release/
+release-light/
+release-full/
 single-file-release/
 /ParentalControl-v0.1.0-win-x64.exe
+/ParentalControl-*v0.2.0*.zip
+/ParentalControl-*v0.2.0*.exe
 dist/
 TestResults/
 coverage-report/

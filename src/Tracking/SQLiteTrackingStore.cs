@@ -6,9 +6,11 @@ namespace ParentalControl.Tracking;
 public sealed class SQLiteTrackingStore : IAsyncDisposable
 {
     private readonly SqliteConnection _connection;
+    private readonly TrackingOptions _options;
 
     public SQLiteTrackingStore(TrackingOptions options)
     {
+        _options = options;
         var fullPath = Path.GetFullPath(options.DatabasePath);
         Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
         _connection = new SqliteConnection($"Data Source={fullPath};Pooling=true");
@@ -16,6 +18,8 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
+        var recovery = new SQLiteRecoveryService(_options);
+        await recovery.InitializeAsync(cancellationToken);
         await _connection.OpenAsync(cancellationToken);
         var statements = new[]
         {

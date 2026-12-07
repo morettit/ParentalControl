@@ -23,9 +23,13 @@
     <Compile Remove="src/Configuration/**/*.cs" />
     <Compile Remove="src/Tracking/**/*.cs" />
     <Compile Remove="src/Tests/**/*.cs" />
+    <Compile Remove="src/Management/**/*.cs" />
+    <Compile Remove="src/UI.WPF/**/*.cs" />
+    <Compile Remove="src/Tests.SAST/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="src\Configuration\ParentalControl.Configuration.csproj" />
     <ProjectReference Include="src\Tracking\ParentalControl.Tracking.csproj" />
+    <ProjectReference Include="src\Management\ParentalControl.Management.csproj" />
   </ItemGroup>
 </Project>

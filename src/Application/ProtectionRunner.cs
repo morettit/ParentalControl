@@ -4,11 +4,72 @@ using Microsoft.Extensions.Logging;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
 using ParentalControl.Windows;
+using ParentalControl.Management;
+using System.Text.Json;
 
 namespace ParentalControl.Application;
 
 public static class ProtectionRunner
 {
+    public static async Task<int> StatusAsync()
+    {
+        var options = LoadOptions();
+        var databasePath = Path.GetFullPath(options.Tracking.DatabasePath);
+        var status = new
+        {
+            TrackingEnabled = options.Tracking.Enabled,
+            DatabasePath = databasePath,
+            DatabaseExists = File.Exists(databasePath),
+            UpdateHostsFile = options.UpdateHostsFile,
+            RefreshIntervalMinutes = options.RefreshIntervalMinutes
+        };
+        Console.WriteLine(JsonSerializer.Serialize(status,
+            new JsonSerializerOptions { WriteIndented = true }));
+        return 0;
+    }
+
+    public static async Task<int> IntegrityCheckAsync()
+    {
+        var options = LoadOptions();
+        var service = new TrackingMaintenanceService(options.Tracking);
+        var valid = await service.IntegrityCheckAsync();
+        Console.WriteLine(valid ? "Database integrity: OK" : "Database integrity: INVALID");
+        return valid ? 0 : 1;
+    }
+
+    public static async Task<int> BackupDatabaseAsync()
+    {
+        var options = LoadOptions();
+        var service = new TrackingMaintenanceService(options.Tracking);
+        var path = await service.BackupAsync();
+        Console.WriteLine(path);
+        return 0;
+    }
+
+    public static async Task<int> RepairDatabaseAsync()
+    {
+        var options = LoadOptions();
+        var service = new TrackingMaintenanceService(options.Tracking);
+        var repaired = await service.RepairAsync();
+        Console.WriteLine(repaired ? "Database repaired: OK" : "Database repair: FAILED");
+        return repaired ? 0 : 1;
+    }
+
+    public static async Task<int> ResetDatabaseAsync(bool confirmed)
+    {
+        if (!confirmed)
+        {
+            Console.Error.WriteLine("Use --reset-db --yes to confirm database reset.");
+            return 2;
+        }
+
+        var options = LoadOptions();
+        var service = new TrackingMaintenanceService(options.Tracking);
+        await service.ResetAsync();
+        Console.WriteLine("Database reset: OK");
+        return 0;
+    }
+
     public static async Task<int> ApplyNowAsync()
     {
         var config = LoadConfiguration();
@@ -67,6 +128,14 @@ public static class ProtectionRunner
         }
 
         return builder.Build();
+    }
+
+    private static ProtectionOptions LoadOptions()
+    {
+        return LoadConfiguration()
+            .GetSection(ProtectionOptions.SectionName)
+            .Get<ProtectionOptions>()
+            ?? new ProtectionOptions();
     }
 
     private static ServiceProvider BuildProvider()
