@@ -151,13 +151,12 @@ La scelta viene salvata in `ParentalControl.Ui.Language` nell'`appsettings.json`
 
 **Protezione, Impostazioni, Database e Cronologia**
 
-![Protezione UI WPF](docs/screenshots/ui-protezione.png)
-
-![Impostazioni UI WPF](docs/screenshots/ui-impostazioni.png)
+![Protezione UI WPF](docs/screenshots/ui-protection.png)
+![Impostazioni UI WPF](docs/screenshots/ui-settings.png)
 
 ![Database UI WPF](docs/screenshots/ui-database.png)
 
-![Cronologia UI WPF](docs/screenshots/ui-cronologia.png)
+![Cronologia UI WPF](docs/screenshots/ui-history.png)
 
 ## Misurazione SAST e copertura
 

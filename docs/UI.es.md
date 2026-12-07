@@ -57,10 +57,10 @@ Los campos muestran errores en línea y bloquean el guardado hasta que sean vál
 ![Panel WPF](screenshots/ui-dashboard.png)
 
 ### Protección
-![Protección WPF](screenshots/ui-protezione.png)
+![Protección WPF](screenshots/ui-protection.png)
 
 ### Configuración
-![Configuración WPF](screenshots/ui-impostazioni.png)
+![Configuración WPF](screenshots/ui-settings.png)
 
 ### Base de datos
 ![Base de datos WPF](screenshots/ui-database.png)

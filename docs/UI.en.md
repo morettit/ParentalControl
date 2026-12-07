@@ -43,11 +43,11 @@ to Italian.
 
 ### Protection
 
-![WPF protection](screenshots/ui-protezione.png)
+![WPF protection](screenshots/ui-protection.png)
 
 ### Settings
 
-![WPF settings](screenshots/ui-impostazioni.png)
+![WPF settings](screenshots/ui-settings.png)
 
 ### Database
 

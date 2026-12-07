@@ -330,13 +330,12 @@ L'interface propose italien, anglais, espagnol et français. Le choix est enregi
 
 **Protection, paramètres, base de données et historique**
 
-![Protection WPF](docs/screenshots/ui-protezione.png)
-
-![Paramètres WPF](docs/screenshots/ui-impostazioni.png)
+![Protection WPF](docs/screenshots/ui-protection.png)
+![Paramètres WPF](docs/screenshots/ui-settings.png)
 
 ![Base de données WPF](docs/screenshots/ui-database.png)
 
-![Historique WPF](docs/screenshots/ui-cronologia.png)
+![Historique WPF](docs/screenshots/ui-history.png)
 
 ## Dépendances
 

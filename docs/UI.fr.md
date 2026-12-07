@@ -58,10 +58,10 @@ Les champs affichent les erreurs en ligne et bloquent la sauvegarde jusqu'à val
 ![Tableau de bord WPF](screenshots/ui-dashboard.png)
 
 ### Protection
-![Protection WPF](screenshots/ui-protezione.png)
+![Protection WPF](screenshots/ui-protection.png)
 
 ### Paramètres
-![Paramètres WPF](screenshots/ui-impostazioni.png)
+![Paramètres WPF](screenshots/ui-settings.png)
 
 ### Base de données
 ![Base de données WPF](screenshots/ui-database.png)

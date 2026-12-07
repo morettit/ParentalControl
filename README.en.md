@@ -335,13 +335,12 @@ The UI includes a language selector for Italian, English, Spanish and French. Th
 
 **Protection, Settings, Database and History**
 
-![WPF protection](docs/screenshots/ui-protezione.png)
-
-![WPF settings](docs/screenshots/ui-impostazioni.png)
+![WPF protection](docs/screenshots/ui-protection.png)
+![WPF settings](docs/screenshots/ui-settings.png)
 
 ![WPF database](docs/screenshots/ui-database.png)
 
-![WPF history](docs/screenshots/ui-cronologia.png)
+![WPF history](docs/screenshots/ui-history.png)
 
 ## SAST and coverage
 

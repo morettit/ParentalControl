@@ -62,11 +62,11 @@ MainWindow
 
 ### Protezione
 
-![Protezione WPF](screenshots/ui-protezione.png)
+![Protezione WPF](screenshots/ui-protection.png)
 
 ### Impostazioni
 
-![Impostazioni WPF](screenshots/ui-impostazioni.png)
+![Impostazioni WPF](screenshots/ui-settings.png)
 
 ### Database
 

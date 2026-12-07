@@ -328,13 +328,12 @@ La UI ofrece italiano, inglés, español y francés. La selección se guarda en 
 
 **Protección, configuración, base de datos e historial**
 
-![Protección WPF](docs/screenshots/ui-protezione.png)
-
-![Configuración WPF](docs/screenshots/ui-impostazioni.png)
+![Protección WPF](docs/screenshots/ui-protection.png)
+![Configuración WPF](docs/screenshots/ui-settings.png)
 
 ![Base de datos WPF](docs/screenshots/ui-database.png)
 
-![Historial WPF](docs/screenshots/ui-cronologia.png)
+![Historial WPF](docs/screenshots/ui-history.png)
 
 ## Dependencias
 
