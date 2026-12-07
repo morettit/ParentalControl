@@ -32,8 +32,8 @@ Measurement date: 2026-12-06.
 
 | Metric | Result |
 |---|---:|
-| Line coverage | 35.0% |
-| Branch coverage | 35.3% |
+| Line coverage | 32.3% |
+| Branch coverage | 33.1% |
 | Covered lines | 524 of 1410 |
 | Covered branches | from updated Cobertura |
 | Covered methods | from updated Cobertura |

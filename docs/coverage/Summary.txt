@@ -1,23 +1,23 @@
 Summary
-  Generated on: 07/12/2026 - 23:02:55
-  Coverage date: 07/12/2026 - 23:02:29
+  Generated on: 07/12/2026 - 23:27:40
+  Coverage date: 07/12/2026 - 23:26:26
   Parser: Cobertura
   Assemblies: 5
-  Classes: 26
-  Files: 22
-  Line coverage: 34.9%
-  Covered lines: 705
-  Uncovered lines: 1311
-  Coverable lines: 2016
-  Total lines: 3878
-  Branch coverage: 35.4% (230 of 648)
+  Classes: 30
+  Files: 24
+  Line coverage: 32.2%
+  Covered lines: 655
+  Uncovered lines: 1375
+  Coverable lines: 2030
+  Total lines: 4039
+  Branch coverage: 33.3% (230 of 690)
   Covered branches: 230
-  Total branches: 648
-  Method coverage: 41.3% (95 of 230)
-  Full method coverage: 32.6% (75 of 230)
-  Covered methods: 95
-  Fully covered methods: 75
-  Total methods: 230
+  Total branches: 690
+  Method coverage: 39.5% (96 of 243)
+  Full method coverage: 31.2% (76 of 243)
+  Covered methods: 96
+  Fully covered methods: 76
+  Total methods: 243
 
 ParentalControl                                           20.7%
   ParentalControl.Application.ProtectionRunner             8.7%
@@ -46,11 +46,15 @@ ParentalControl.Tracking                                  57.2%
   ParentalControl.Tracking.TrackingRecord                  100%
   ParentalControl.Tracking.TrackingWorker                 21.1%
 
-ParentalControl.UI.WPF                                    25.3%
+ParentalControl.UI.WPF                                    17.8%
   ParentalControl.UI.WPF.App                                 0%
   ParentalControl.UI.WPF.CategorySettingViewModel         52.2%
-  ParentalControl.UI.WPF.Localization.UiStrings           98.5%
-  ParentalControl.UI.WPF.MainViewModel                     3.8%
+  ParentalControl.UI.WPF.LanguageFlagConverter               0%
+  ParentalControl.UI.WPF.LanguageFlagSourceConverter         0%
+  ParentalControl.UI.WPF.LanguageNameConverter               0%
+  ParentalControl.UI.WPF.Localization.UiStrings           97.6%
+  ParentalControl.UI.WPF.MainViewModel                     3.6%
   ParentalControl.UI.WPF.MainWindow                          0%
   ParentalControl.UI.WPF.RelayCommand                       80%
   ParentalControl.UI.WPF.TrackingHistoryItem                 0%
+  XamlGeneratedNamespace.GeneratedInternalTypeHelper         0%

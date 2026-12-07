@@ -243,6 +243,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
             }
             _selectedLanguage = normalized;
             UiStrings.Apply(normalized);
+            _ = SaveLanguagePreferenceAsync(normalized);
             OnPropertyChanged();
         }
     }
@@ -401,6 +402,40 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
         StatusText = removed
             ? "Scheduled task removed: OK"
             : "Scheduled task removal: FAILED";
+    }
+
+    private async Task SaveLanguagePreferenceAsync(string culture)
+    {
+        var path = Path.Combine(
+            AppContext.BaseDirectory,
+            "appsettings.json");
+        JsonObject root;
+        if (File.Exists(path))
+        {
+            root = JsonNode.Parse(await File.ReadAllTextAsync(path))
+                   as JsonObject
+                   ?? new JsonObject();
+        }
+        else
+        {
+            root = new JsonObject();
+        }
+
+        var parental = root["ParentalControl"] as JsonObject
+                       ?? new JsonObject();
+        var ui = parental["Ui"] as JsonObject
+                 ?? new JsonObject();
+        ui["Language"] = culture;
+        parental["Ui"] = ui;
+        root["ParentalControl"] = parental;
+        await File.WriteAllTextAsync(
+            path,
+            root.ToJsonString(new JsonSerializerOptions
+            {
+                WriteIndented = true
+            }));
+        _options.Ui.Language = culture;
+        StatusText = UiStrings.Get("NoErrors");
     }
 
     private async Task SaveSettingsAsync()

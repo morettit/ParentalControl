@@ -282,7 +282,7 @@ La base SQLite, las migraciones SQL y la recuperación están descritas en
 ## SAST y cobertura
 
 La última medición con Cobertura indica 93 pruebas funcionales y 11 SAST aprobadas,
-con 35,0 % de líneas cubiertas y 35,3 % de ramas cubiertas.
+con 32,3 % de líneas cubiertas y 33,1 % de ramas cubiertas.
 Consultar [docs/README.coverage.es.md](docs/README.coverage.es.md) y
 [docs/SECURITY-REVIEW.es.md](docs/SECURITY-REVIEW.es.md).
 

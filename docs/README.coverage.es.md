@@ -32,8 +32,8 @@ Medición del 2026-12-06.
 
 | Métrica | Resultado |
 |---|---:|
-| Cobertura de líneas | 35,0 % |
-| Cobertura de ramas | 35,3 % |
+| Cobertura de líneas | 32,3 % |
+| Cobertura de ramas | 33,1 % |
 | Líneas cubiertas | 524 de 1410 |
 | Ramas cubiertas | Cobertura actualizado |
 | Métodos cubiertos | Cobertura actualizado |
