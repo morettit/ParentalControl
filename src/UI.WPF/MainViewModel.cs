@@ -25,7 +25,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
     private string _statusText = "Ready";
     private CategorySettingViewModel? _selectedCategory;
     private string _blockedDomain = "";
-    private string _taskStatus = "Da verificare";
+    private string _taskStatus = UiStrings.Get("ToVerify");
     private string _trackingStatus = "Attivo";
     private string _databaseStatus = "Da verificare";
     private string _hostsStatus = "Configurato";
@@ -243,6 +243,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
             }
             _selectedLanguage = normalized;
             UiStrings.Apply(normalized);
+            TaskStatus = UiStrings.Get("ToVerify");
             _ = SaveLanguagePreferenceAsync(normalized);
             OnPropertyChanged();
         }
@@ -292,7 +293,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
 
     public void SetCaptureState(string tab)
     {
-        TaskStatus = "Da verificare";
+        TaskStatus = UiStrings.Get("ToVerify");
         TrackingStatus = "Attivo";
         DatabaseStatus = "Disponibile";
         HostsStatus = "Configurato";
@@ -331,7 +332,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
     private async Task RefreshStatusAsync()
     {
         var installed = await _taskScheduler.IsInstalledAsync();
-        TaskStatus = installed ? "Installato" : "Non installato";
+        TaskStatus = installed
+            ? UiStrings.Get("Installed")
+            : UiStrings.Get("NotInstalled");
         TrackingStatus = _options.Tracking.Enabled
             ? "Attivo"
             : "Disattivo";

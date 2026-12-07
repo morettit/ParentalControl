@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.IO;
+using System.Text.Json;
 using System.Windows;
 
 namespace ParentalControl.UI.WPF.Localization;
@@ -6,108 +8,28 @@ namespace ParentalControl.UI.WPF.Localization;
 public static class UiStrings
 {
     private static readonly Dictionary<string, Dictionary<string, string>>
-        Translations = new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["it-IT"] = Common("ParentalControl", "Protezione e manutenzione del dispositivo",
-                "Aggiorna", "Installa task", "Rimuovi task", "Lingua", "Nessun errore rilevato",
-                "Protezione attiva", "Controlla lo stato, aggiorna i domini e verifica il database prima di modifiche.",
-                "Panoramica", "Protezione", "Impostazioni", "Database", "Cronologia",
-                "Azioni rapide", "Verifica integrità", "Backup database", "Ripara database", "Reset database",
-                "Configurazione del sistema", "Modifica un campo alla volta. I valori vengono validati prima del salvataggio.",
-                "Aggiornamento blocklist (minuti)", "Porta DNS", "DNS upstream", "Database SQLite",
-                "Directory backup", "Numero backup", "Salva impostazioni"),
-            ["en-US"] = Common("ParentalControl", "Device protection and maintenance",
-                "Refresh", "Install task", "Remove task", "Language", "No errors found",
-                "Protection active", "Review status, update domains and verify the database before making changes.",
-                "Dashboard", "Protection", "Settings", "Database", "History",
-                "Quick actions", "Integrity check", "Database backup", "Repair database", "Reset database",
-                "System configuration", "Change one field at a time. Values are validated before saving.",
-                "Blocklist refresh (minutes)", "DNS port", "DNS upstream", "SQLite database",
-                "Backup directory", "Backup count", "Save settings"),
-            ["es-ES"] = Common("ParentalControl", "Protección y mantenimiento del dispositivo",
-                "Actualizar", "Instalar tarea", "Eliminar tarea", "Idioma", "No se encontraron errores",
-                "Protección activa", "Revisa el estado, actualiza los dominios y verifica la base antes de modificar.",
-                "Panel", "Protección", "Configuración", "Base de datos", "Historial",
-                "Acciones rápidas", "Comprobar integridad", "Copia de seguridad", "Reparar base", "Restablecer base",
-                "Configuración del sistema", "Modifica un campo a la vez. Los valores se validan antes de guardar.",
-                "Actualización de blocklist (minutos)", "Puerto DNS", "DNS upstream", "Base SQLite",
-                "Directorio de copia", "Número de copias", "Guardar ajustes"),
-            ["fr-FR"] = Common("ParentalControl", "Protection et maintenance de l'appareil",
-                "Actualiser", "Installer la tâche", "Supprimer la tâche", "Langue", "Aucune erreur détectée",
-                "Protection active", "Contrôlez l'état, mettez à jour les domaines et vérifiez la base avant toute modification.",
-                "Tableau de bord", "Protection", "Paramètres", "Base de données", "Historique",
-                "Actions rapides", "Vérifier l'intégrité", "Sauvegarder", "Réparer la base", "Réinitialiser",
-                "Configuration du système", "Modifiez un champ à la fois. Les valeurs sont validées avant l'enregistrement.",
-                "Actualisation des blocklists (minutes)", "Port DNS", "DNS upstream", "Base SQLite",
-                "Répertoire de sauvegarde", "Nombre de sauvegardes", "Enregistrer")
-        };
+        Translations = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, LanguageDefinition>
+        LanguageDefinitions = new(StringComparer.OrdinalIgnoreCase);
 
-    private static Dictionary<string, string> Common(
-        string appTitle,
-        string appSubtitle,
-        string refresh,
-        string installTask,
-        string removeTask,
-        string language,
-        string noErrors,
-        string statusProtectionActive,
-        string statusProtectionDescription,
-        string dashboard,
-        string protection,
-        string settings,
-        string database,
-        string history,
-        string quickActions,
-        string integrityCheck,
-        string backupDatabase,
-        string repairDatabase,
-        string resetDatabase,
-        string settingsTitle,
-        string settingsDescription,
-        string refreshBlocklist,
-        string dnsPort,
-        string dnsUpstream,
-        string databaseSqlite,
-        string backupDirectory,
-        string backupCount,
-        string saveSettings)
+    static UiStrings()
     {
-        return new Dictionary<string, string>
-        {
-            ["AppTitle"] = appTitle,
-            ["AppSubtitle"] = appSubtitle,
-            ["Refresh"] = refresh,
-            ["InstallTask"] = installTask,
-            ["RemoveTask"] = removeTask,
-            ["Navigation"] = "NAVIGATION",
-            ["Dashboard"] = dashboard,
-            ["Protection"] = protection,
-            ["Settings"] = settings,
-            ["Database"] = database,
-            ["History"] = history,
-            ["StatusProtectionActive"] = statusProtectionActive,
-            ["StatusProtectionDescription"] = statusProtectionDescription,
-            ["QuickActions"] = quickActions,
-            ["IntegrityCheck"] = integrityCheck,
-            ["BackupDatabase"] = backupDatabase,
-            ["RepairDatabase"] = repairDatabase,
-            ["ResetDatabase"] = resetDatabase,
-            ["Language"] = language,
-            ["NoErrors"] = noErrors,
-            ["SettingsTitle"] = settingsTitle,
-            ["SettingsDescription"] = settingsDescription,
-            ["RefreshBlocklist"] = refreshBlocklist,
-            ["DnsPort"] = dnsPort,
-            ["DnsUpstream"] = dnsUpstream,
-            ["DatabaseSqlite"] = databaseSqlite,
-            ["BackupDirectory"] = backupDirectory,
-            ["BackupCount"] = backupCount,
-            ["SaveSettings"] = saveSettings
-        };
+        LoadConfiguration();
     }
 
+    public sealed record LanguageDefinition(
+        string Culture,
+        string Name,
+        string Flag);
+
     public static IReadOnlyCollection<string> SupportedCultures =>
-        ["it-IT", "en-US", "es-ES", "fr-FR"];
+        LanguageDefinitions.Keys.ToArray();
+
+    public static LanguageDefinition? GetLanguageDefinition(string? culture)
+    {
+        var normalized = NormalizeCulture(culture);
+        return LanguageDefinitions.GetValueOrDefault(normalized);
+    }
 
     public static string NormalizeCulture(string? culture)
     {
@@ -129,7 +51,9 @@ public static class UiStrings
 
         if (Application.Current is not null)
         {
-            foreach (var entry in Translations[normalized])
+            foreach (var entry in Translations.GetValueOrDefault(
+                         normalized,
+                         Translations["it-IT"]))
             {
                 Application.Current.Resources[entry.Key] = entry.Value;
             }
@@ -139,8 +63,154 @@ public static class UiStrings
     public static string Get(string key)
     {
         var culture = NormalizeCulture(CultureInfo.CurrentUICulture.Name);
-        return Translations[culture].TryGetValue(key, out var value)
+        var translations = Translations.GetValueOrDefault(culture)
+                           ?? Translations["it-IT"];
+        return translations.TryGetValue(key, out var value)
             ? value
             : key;
+    }
+
+    private static void LoadConfiguration()
+    {
+        AddDefaultLanguages();
+        LoadAppSettings();
+        LoadLocaleFiles();
+    }
+
+    private static void AddDefaultLanguages()
+    {
+        AddLanguage("it-IT", "Italiano", "it.png");
+        AddLanguage("en-US", "English", "us.png");
+        AddLanguage("es-ES", "Español", "es.png");
+        AddLanguage("fr-FR", "Français", "fr.png");
+    }
+
+    private static void LoadAppSettings()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            var root = document.RootElement;
+            if (!root.TryGetProperty("ParentalControl", out var parental)
+                || !parental.TryGetProperty("Ui", out var ui)
+                || !ui.TryGetProperty("Languages", out var languages))
+            {
+                return;
+            }
+
+            var configured = new Dictionary<string, LanguageDefinition>(
+                StringComparer.OrdinalIgnoreCase);
+            foreach (var language in languages.EnumerateArray())
+            {
+                var culture = language.GetProperty("Culture").GetString();
+                var name = language.TryGetProperty("Name", out var nameElement)
+                    ? nameElement.GetString()
+                    : null;
+                var flag = language.TryGetProperty("Flag", out var flagElement)
+                    ? flagElement.GetString()
+                    : null;
+                if (!string.IsNullOrWhiteSpace(culture)
+                    && !string.IsNullOrWhiteSpace(name))
+                {
+                    configured[culture] = new LanguageDefinition(
+                        culture,
+                        name,
+                        string.IsNullOrWhiteSpace(flag)
+                            ? "global.png"
+                            : flag);
+                }
+            }
+
+            if (configured.Count > 0)
+            {
+                LanguageDefinitions.Clear();
+                foreach (var definition in configured.Values)
+                {
+                    LanguageDefinitions[definition.Culture] = definition;
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // Invalid optional language configuration: keep compiled defaults.
+        }
+    }
+
+    private static void LoadLocaleFiles()
+    {
+        var localesDirectory = Path.Combine(
+            AppContext.BaseDirectory,
+            "Localization",
+            "Locales");
+        if (!Directory.Exists(localesDirectory))
+        {
+            return;
+        }
+
+        foreach (var culture in LanguageDefinitions.Keys.ToArray())
+        {
+            var path = Path.Combine(localesDirectory, $"{culture}.json");
+            if (!File.Exists(path))
+            {
+                continue;
+            }
+
+            try
+            {
+                using var document = JsonDocument.Parse(File.ReadAllText(path));
+                var values = new Dictionary<string, string>(
+                    StringComparer.OrdinalIgnoreCase);
+                foreach (var property in document.RootElement.EnumerateObject())
+                {
+                    if (property.Value.ValueKind == JsonValueKind.String)
+                    {
+                        values[property.Name] =
+                            property.Value.GetString() ?? "";
+                    }
+                }
+                Translations[culture] = values;
+            }
+            catch (JsonException)
+            {
+                // Invalid optional locale: fall back to the Italian locale.
+            }
+        }
+
+        if (!Translations.ContainsKey("it-IT"))
+        {
+            Translations["it-IT"] = CreateItalianFallback();
+        }
+    }
+
+    private static void AddLanguage(
+        string culture,
+        string name,
+        string flag)
+    {
+        LanguageDefinitions[culture] =
+            new LanguageDefinition(culture, name, flag);
+    }
+
+    private static Dictionary<string, string> CreateItalianFallback()
+    {
+        return new Dictionary<string, string>(
+            StringComparer.OrdinalIgnoreCase)
+        {
+            ["AppTitle"] = "ParentalControl",
+            ["AppSubtitle"] = "Protezione e manutenzione del dispositivo",
+            ["Refresh"] = "Aggiorna",
+            ["InstallTask"] = "Installa task",
+            ["RemoveTask"] = "Rimuovi task",
+            ["Language"] = "Lingua",
+            ["NoErrors"] = "Nessun errore rilevato",
+            ["ToVerify"] = "Da verificare",
+            ["Navigation"] = "NAVIGATION"
+        };
     }
 }

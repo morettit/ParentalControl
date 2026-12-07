@@ -111,6 +111,19 @@ public sealed class ManagementCoverageTests
     }
 
     [Theory]
+    [InlineData("it-IT", "Da verificare")]
+    [InlineData("en-US", "To verify")]
+    [InlineData("es-ES", "Por verificar")]
+    [InlineData("fr-FR", "À vérifier")]
+    public void UiStrings_ReturnLocalizedVerificationStatus(
+        string culture,
+        string expected)
+    {
+        UiStrings.Apply(culture);
+        Assert.Equal(expected, UiStrings.Get("ToVerify"));
+    }
+
+    [Theory]
     [InlineData("https://example.com/list.txt", true)]
     [InlineData("http://example.com/list", true)]
     [InlineData("example.com/list", false)]

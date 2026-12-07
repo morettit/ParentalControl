@@ -27,6 +27,12 @@ MainWindow -> MainViewModel -> Management Services -> SQLite/Windows
 
 The top toolbar contains a language selector for Italian, English, Spanish and French.
 The selection is saved in `ParentalControl.Ui.Language` inside `appsettings.json`.
+Languages are listed in `ParentalControl.Ui.Languages` in the same file.
+Each entry contains the culture code, display name and PNG flag name.
+Text is loaded from `src/UI.WPF/Localization/Locales/<culture>.json`;
+adding a language only requires a configuration entry and locale JSON file,
+without changing or recompiling the WPF code. Missing files or keys fall back
+to Italian.
 
 
 ## Screenshots

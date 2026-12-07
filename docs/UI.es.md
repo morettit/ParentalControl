@@ -23,6 +23,12 @@ No accede directamente a SQLite, netsh, sc.exe, firewall o hosts.
 
 La barra superior permite elegir italiano, inglés, español y francés.
 La selección se guarda en `ParentalControl.Ui.Language` dentro de `appsettings.json`.
+Los idiomas se configuran en `ParentalControl.Ui.Languages` del mismo archivo.
+Cada entrada contiene el código cultural, el nombre mostrado y el nombre del
+PNG de bandera. Los textos se cargan desde
+`src/UI.WPF/Localization/Locales/<cultura>.json`; añadir un idioma solo requiere
+una entrada de configuración y su archivo JSON, sin recompilar el código WPF.
+Los archivos o claves que falten usan italiano como respaldo.
 
 ## Pantallas
 

@@ -173,9 +173,21 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-          <Border Background="{StaticResource AccentLightBrush}" BorderBrush="#BFD8E4" BorderThickness="1"
-                  CornerRadius="16" Padding="12,6" Margin="0,0,12,0">
-            <TextBlock Text="{Binding TaskStatus}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentDarkBrush}"/>
+          <Border Width="150"
+                  Height="36"
+                  Background="{StaticResource AccentLightBrush}"
+                  BorderBrush="#BFD8E4"
+                  BorderThickness="1"
+                  CornerRadius="18"
+                  Padding="12,0"
+                  Margin="0,0,12,0"
+                  VerticalAlignment="Center">
+            <TextBlock Text="{Binding TaskStatus}"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource AccentDarkBrush}"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"/>
           </Border>
           <Button Content="{DynamicResource Refresh}" Command="{Binding RefreshStatusCommand}" Margin="0,0,8,0"/>
           <Button Content="{DynamicResource InstallTask}" Style="{StaticResource PrimaryButton}" Command="{Binding InstallTaskCommand}" Margin="0,0,8,0"/>

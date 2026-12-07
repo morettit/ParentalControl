@@ -19,6 +19,10 @@
     <None Include="..\..\appsettings.json" Link="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Include="Localization\Locales\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>Localization\Locales\%(Filename)%(Extension)</TargetPath>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\Flags\it.png" />
