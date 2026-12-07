@@ -570,12 +570,15 @@
 
                 <ComboBox Grid.Row="1" SelectedItem="{Binding HistoryPeriod}"
                           ItemsSource="{Binding HistoryPeriods}" Height="36" Margin="0,0,8,0"
-                          VerticalAlignment="Center">
+                          VerticalAlignment="Center"
+                          VerticalContentAlignment="Center"
+                          Padding="10,0">
                   <ComboBox.ItemTemplate>
                     <DataTemplate>
-                      <TextBlock>
+                      <TextBlock VerticalAlignment="Center">
                         <TextBlock.Style>
                           <Style TargetType="TextBlock">
+                            <Setter Property="VerticalAlignment" Value="Center"/>
                             <Setter Property="Text" Value="{Binding}"/>
                             <Style.Triggers>
                               <DataTrigger Binding="{Binding}" Value="24h">
@@ -600,11 +603,14 @@
                 <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding HistoryDomainFilter, UpdateSourceTrigger=PropertyChanged}"
                          Margin="8,0" Height="36" VerticalAlignment="Center"/>
                 <ComboBox Grid.Row="1" Grid.Column="2" SelectedItem="{Binding HistoryCategoryFilter}"
-                          ItemsSource="{Binding HistoryCategories}" Height="36" Margin="8,0" VerticalAlignment="Center"/>
+                          ItemsSource="{Binding HistoryCategories}" Height="36" Margin="8,0"
+                          VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="10,0"/>
                 <ComboBox Grid.Row="1" Grid.Column="3" SelectedItem="{Binding HistorySourceFilter}"
-                          ItemsSource="{Binding HistorySources}" Height="36" Margin="8,0" VerticalAlignment="Center"/>
+                          ItemsSource="{Binding HistorySources}" Height="36" Margin="8,0"
+                          VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="10,0"/>
                 <ComboBox Grid.Row="1" Grid.Column="4" SelectedItem="{Binding HistoryStatusFilter}"
-                          ItemsSource="{Binding HistoryStatusOptions}" Height="36" Margin="8,0" VerticalAlignment="Center"/>
+                          ItemsSource="{Binding HistoryStatusOptions}" Height="36" Margin="8,0"
+                          VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="10,0"/>
                 <Grid Grid.Row="2" Grid.ColumnSpan="6" Margin="0,10,0,0">
                   <Grid.Style>
                     <Style TargetType="Grid">
