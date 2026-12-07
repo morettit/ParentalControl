@@ -87,6 +87,25 @@ public sealed class SASTSourceTests
         Assert.True(Directory.Exists(testDirectory));
     }
 
+    [Fact]
+    public void SqlMigrations_AreOutsideProductionSourceAndTestCoverageScopes()
+    {
+        var migrationDirectory = Path.Combine(
+            RepositoryRoot,
+            "database",
+            "migrations");
+
+        Assert.True(Directory.Exists(migrationDirectory));
+        Assert.NotEmpty(Directory.GetFiles(
+            migrationDirectory,
+            "*.sql",
+            SearchOption.TopDirectoryOnly));
+        Assert.False(
+            migrationDirectory.Contains(
+                $"{Path.DirectorySeparatorChar}src{Path.DirectorySeparatorChar}",
+                StringComparison.OrdinalIgnoreCase));
+    }
+
     private static IEnumerable<string> ProductionSourceFiles(
         string pattern = "*")
     {

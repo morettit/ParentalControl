@@ -7,6 +7,24 @@ namespace ParentalControl.Tests;
 public sealed class SQLiteRecoveryServiceTests
 {
     [Fact]
+    public void MigrationScripts_AreEmbeddedAndVersioned()
+    {
+        var assembly = typeof(SQLiteRecoveryService).Assembly;
+        var scripts = assembly.GetManifestResourceNames()
+            .Where(name => name.StartsWith(
+                "ParentalControl.Database.Migrations.",
+                StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.Contains(
+            scripts,
+            name => name.Contains("001_initial_schema.sql", StringComparison.Ordinal));
+        Assert.Contains(
+            scripts,
+            name => name.Contains("002_indexes.sql", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Initialize_CreatesMissingDatabaseAndSchema()
     {
         await using var fixture = await RecoveryFixture.CreateAsync();

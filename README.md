@@ -17,6 +17,7 @@
 - [Installazione](#installazione)
 - [Visual Studio e unit test](#visual-studio-e-unit-test)
 - [Misurazione SAST e copertura](#misurazione-sast-e-copertura)
+- [Dipendenze](#dipendenze)
 
 ## Panoramica
 
@@ -139,14 +140,16 @@ SQLite, firewall, DNS o file hosts. Schermate, sequenze UML, classi UML e BPMN s
 [docs/UI.md](docs/UI.md), con traduzioni
 [docs/UI.en.md](docs/UI.en.md), [docs/UI.fr.md](docs/UI.fr.md) e [docs/UI.es.md](docs/UI.es.md).
 
+![Schermata principale UI WPF](docs/screenshots/ui-main.png)
+
 ## Misurazione SAST e copertura
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione iniziale registra:
 
-- 57 test funzionali superati;
-- 10 test SAST superati;
-- 37,1% line coverage;
-- 43,3% branch coverage;
+- 58 test funzionali superati;
+- 11 test SAST superati;
+- 36,1% line coverage;
+- 42,5% branch coverage;
 - `SQLiteTrackingStore`: 99,3%;
 - `TrackingRecord`: 100%;
 - `CategoryListDownloader`: 48,2%;
@@ -173,6 +176,11 @@ La soluzione è organizzata in quattro progetti .NET 10:
 - `ParentalControl.Configuration`: modello tipizzato delle opzioni e delle categorie;
 - `ParentalControl.Tracking`: database SQLite embedded e retention dei dati;
 - `ParentalControl.Tests`: suite xUnit indipendente dall'esecuzione come servizio.
+
+## Dipendenze
+
+Package NuGet diretti e transitivi, project reference e comandi di verifica sono documentati in
+[docs/Dependencies.md](docs/Dependencies.md).
 
 ## Struttura delle cartelle
 

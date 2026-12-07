@@ -277,8 +277,8 @@ src/Tests/
 
 ## SAST y cobertura
 
-La última medición con Cobertura indica 57 pruebas funcionales y 10 SAST aprobadas,
-con 37,1 % de líneas cubiertas y 43,3 % de ramas cubiertas.
+La última medición con Cobertura indica 58 pruebas funcionales y 11 SAST aprobadas,
+con 36,1 % de líneas cubiertas y 42,5 % de ramas cubiertas.
 Consultar [docs/README.coverage.es.md](docs/README.coverage.es.md) y
 [docs/SECURITY-REVIEW.es.md](docs/SECURITY-REVIEW.es.md).
 
@@ -313,6 +313,13 @@ La interfaz WPF utiliza Management sin acceder directamente a SQLite, netsh, sc.
 firewall, DNS o hosts. UML, secuencia, BPMN y pantallas están en
 [docs/UI.es.md](docs/UI.es.md), [docs/UI.md](docs/UI.md),
 [docs/UI.en.md](docs/UI.en.md) y [docs/UI.fr.md](docs/UI.fr.md).
+
+![Captura principal de la interfaz WPF](docs/screenshots/ui-main.png)
+
+## Dependencias
+
+Los paquetes NuGet directos/transitivos y las project references se describen en
+[docs/Dependencies.md](docs/Dependencies.md).
 
 ## Compilación
 

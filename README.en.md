@@ -17,6 +17,7 @@
 - [Installation](#installation)
 - [Visual Studio and unit tests](#visual-studio-and-unit-tests)
 - [SAST and coverage](#sast-and-coverage)
+- [Dependencies](#dependencies)
 
 ## Overview
 
@@ -324,14 +325,16 @@ firewall, DNS or hosts directly. Screens, UML sequence/components/classes and BP
 [docs/UI.en.md](docs/UI.en.md), with [Italian](docs/UI.md),
 [French](docs/UI.fr.md) and [Spanish](docs/UI.es.md) variants.
 
+![Main WPF UI screenshot](docs/screenshots/ui-main.png)
+
 ## SAST and coverage
 
 The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The initial measurement reports:
 
-- 57 passing functional tests;
-- 10 passing SAST tests;
-- 37.1% line coverage;
-- 43.3% branch coverage;
+- 58 passing functional tests;
+- 11 passing SAST tests;
+- 36.1% line coverage;
+- 42.5% branch coverage;
 - `SQLiteTrackingStore`: 99.3%;
 - `TrackingRecord`: 100%;
 - `CategoryListDownloader`: 48.2%;
@@ -363,3 +366,8 @@ src/Configuration/
 src/Tracking/
 src/Tests/
 ```
+
+## Dependencies
+
+Direct/transitive NuGet packages, project references and verification commands are in
+[docs/Dependencies.md](docs/Dependencies.md).

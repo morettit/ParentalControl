@@ -167,7 +167,7 @@ public sealed class SQLiteRecoveryService
 
         await using var transaction =
             await connection.BeginTransactionAsync(cancellationToken);
-        foreach (var sql in SchemaStatements)
+        foreach (var sql in LoadMigrationScripts())
         {
             await using var command = connection.CreateCommand();
             command.Transaction = (SqliteTransaction)transaction;
@@ -295,16 +295,30 @@ public sealed class SQLiteRecoveryService
         return Task.CompletedTask;
     }
 
-    private static readonly string[] SchemaStatements =
-    [
-        "CREATE TABLE IF NOT EXISTS blocked_attempts (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp_utc TEXT NOT NULL, domain TEXT NOT NULL, category TEXT NOT NULL, source TEXT NOT NULL, blocked INTEGER NOT NULL CHECK (blocked IN (0, 1)))",
-        "CREATE TABLE IF NOT EXISTS domain_daily_aggregates (day_utc TEXT NOT NULL, domain TEXT NOT NULL, category TEXT NOT NULL, access_count INTEGER NOT NULL, PRIMARY KEY (day_utc, domain, category))",
-        "CREATE TABLE IF NOT EXISTS category_monthly_aggregates (month_utc TEXT NOT NULL, category TEXT NOT NULL, access_count INTEGER NOT NULL, PRIMARY KEY (month_utc, category))",
-        "CREATE INDEX IF NOT EXISTS ix_blocked_attempts_timestamp ON blocked_attempts(timestamp_utc)",
-        "CREATE INDEX IF NOT EXISTS ix_blocked_attempts_domain ON blocked_attempts(domain)",
-        "CREATE INDEX IF NOT EXISTS ix_domain_daily_aggregates_day ON domain_daily_aggregates(day_utc)",
-        "CREATE INDEX IF NOT EXISTS ix_category_monthly_aggregates_month ON category_monthly_aggregates(month_utc)"
-    ];
+    private static IReadOnlyCollection<string> LoadMigrationScripts()
+    {
+        var assembly = typeof(SQLiteRecoveryService).Assembly;
+        var statements = new List<string>();
+        foreach (var resourceName in assembly.GetManifestResourceNames()
+                     .Where(name => name.StartsWith(
+                         "ParentalControl.Database.Migrations.",
+                         StringComparison.Ordinal))
+                     .OrderBy(name => name, StringComparer.Ordinal))
+        {
+            using var stream = assembly.GetManifestResourceStream(resourceName);
+            if (stream is null)
+            {
+                continue;
+            }
+            using var reader = new StreamReader(stream);
+            var script = reader.ReadToEnd();
+            statements.AddRange(script.Split(
+                [';'],
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(statement => !string.IsNullOrWhiteSpace(statement)));
+        }
+        return statements;
+    }
 }
 
 public enum SQLiteRecoveryResult

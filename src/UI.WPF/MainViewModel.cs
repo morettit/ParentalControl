@@ -58,6 +58,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public ICommand InstallTaskCommand { get; }
     public ICommand RemoveTaskCommand { get; }
 
+    public void SetStatusText(string text)
+    {
+        StatusText = text;
+    }
+
     private async Task RefreshStatusAsync()
     {
         var installed = await _taskScheduler.IsInstalledAsync();

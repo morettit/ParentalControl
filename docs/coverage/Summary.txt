@@ -1,23 +1,23 @@
 Summary
-  Generated on: 07/12/2026 - 21:15:52
-  Coverage date: 07/12/2026 - 21:14:20
+  Generated on: 07/12/2026 - 21:50:04
+  Coverage date: 07/12/2026 - 21:49:36
   Parser: Cobertura
   Assemblies: 5
   Classes: 22
-  Files: 21
-  Line coverage: 37.1%
-  Covered lines: 524
-  Uncovered lines: 886
-  Coverable lines: 1410
-  Total lines: 2583
-  Branch coverage: 43.3% (192 of 443)
-  Covered branches: 192
-  Total branches: 443
-  Method coverage: 50.9% (79 of 155)
-  Full method coverage: 40.6% (63 of 155)
+  Files: 22
+  Line coverage: 36%
+  Covered lines: 530
+  Uncovered lines: 939
+  Coverable lines: 1469
+  Total lines: 2724
+  Branch coverage: 42.9% (197 of 459)
+  Covered branches: 197
+  Total branches: 459
+  Method coverage: 50% (79 of 158)
+  Full method coverage: 39.2% (62 of 158)
   Covered methods: 79
-  Fully covered methods: 63
-  Total methods: 155
+  Fully covered methods: 62
+  Total methods: 158
 
 ParentalControl                                           20.7%
   ParentalControl.Application.ProtectionRunner             8.7%
@@ -39,13 +39,13 @@ ParentalControl.Management                                12.5%
   ParentalControl.Management.TaskSchedulerService            0%
   ParentalControl.Management.TrackingMaintenanceService   85.7%
 
-ParentalControl.Tracking                                  56.9%
+ParentalControl.Tracking                                  57.2%
   ParentalControl.Tracking.SQLiteRecoveryService          85.8%
   ParentalControl.Tracking.SQLiteTrackingStore            99.3%
   ParentalControl.Tracking.TrackingRecord                  100%
   ParentalControl.Tracking.TrackingWorker                 21.1%
 
-ParentalControl.UI.WPF                                     3.9%
+ParentalControl.UI.WPF                                     2.5%
   ParentalControl.UI.WPF.App                                 0%
   ParentalControl.UI.WPF.MainViewModel                       0%
   ParentalControl.UI.WPF.MainWindow                          0%

@@ -26,6 +26,10 @@ Elle n'appelle pas directement SQLite, netsh, sc.exe, firewall ou hosts.
 - reset;
 - installer/supprimer la tâche.
 
+## Capture d'écran
+
+![Capture principale de l'interface WPF](screenshots/ui-main.png)
+
 ## Flux opérationnel
 
 ```mermaid

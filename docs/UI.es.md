@@ -26,6 +26,10 @@ No accede directamente a SQLite, netsh, sc.exe, firewall o hosts.
 - reset;
 - instalar/eliminar tarea.
 
+## Captura de pantalla
+
+![Captura principal de la interfaz WPF](screenshots/ui-main.png)
+
 ## Flujo operativo
 
 ```mermaid

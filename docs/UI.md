@@ -28,6 +28,12 @@ MainWindow
   -> Windows task/folder/configuration
 ```
 
+## Screenshot
+
+![Schermata principale della UI WPF](screenshots/ui-main.png)
+
+La schermata mostra il titolo, i comandi task/database e il riquadro dello stato JSON.
+
 ## Schermate
 
 ### Stato

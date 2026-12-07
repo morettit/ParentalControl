@@ -21,6 +21,10 @@ It does not access SQLite, netsh, sc.exe, firewall or hosts directly.
 MainWindow -> MainViewModel -> Management Services -> SQLite/Windows
 ```
 
+## Screenshot
+
+![Main WPF UI screenshot](screenshots/ui-main.png)
+
 ## Screens
 
 - Status: protection, task, database and tracking state.
