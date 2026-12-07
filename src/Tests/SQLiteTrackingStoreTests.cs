@@ -139,6 +139,93 @@ public sealed class SQLiteTrackingStoreTests
         Assert.Equal(3, records.Count);
     }
 
+    [Fact]
+    public async Task QueryAttempts_FiltersAndPaginatesRecords()
+    {
+        await using var fixture = await TrackingFixture.CreateAsync();
+        var timestamp = new DateTimeOffset(
+            2026,
+            12,
+            6,
+            12,
+            0,
+            0,
+            TimeSpan.Zero);
+
+        await fixture.Store.WriteAsync([
+            new TrackingRecord(timestamp, "adult.example", "adult", "oisd", true),
+            new TrackingRecord(timestamp.AddMinutes(1), "allowed.example", "adult", "oisd", false),
+            new TrackingRecord(timestamp.AddMinutes(2), "casino.example", "gambling", "hagezi", true)
+        ]);
+
+        var blockedResult = await fixture.Store.QueryAttemptsAsync(
+            timestamp.AddMinutes(-1),
+            timestamp.AddHours(1),
+            "",
+            null,
+            null,
+            true,
+            25,
+            0);
+
+        Assert.Equal(2, blockedResult.Summary.Total);
+        Assert.Equal(2, blockedResult.Summary.Blocked);
+        Assert.Equal(0, blockedResult.Summary.Allowed);
+        Assert.Equal(2, blockedResult.Summary.DistinctDomains);
+        Assert.Equal(2, blockedResult.Records.Count);
+
+        var pagedResult = await fixture.Store.QueryAttemptsAsync(
+            timestamp.AddMinutes(-1),
+            timestamp.AddHours(1),
+            "",
+            null,
+            null,
+            null,
+            1,
+            1);
+
+        Assert.Equal(3, pagedResult.Summary.Total);
+        Assert.Single(pagedResult.Records);
+    }
+
+    [Fact]
+    public async Task QueryAttempts_DomainFilterAndFilterOptionsAreAvailable()
+    {
+        await using var fixture = await TrackingFixture.CreateAsync();
+        var timestamp = new DateTimeOffset(
+            2026,
+            12,
+            6,
+            12,
+            0,
+            0,
+            TimeSpan.Zero);
+
+        await fixture.Store.WriteAsync([
+            new TrackingRecord(timestamp, "news.example.com", "fakenews", "hagezi", true),
+            new TrackingRecord(timestamp, "social.example.com", "social", "social-list", true)
+        ]);
+
+        var result = await fixture.Store.QueryAttemptsAsync(
+            timestamp.AddMinutes(-1),
+            timestamp.AddHours(1),
+            "news",
+            "fakenews",
+            "hagezi",
+            true,
+            25,
+            0);
+
+        Assert.Equal(1, result.Summary.Total);
+        var record = Assert.Single(result.Records);
+        Assert.Equal("news.example.com", record.Domain);
+
+        var categories = await fixture.Store.ReadFilterOptionsAsync("category");
+        var sources = await fixture.Store.ReadFilterOptionsAsync("source");
+        Assert.Contains("fakenews", categories);
+        Assert.Contains("hagezi", sources);
+    }
+
     private static async Task<long> ScalarCountAsync(
         SqliteConnection connection,
         string sql)

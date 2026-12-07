@@ -55,7 +55,12 @@ to Italian.
 
 ### History
 
-![WPF history](screenshots/ui-cronologia.png)
+![WPF history](screenshots/ui-history.png)
+
+The page shows an event summary, distinct domains and top categories.
+Filters are available for period, domain, category, source and outcome.
+Results are paginated, and selecting a row shows the event details.
+The filtered history can be exported to CSV.
 
 ## Screens
 

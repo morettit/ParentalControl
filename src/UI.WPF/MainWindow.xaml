@@ -509,31 +509,213 @@
               </Grid>
             </Border>
 
+            <UniformGrid Columns="4" Margin="0,0,0,14">
+              <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                      CornerRadius="8" Padding="14" Margin="0,0,8,0">
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource EventsTotal}" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                  <TextBlock Text="{Binding HistoryTotal}" FontSize="22" FontWeight="SemiBold" Margin="0,5,0,0"/>
+                </StackPanel>
+              </Border>
+              <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                      CornerRadius="8" Padding="14" Margin="8,0">
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource EventsBlocked}" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                  <TextBlock Text="{Binding HistoryBlocked}" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource ErrorBrush}" Margin="0,5,0,0"/>
+                </StackPanel>
+              </Border>
+              <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                      CornerRadius="8" Padding="14" Margin="8,0">
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource EventsAllowed}" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                  <TextBlock Text="{Binding HistoryAllowed}" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" Margin="0,5,0,0"/>
+                </StackPanel>
+              </Border>
+              <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                      CornerRadius="8" Padding="14" Margin="8,0,0,0">
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource DistinctDomains}" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                  <TextBlock Text="{Binding HistoryDistinctDomains}" FontSize="22" FontWeight="SemiBold" Margin="0,5,0,0"/>
+                </StackPanel>
+              </Border>
+            </UniformGrid>
+
             <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
-                    BorderThickness="1" CornerRadius="8" Padding="12">
-              <DockPanel>
-                <Grid DockPanel.Dock="Top" Margin="2,0,2,10">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                  </Grid.ColumnDefinitions>
-                  <TextBlock Text="{DynamicResource RecentEvents}" FontSize="16" FontWeight="SemiBold"/>
-                  <TextBlock Grid.Column="1" Text="{DynamicResource LastThirtyDays}" Foreground="{StaticResource MutedBrush}" FontSize="12"
-                             VerticalAlignment="Center"/>
+                    BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,14">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="110"/>
+                  <ColumnDefinition Width="170"/>
+                  <ColumnDefinition Width="170"/>
+                  <ColumnDefinition Width="170"/>
+                  <ColumnDefinition Width="150"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="{DynamicResource Period}" FontWeight="SemiBold" Margin="0,0,8,6"/>
+                <TextBlock Grid.Column="1" Text="{DynamicResource DomainSearch}" FontWeight="SemiBold" Margin="8,0,8,6"/>
+                <TextBlock Grid.Column="2" Text="{DynamicResource CategoryFilter}" FontWeight="SemiBold" Margin="8,0,8,6"/>
+                <TextBlock Grid.Column="3" Text="{DynamicResource SourceFilter}" FontWeight="SemiBold" Margin="8,0,8,6"/>
+                <TextBlock Grid.Column="4" Text="{DynamicResource StatusFilter}" FontWeight="SemiBold" Margin="8,0,8,6"/>
+
+                <ComboBox Grid.Row="1" SelectedItem="{Binding HistoryPeriod}"
+                          ItemsSource="{Binding HistoryPeriods}" Height="36" Margin="0,0,8,0">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock>
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="{Binding}"/>
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding}" Value="24h">
+                                <Setter Property="Text" Value="{DynamicResource Period24Hours}"/>
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding}" Value="7d">
+                                <Setter Property="Text" Value="{DynamicResource Period7Days}"/>
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding}" Value="30d">
+                                <Setter Property="Text" Value="{DynamicResource Period30Days}"/>
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding}" Value="custom">
+                                <Setter Property="Text" Value="{DynamicResource CustomPeriod}"/>
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding HistoryDomainFilter, UpdateSourceTrigger=PropertyChanged}"
+                         Margin="8,0"/>
+                <ComboBox Grid.Row="1" Grid.Column="2" SelectedItem="{Binding HistoryCategoryFilter}"
+                          ItemsSource="{Binding HistoryCategories}" Height="36" Margin="8,0"/>
+                <ComboBox Grid.Row="1" Grid.Column="3" SelectedItem="{Binding HistorySourceFilter}"
+                          ItemsSource="{Binding HistorySources}" Height="36" Margin="8,0"/>
+                <ComboBox Grid.Row="1" Grid.Column="4" SelectedItem="{Binding HistoryStatusFilter}"
+                          ItemsSource="{Binding HistoryStatusOptions}" Height="36" Margin="8,0"/>
+                <Grid Grid.Row="2" Grid.ColumnSpan="6" Margin="0,10,0,0">
+                  <Grid.Style>
+                    <Style TargetType="Grid">
+                      <Setter Property="Visibility" Value="Collapsed"/>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding HistoryPeriod}" Value="custom">
+                          <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Grid.Style>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{DynamicResource From}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <DatePicker SelectedDate="{Binding HistoryDateFrom}" Width="150" Margin="0,0,16,0"/>
+                    <TextBlock Text="{DynamicResource To}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <DatePicker SelectedDate="{Binding HistoryDateTo}" Width="150"/>
+                  </StackPanel>
                 </Grid>
-                <DataGrid ItemsSource="{Binding History}" AutoGenerateColumns="False" IsReadOnly="True"
-                          GridLinesVisibility="Horizontal" AlternatingRowBackground="#F7F9FB" RowHeight="38"
-                          MinHeight="420" HeadersVisibility="Column">
-                  <DataGrid.Columns>
-                    <DataGridTextColumn Header="{DynamicResource DateTime}" Binding="{Binding Timestamp}" Width="180"/>
-                    <DataGridTextColumn Header="{DynamicResource Domain}" Binding="{Binding Domain}" Width="*"/>
-                    <DataGridTextColumn Header="{DynamicResource Category}" Binding="{Binding Category}" Width="130"/>
-                    <DataGridTextColumn Header="{DynamicResource Source}" Binding="{Binding Source}" Width="140"/>
-                    <DataGridCheckBoxColumn Header="{DynamicResource Blocked}" Binding="{Binding Blocked}" Width="90"/>
-                  </DataGrid.Columns>
-                </DataGrid>
-              </DockPanel>
+                <StackPanel Grid.Row="2" Grid.ColumnSpan="6"
+                            Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                  <Button Content="{DynamicResource ApplyFilters}" Style="{StaticResource PrimaryButton}"
+                          Command="{Binding ApplyHistoryFiltersCommand}" Margin="8,0,8,0"/>
+                  <Button Content="{DynamicResource ResetFilters}" Command="{Binding ResetHistoryFiltersCommand}" Margin="0,0,8,0"/>
+                  <Button Content="{DynamicResource ExportCsv}" Command="{Binding ExportHistoryCommand}"/>
+                </StackPanel>
+              </Grid>
             </Border>
+
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="220"/>
+              </Grid.ColumnDefinitions>
+
+              <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                      BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,12,0">
+                <DockPanel>
+                  <Grid DockPanel.Dock="Top" Margin="2,0,2,10">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{DynamicResource RecentEvents}" FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock Grid.Column="1" Text="{Binding HistoryPageText}" Foreground="{StaticResource MutedBrush}"
+                               FontSize="12" VerticalAlignment="Center"/>
+                  </Grid>
+                  <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                    <Button Content="{DynamicResource PreviousPage}" Command="{Binding PreviousHistoryPageCommand}" Margin="0,0,8,0"/>
+                    <Button Content="{DynamicResource NextPage}" Style="{StaticResource PrimaryButton}" Command="{Binding NextHistoryPageCommand}"/>
+                  </StackPanel>
+                  <DataGrid ItemsSource="{Binding History}" SelectedItem="{Binding SelectedHistoryItem}"
+                            AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                            GridLinesVisibility="Horizontal" AlternatingRowBackground="#F7F9FB" RowHeight="38"
+                            MinHeight="300" MaxHeight="390" HeadersVisibility="Column">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="{DynamicResource DateTime}" Binding="{Binding Timestamp}" Width="180"/>
+                      <DataGridTextColumn Header="{DynamicResource Domain}" Binding="{Binding Domain}" Width="*"/>
+                      <DataGridTextColumn Header="{DynamicResource Category}" Binding="{Binding Category}" Width="110"/>
+                      <DataGridTextColumn Header="{DynamicResource Source}" Binding="{Binding Source}" Width="120"/>
+                      <DataGridCheckBoxColumn Header="{DynamicResource Blocked}" Binding="{Binding Blocked}" Width="80"/>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </DockPanel>
+              </Border>
+
+              <Border Grid.Column="1" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                      BorderThickness="1" CornerRadius="8" Padding="14">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                  <StackPanel>
+                    <TextBlock Text="{DynamicResource SelectedEvent}" FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock Text="{DynamicResource NoHistorySelection}" Foreground="{StaticResource MutedBrush}"
+                               Margin="0,6,0,12" TextWrapping="Wrap"/>
+
+                    <StackPanel>
+                      <TextBlock Text="{Binding SelectedHistoryItem.Timestamp}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <TextBlock Text="{Binding SelectedHistoryItem.Domain}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                      <TextBlock Text="{Binding SelectedHistoryItem.Category}" Margin="0,5,0,0"/>
+                      <TextBlock Text="{Binding SelectedHistoryItem.Source}" Margin="0,5,0,0"/>
+                      <CheckBox IsChecked="{Binding SelectedHistoryItem.Blocked}" IsEnabled="False"
+                                Content="{DynamicResource Blocked}" Margin="0,8,0,0"/>
+                    </StackPanel>
+
+                    <TextBlock Text="{DynamicResource TopCategories}" FontSize="14" FontWeight="SemiBold" Margin="0,16,0,6"/>
+                    <ItemsControl ItemsSource="{Binding TopHistoryCategories}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Grid Margin="0,2">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="*"/>
+                              <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Count}" FontWeight="SemiBold" Margin="8,0,0,0"/>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="{DynamicResource TopDomains}" FontSize="14" FontWeight="SemiBold" Margin="0,16,0,6"/>
+                    <ItemsControl ItemsSource="{Binding TopHistoryDomains}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Grid Margin="0,2">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="*"/>
+                              <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Count}" FontWeight="SemiBold" Margin="8,0,0,0"/>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </ScrollViewer>
+              </Border>
+            </Grid>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

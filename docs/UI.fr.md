@@ -67,7 +67,12 @@ Les champs affichent les erreurs en ligne et bloquent la sauvegarde jusqu'à val
 ![Base de données WPF](screenshots/ui-database.png)
 
 ### Historique
-![Historique WPF](screenshots/ui-cronologia.png)
+![Historique WPF](screenshots/ui-history.png)
+
+La page affiche un résumé des événements, les domaines distincts et les catégories principales.
+Des filtres permettent de choisir la période, le domaine, la catégorie, la source et le résultat.
+Les résultats sont paginés et la sélection d'une ligne affiche les détails.
+L'historique filtré peut être exporté en CSV.
 
 ## Flux opérationnel
 

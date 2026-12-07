@@ -74,7 +74,12 @@ MainWindow
 
 ### Cronologia
 
-![Cronologia WPF](screenshots/ui-cronologia.png)
+![Cronologia WPF](screenshots/ui-history.png)
+
+La pagina mostra un riepilogo degli eventi, i domini distinti e le categorie principali.
+Sono disponibili filtri per periodo, dominio, categoria, sorgente ed esito.
+I risultati sono impaginati e la selezione di una riga mostra i dettagli dell'evento.
+La cronologia filtrata può essere esportata in CSV.
 
 
 ## Schermate

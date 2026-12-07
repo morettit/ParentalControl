@@ -4,11 +4,13 @@ using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
+using Microsoft.Win32;
 using Microsoft.Extensions.Configuration;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
@@ -30,6 +32,20 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
     private string _databaseStatus = UiStrings.Get("ToVerify");
     private string _hostsStatus = UiStrings.Get("Configured");
     private string _selectedLanguage = "it-IT";
+    private string _historyDomainFilter = "";
+    private string _historyCategoryFilter = "";
+    private string _historySourceFilter = "";
+    private string _historyStatusFilter = "";
+    private string _historyPeriod = "30d";
+    private DateTime? _historyDateFrom;
+    private DateTime? _historyDateTo;
+    private int _historyTotal;
+    private int _historyBlocked;
+    private int _historyAllowed;
+    private int _historyDistinctDomains;
+    private int _historyPage = 1;
+    private int _historyPageSize = 25;
+    private TrackingHistoryItem? _selectedHistoryItem;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -70,6 +86,22 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
                 }));
         SelectedCategory = Categories.FirstOrDefault();
         History = new ObservableCollection<TrackingHistoryItem>();
+        TopHistoryCategories = new ObservableCollection<HistoryAggregate>();
+        TopHistoryDomains = new ObservableCollection<HistoryAggregate>();
+        HistoryCategories = new ObservableCollection<string>();
+        HistorySources = new ObservableCollection<string>();
+        HistoryStatusOptions = new ObservableCollection<string>();
+        HistoryPeriods = new ObservableCollection<string> { "24h", "7d", "30d", "custom" };
+        HistoryDateTo = DateTime.Today.AddDays(1).AddTicks(-1);
+        HistoryDateFrom = DateTime.Today.AddDays(-29);
+        HistoryStatusOptions.Add(UiStrings.Get("AllStatuses"));
+        HistoryStatusOptions.Add(UiStrings.Get("BlockedStatus"));
+        HistoryStatusOptions.Add(UiStrings.Get("AllowedStatus"));
+        _historyStatusFilter = HistoryStatusOptions[0];
+        HistoryCategories.Add(UiStrings.Get("AllCategories"));
+        HistorySources.Add(UiStrings.Get("AllSources"));
+        _historyCategoryFilter = UiStrings.Get("AllCategories");
+        _historySourceFilter = UiStrings.Get("AllSources");
 
         RefreshStatusCommand = new RelayCommand(RefreshStatusAsync);
         IntegrityCommand = new RelayCommand(IntegrityAsync);
@@ -80,6 +112,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
         RemoveTaskCommand = new RelayCommand(RemoveTaskAsync);
         SaveSettingsCommand = new RelayCommand(SaveSettingsAsync);
         RefreshHistoryCommand = new RelayCommand(RefreshHistoryAsync);
+        ApplyHistoryFiltersCommand = new RelayCommand(RefreshHistoryAsync);
+        ResetHistoryFiltersCommand = new RelayCommand(ResetHistoryFiltersAsync);
+        PreviousHistoryPageCommand = new RelayCommand(PreviousHistoryPageAsync);
+        NextHistoryPageCommand = new RelayCommand(NextHistoryPageAsync);
+        ExportHistoryCommand = new RelayCommand(ExportHistoryAsync);
         AddCategoryCommand = new RelayCommand(AddCategoryAsync);
         RemoveCategoryCommand = new RelayCommand(RemoveCategoryAsync);
         AddBlockedDomainCommand = new RelayCommand(AddBlockedDomainAsync);
@@ -137,6 +174,107 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
 
     public ObservableCollection<CategorySettingViewModel> Categories { get; }
     public ObservableCollection<TrackingHistoryItem> History { get; }
+    public ObservableCollection<HistoryAggregate> TopHistoryCategories { get; }
+    public ObservableCollection<HistoryAggregate> TopHistoryDomains { get; }
+    public ObservableCollection<string> HistoryCategories { get; }
+    public ObservableCollection<string> HistorySources { get; }
+    public ObservableCollection<string> HistoryStatusOptions { get; }
+    public ObservableCollection<string> HistoryPeriods { get; }
+
+    public string HistoryDomainFilter
+    {
+        get => _historyDomainFilter;
+        set { _historyDomainFilter = value; OnPropertyChanged(); }
+    }
+
+    public string HistoryCategoryFilter
+    {
+        get => _historyCategoryFilter;
+        set { _historyCategoryFilter = value; OnPropertyChanged(); }
+    }
+
+    public string HistorySourceFilter
+    {
+        get => _historySourceFilter;
+        set { _historySourceFilter = value; OnPropertyChanged(); }
+    }
+
+    public string HistoryStatusFilter
+    {
+        get => _historyStatusFilter;
+        set { _historyStatusFilter = value; OnPropertyChanged(); }
+    }
+
+    public string HistoryPeriod
+    {
+        get => _historyPeriod;
+        set { _historyPeriod = value; OnPropertyChanged(); }
+    }
+
+    public DateTime? HistoryDateFrom
+    {
+        get => _historyDateFrom;
+        set { _historyDateFrom = value; OnPropertyChanged(); }
+    }
+
+    public DateTime? HistoryDateTo
+    {
+        get => _historyDateTo;
+        set { _historyDateTo = value; OnPropertyChanged(); }
+    }
+
+    public int HistoryTotal
+    {
+        get => _historyTotal;
+        private set { _historyTotal = value; OnPropertyChanged(); }
+    }
+
+    public int HistoryBlocked
+    {
+        get => _historyBlocked;
+        private set { _historyBlocked = value; OnPropertyChanged(); }
+    }
+
+    public int HistoryAllowed
+    {
+        get => _historyAllowed;
+        private set { _historyAllowed = value; OnPropertyChanged(); }
+    }
+
+    public int HistoryDistinctDomains
+    {
+        get => _historyDistinctDomains;
+        private set { _historyDistinctDomains = value; OnPropertyChanged(); }
+    }
+
+    public int HistoryPage
+    {
+        get => _historyPage;
+        private set { _historyPage = value; OnPropertyChanged(); OnPropertyChanged(nameof(HistoryPageText)); }
+    }
+
+    public int HistoryPageSize
+    {
+        get => _historyPageSize;
+        set
+        {
+            _historyPageSize = Math.Clamp(value, 10, 100);
+            HistoryPage = 1;
+            OnPropertyChanged();
+        }
+    }
+
+    public int HistoryTotalPages =>
+        Math.Max(1, (int)Math.Ceiling(HistoryTotal / (double)HistoryPageSize));
+
+    public string HistoryPageText =>
+        $"{HistoryPage} / {HistoryTotalPages}";
+
+    public TrackingHistoryItem? SelectedHistoryItem
+    {
+        get => _selectedHistoryItem;
+        set { _selectedHistoryItem = value; OnPropertyChanged(); }
+    }
 
     public CategorySettingViewModel? SelectedCategory
     {
@@ -224,6 +362,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
     public ICommand RemoveTaskCommand { get; }
     public ICommand SaveSettingsCommand { get; }
     public ICommand RefreshHistoryCommand { get; }
+    public ICommand ApplyHistoryFiltersCommand { get; }
+    public ICommand ResetHistoryFiltersCommand { get; }
+    public ICommand PreviousHistoryPageCommand { get; }
+    public ICommand NextHistoryPageCommand { get; }
+    public ICommand ExportHistoryCommand { get; }
     public ICommand AddCategoryCommand { get; }
     public ICommand RemoveCategoryCommand { get; }
     public ICommand AddBlockedDomainCommand { get; }
@@ -298,6 +441,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
         DatabaseStatus = UiStrings.Get("Available");
         HostsStatus = UiStrings.Get("Configured");
         StatusText = UiStrings.Get("NoErrors");
+        HistoryTotal = 3;
+        HistoryBlocked = 3;
+        HistoryAllowed = 0;
+        HistoryDistinctDomains = 3;
+        HistoryPage = 1;
 
         if (tab.Equals("cronologia", StringComparison.OrdinalIgnoreCase))
         {
@@ -326,6 +474,15 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
                 Source = "urlhaus",
                 Blocked = true
             });
+            TopHistoryCategories.Clear();
+            TopHistoryCategories.Add(new HistoryAggregate("adult", 1));
+            TopHistoryCategories.Add(new HistoryAggregate("gambling", 1));
+            TopHistoryCategories.Add(new HistoryAggregate("malware", 1));
+            TopHistoryDomains.Clear();
+            TopHistoryDomains.Add(new HistoryAggregate("example-adult.test", 1));
+            TopHistoryDomains.Add(new HistoryAggregate("casino.example", 1));
+            TopHistoryDomains.Add(new HistoryAggregate("malware.example", 1));
+            SelectedHistoryItem = History.FirstOrDefault();
         }
     }
 
@@ -534,24 +691,248 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
 
     private async Task RefreshHistoryAsync()
     {
-        History.Clear();
-        var store = new SQLiteTrackingStore(_options.Tracking);
-        await store.InitializeAsync();
-        var records = await store.ReadRecentAttemptsAsync(
-            DateTimeOffset.UtcNow.AddDays(-30));
-        foreach (var record in records)
+        try
         {
-            History.Add(new TrackingHistoryItem
+            var now = DateTimeOffset.UtcNow;
+            var (since, until) = ResolveHistoryPeriod(now);
+            var blocked = ResolveHistoryStatus();
+
+            await using var store = new SQLiteTrackingStore(_options.Tracking);
+            await store.InitializeAsync();
+
+            if (HistoryCategories.Count == 1)
             {
-                Timestamp = record.Timestamp,
-                Domain = record.Domain,
-                Category = record.Category,
-                Source = record.Source,
-                Blocked = record.Blocked
-            });
+                foreach (var category in await store.ReadFilterOptionsAsync("category"))
+                {
+                    if (!HistoryCategories.Contains(category))
+                    {
+                        HistoryCategories.Add(category);
+                    }
+                }
+            }
+            if (HistorySources.Count == 1)
+            {
+                foreach (var source in await store.ReadFilterOptionsAsync("source"))
+                {
+                    if (!HistorySources.Contains(source))
+                    {
+                        HistorySources.Add(source);
+                    }
+                }
+            }
+
+            var categoryFilter = string.Equals(
+                HistoryCategoryFilter,
+                UiStrings.Get("AllCategories"),
+                StringComparison.Ordinal)
+                ? null
+                : HistoryCategoryFilter;
+            var sourceFilter = string.Equals(
+                HistorySourceFilter,
+                UiStrings.Get("AllSources"),
+                StringComparison.Ordinal)
+                ? null
+                : HistorySourceFilter;
+
+            var result = await store.QueryAttemptsAsync(
+                since,
+                until,
+                HistoryDomainFilter,
+                categoryFilter,
+                sourceFilter,
+                blocked,
+                HistoryPageSize,
+                (HistoryPage - 1) * HistoryPageSize);
+
+            History.Clear();
+            foreach (var record in result.Records)
+            {
+                History.Add(new TrackingHistoryItem
+                {
+                    Timestamp = record.Timestamp,
+                    Domain = record.Domain,
+                    Category = record.Category,
+                    Source = record.Source,
+                    Blocked = record.Blocked
+                });
+            }
+
+            HistoryTotal = result.Summary.Total;
+            HistoryBlocked = result.Summary.Blocked;
+            HistoryAllowed = result.Summary.Allowed;
+            HistoryDistinctDomains = result.Summary.DistinctDomains;
+            TopHistoryCategories.Clear();
+            foreach (var aggregate in result.TopCategories)
+            {
+                TopHistoryCategories.Add(aggregate);
+            }
+            TopHistoryDomains.Clear();
+            foreach (var aggregate in result.TopDomains)
+            {
+                TopHistoryDomains.Add(aggregate);
+            }
+
+            if (HistoryPage > HistoryTotalPages)
+            {
+                HistoryPage = HistoryTotalPages;
+                await RefreshHistoryAsync();
+                return;
+            }
+
+            SelectedHistoryItem = History.FirstOrDefault();
+            OnPropertyChanged(nameof(HistoryTotalPages));
+            OnPropertyChanged(nameof(HistoryPageText));
+            StatusText = $"{UiStrings.Get("HistoryLoaded")}: {HistoryTotal}";
         }
-        await store.DisposeAsync();
-        StatusText = $"{UiStrings.Get("HistoryLoaded")}: {History.Count}";
+        catch (Exception exception)
+        {
+            StatusText = $"{UiStrings.Get("HistoryLoadError")}: {exception.Message}";
+        }
+    }
+
+    private (DateTimeOffset Since, DateTimeOffset Until) ResolveHistoryPeriod(
+        DateTimeOffset now)
+    {
+        if (HistoryPeriod == "custom")
+        {
+            var from = HistoryDateFrom.HasValue
+                ? new DateTimeOffset(
+                    DateTime.SpecifyKind(HistoryDateFrom.Value.Date, DateTimeKind.Local))
+                : now.AddDays(-30);
+            var to = HistoryDateTo.HasValue
+                ? new DateTimeOffset(
+                    DateTime.SpecifyKind(
+                        HistoryDateTo.Value.Date.AddDays(1).AddTicks(-1),
+                        DateTimeKind.Local))
+                : now;
+            return (from.ToUniversalTime(), to.ToUniversalTime());
+        }
+
+        var days = HistoryPeriod switch
+        {
+            "24h" => 1,
+            "7d" => 7,
+            _ => 30
+        };
+        return (now.AddDays(-days), now);
+    }
+
+    private bool? ResolveHistoryStatus()
+    {
+        if (string.Equals(
+            HistoryStatusFilter,
+            UiStrings.Get("BlockedStatus"),
+            StringComparison.Ordinal))
+        {
+            return true;
+        }
+        if (string.Equals(
+            HistoryStatusFilter,
+            UiStrings.Get("AllowedStatus"),
+            StringComparison.Ordinal))
+        {
+            return false;
+        }
+        return null;
+    }
+
+    private Task ResetHistoryFiltersAsync()
+    {
+        HistoryDomainFilter = "";
+        HistoryCategoryFilter = UiStrings.Get("AllCategories");
+        HistorySourceFilter = UiStrings.Get("AllSources");
+        HistoryStatusFilter = UiStrings.Get("AllStatuses");
+        HistoryPeriod = "30d";
+        HistoryDateFrom = DateTime.Today.AddDays(-29);
+        HistoryDateTo = DateTime.Today.AddDays(1).AddTicks(-1);
+        HistoryPage = 1;
+        return RefreshHistoryAsync();
+    }
+
+    private Task PreviousHistoryPageAsync()
+    {
+        if (HistoryPage <= 1)
+        {
+            return Task.CompletedTask;
+        }
+        HistoryPage--;
+        return RefreshHistoryAsync();
+    }
+
+    private Task NextHistoryPageAsync()
+    {
+        if (HistoryPage >= HistoryTotalPages)
+        {
+            return Task.CompletedTask;
+        }
+        HistoryPage++;
+        return RefreshHistoryAsync();
+    }
+
+    private async Task ExportHistoryAsync()
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = UiStrings.Get("ExportHistory"),
+            Filter = "CSV (*.csv)|*.csv",
+            FileName = $"parentalcontrol-history-{DateTime.Now:yyyyMMdd-HHmmss}.csv"
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var (since, until) = ResolveHistoryPeriod(now);
+        var blocked = ResolveHistoryStatus();
+        var categoryFilter = string.Equals(
+            HistoryCategoryFilter,
+            UiStrings.Get("AllCategories"),
+            StringComparison.Ordinal)
+            ? null
+            : HistoryCategoryFilter;
+        var sourceFilter = string.Equals(
+            HistorySourceFilter,
+            UiStrings.Get("AllSources"),
+            StringComparison.Ordinal)
+            ? null
+            : HistorySourceFilter;
+
+        await using var store = new SQLiteTrackingStore(_options.Tracking);
+        await store.InitializeAsync();
+        var result = await store.QueryAttemptsAsync(
+            since,
+            until,
+            HistoryDomainFilter,
+            categoryFilter,
+            sourceFilter,
+            blocked,
+            500,
+            0);
+
+        var builder = new StringBuilder();
+        builder.AppendLine(
+            $"\"Timestamp\",\"Domain\",\"Category\",\"Source\",\"Blocked\"");
+        foreach (var item in result.Records)
+        {
+            builder.AppendLine(
+                $"\"{EscapeCsv(item.Timestamp.ToString("O"))}\"," +
+                $"\"{EscapeCsv(item.Domain)}\"," +
+                $"\"{EscapeCsv(item.Category)}\"," +
+                $"\"{EscapeCsv(item.Source)}\"," +
+                $"\"{item.Blocked}\"");
+        }
+
+        await File.WriteAllTextAsync(
+            dialog.FileName,
+            builder.ToString(),
+            Encoding.UTF8);
+        StatusText = $"{UiStrings.Get("HistoryExported")}: {dialog.FileName}";
+    }
+
+    private static string EscapeCsv(string value)
+    {
+        return value.Replace("\"", "\"\"");
     }
 
     private Task AddCategoryAsync()

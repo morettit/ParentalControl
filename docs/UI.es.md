@@ -66,7 +66,12 @@ Los campos muestran errores en línea y bloquean el guardado hasta que sean vál
 ![Base de datos WPF](screenshots/ui-database.png)
 
 ### Historial
-![Historial WPF](screenshots/ui-cronologia.png)
+![Historial WPF](screenshots/ui-history.png)
+
+La página muestra un resumen de eventos, dominios distintos y categorías principales.
+Hay filtros por periodo, dominio, categoría, origen y resultado.
+Los resultados están paginados y al seleccionar una fila se muestran los detalles.
+El historial filtrado se puede exportar a CSV.
 
 ## Flujo operativo
 
