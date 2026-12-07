@@ -6,6 +6,8 @@
 
 - [Overview](#overview)
 - [Configuration](#configuration)
+- [CLI](#cli)
+- [WPF interface](#wpf-interface)
 - [Additional sources](#additional-sources)
 - [SQLite tracking schema](#sqlite-tracking-schema)
 - [Local DNS proxy deployment](#local-dns-proxy-deployment)
@@ -308,6 +310,19 @@ dotnet test ParentalControl.slnx -c Release
 
 The `ParentalControl.Tests` project contains xUnit coverage for blocklist parsing,
 hosts/Adblock/wildcard formats, domain normalization, hosts deduplication and SQLite retention.
+
+## CLI
+
+Complete CLI command, privilege, exit-code and example documentation is available in
+[docs/CLI.en.md](docs/CLI.en.md), with [Italian](docs/CLI.md),
+[French](docs/CLI.fr.md) and [Spanish](docs/CLI.es.md) variants.
+
+## WPF interface
+
+The WPF interface communicates with the Management project and does not access SQLite,
+firewall, DNS or hosts directly. Screens, UML sequence/components/classes and BPMN are in
+[docs/UI.en.md](docs/UI.en.md), with [Italian](docs/UI.md),
+[French](docs/UI.fr.md) and [Spanish](docs/UI.es.md) variants.
 
 ## SAST and coverage
 

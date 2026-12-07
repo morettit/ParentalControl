@@ -1,5 +1,201 @@
 # Interfaccia WPF
 
+**Lingue:** [English](UI.en.md) | [Español](UI.es.md) | [Français](UI.fr.md) | Italiano
+
+## Indice
+
+- [Panoramica](#panoramica)
+- [Schermate](#schermate)
+- [Flusso operativo](#flusso-operativo)
+- [Diagramma UML dei componenti](#diagramma-uml-dei-componenti)
+- [Diagramma UML delle classi](#diagramma-uml-delle-classi)
+- [Diagramma BPMN](#diagramma-bpmn)
+- [Autorizzazioni](#autorizzazioni)
+
+## Panoramica
+
+La UI WPF usa .NET 10 e comunica con il progetto `ParentalControl.Management`.
+Non contiene logica diretta per SQLite, netsh, sc.exe, firewall o file hosts.
+
+La UI e il task schedulato condividono gli stessi servizi core:
+
+```text
+MainWindow
+  -> MainViewModel
+  -> TrackingMaintenanceService
+  -> TaskSchedulerService
+  -> SQLiteRecoveryService
+  -> Windows task/folder/configuration
+```
+
+## Schermate
+
+### Stato
+
+Mostra:
+
+- stato protezione;
+- stato task Windows;
+- esistenza e percorso database;
+- tracking abilitato;
+- refresh del database.
+
+### Integrity Check
+
+Esegue `PRAGMA integrity_check` e mostra `OK` o `INVALID`.
+
+### Backup
+
+Crea un backup consistente e mostra il percorso completo.
+
+### Repair
+
+Verifica il database e tenta:
+
+1. schema e migrazione;
+2. ripristino ultimo backup valido;
+3. ricreazione vuota.
+
+### Reset
+
+Richiede conferma `Yes/No`, crea un backup se possibile e ricrea le tre tabelle.
+
+### Task schedulato
+
+I pulsanti consentono:
+
+- stato;
+- installazione;
+- rimozione.
+
+## Flusso operativo
+
+```mermaid
+sequenceDiagram
+    actor Admin
+    participant UI as WPF MainWindow
+    participant VM as MainViewModel
+    participant Mgmt as Management Services
+    participant DB as SQLite
+    participant OS as Windows Task/Folder
+
+    Admin->>UI: Seleziona operazione
+    UI->>VM: Esegue comando
+    VM->>Mgmt: Chiama servizio
+    Mgmt->>DB: Integrity/Backup/Reset
+    Mgmt->>OS: Stato/Install/Remove task
+    Mgmt-->>VM: Esito
+    VM-->>UI: Aggiorna StatusText
+    UI-->>Admin: Mostra risultato
+```
+
+## Diagramma UML dei componenti
+
+```mermaid
+flowchart LR
+    subgraph UI["UI WPF"]
+        Window["MainWindow"]
+        ViewModel["MainViewModel"]
+        Relay["RelayCommand"]
+    end
+
+    subgraph Management["Management"]
+        Maintenance["TrackingMaintenanceService"]
+        TaskService["TaskSchedulerService"]
+        Interfaces["ITrackingMaintenanceService / ITaskSchedulerService"]
+    end
+
+    subgraph Core["Core"]
+        Recovery["SQLiteRecoveryService"]
+        Store["SQLiteTrackingStore"]
+        Windows["Task/Windows integration"]
+    end
+
+    Window --> ViewModel
+    ViewModel --> Relay
+    ViewModel --> Interfaces
+    Interfaces --> Maintenance
+    Interfaces --> TaskService
+    Maintenance --> Recovery
+    TaskService --> Windows
+    Recovery --> Store
+```
+
+## Diagramma UML delle classi
+
+```mermaid
+classDiagram
+    class MainWindow {
+        +InitializeComponent()
+    }
+    class MainViewModel {
+        +StatusText
+        +RefreshStatusCommand
+        +IntegrityCommand
+        +BackupCommand
+        +RepairCommand
+        +ResetCommand
+        +InstallTaskCommand
+        +RemoveTaskCommand
+    }
+    class RelayCommand {
+        +Execute()
+        +CanExecute()
+    }
+    class TrackingMaintenanceService {
+        +IntegrityCheckAsync()
+        +BackupAsync()
+        +RepairAsync()
+        +ResetAsync()
+    }
+    class TaskSchedulerService {
+        +IsInstalledAsync()
+        +InstallAsync()
+        +RemoveAsync()
+    }
+    class SQLiteRecoveryService {
+        +InitializeAsync()
+        +IntegrityCheckAsync()
+        +BackupAsync()
+        +RepairAsync()
+        +ResetAsync()
+    }
+
+    MainWindow --> MainViewModel
+    MainViewModel --> RelayCommand
+    MainViewModel --> TrackingMaintenanceService
+    MainViewModel --> TaskSchedulerService
+    TrackingMaintenanceService --> SQLiteRecoveryService
+```
+
+## Diagramma BPMN
+
+```mermaid
+flowchart TD
+    Start(["Utente apre UI"])
+    Choose{"Seleziona operazione"}
+    Confirmation{"Operazione amministrativa?"}
+    Elevation["Richiede elevazione"]
+    Command["Chiama Management"]
+    Execute["Esegue operazione"]
+    Success{"Esito positivo?"}
+    Update["Aggiorna StatusText"]
+    Error["Mostra errore"]
+    End(["Attende nuova azione"])
+
+    Start --> Choose --> Confirmation
+    Confirmation -->|Si| Elevation --> Command
+    Confirmation -->|No| Command
+    Command --> Execute --> Success
+    Success -->|Si| Update --> End
+    Success -->|No| Error --> End
+```
+
+## Autorizzazioni
+
+Integrity check e backup possono essere disponibili senza elevazione se il database e leggibile.
+Task, servizio, DNS, firewall e reset protetto richiedono una sessione amministrativa o UAC.
+
 La UI usa WPF .NET 10 e comunica tramite il progetto Management.
 
 Funzioni:

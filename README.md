@@ -6,6 +6,8 @@
 
 - [Panoramica](#panoramica)
 - [Configurazione](#configurazione)
+- [CLI](#cli)
+- [Interfaccia WPF](#interfaccia-wpf)
 - [Fonti aggiuntive](#fonti-aggiuntive)
 - [Schema SQLite del tracking](#schema-sqlite-del-tracking)
 - [Deploy del proxy DNS locale](#deploy-del-proxy-dns-locale)
@@ -123,6 +125,19 @@ dotnet test ParentalControl.slnx -c Release
 
 Il progetto `ParentalControl.Tests` contiene test xUnit per parsing delle blocklist, formati
 hosts/Adblock/wildcard, normalizzazione dei domini e deduplicazione delle righe `hosts`.
+
+## CLI
+
+La documentazione completa dei comandi CLI, privilegi, codici di uscita ed esempi e disponibile in
+[docs/CLI.md](docs/CLI.md). La versione inglese, francese e spagnola sono in
+[docs/CLI.en.md](docs/CLI.en.md), [docs/CLI.fr.md](docs/CLI.fr.md) e [docs/CLI.es.md](docs/CLI.es.md).
+
+## Interfaccia WPF
+
+La UI usa WPF .NET 10 e comunica con il progetto Management, senza accedere direttamente a
+SQLite, firewall, DNS o file hosts. Schermate, sequenze UML, classi UML e BPMN sono documentati in
+[docs/UI.md](docs/UI.md), con traduzioni
+[docs/UI.en.md](docs/UI.en.md), [docs/UI.fr.md](docs/UI.fr.md) e [docs/UI.es.md](docs/UI.es.md).
 
 ## Misurazione SAST e copertura
 

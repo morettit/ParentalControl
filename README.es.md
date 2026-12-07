@@ -6,6 +6,8 @@
 
 - [Descripción general](#descripción-general)
 - [Configuración](#configuración)
+- [CLI](#cli)
+- [Interfaz WPF](#interfaz-wpf)
 - [Fuentes adicionales](#fuentes-adicionales)
 - [Esquema SQLite del seguimiento](#esquema-sqlite-del-seguimiento)
 - [Despliegue del proxy DNS local](#despliegue-del-proxy-dns-local)
@@ -282,11 +284,35 @@ Consultar [docs/README.coverage.es.md](docs/README.coverage.es.md) y
 
 La cobertura efectiva requiere al menos 80 % de líneas y 80 % de ramas del código de producción.
 
+Componentes principales:
+
+- `SQLiteTrackingStore`: 99,3% líneas;
+- `TrackingRecord`: 100% líneas;
+- `CategoryListDownloader`: 50,5% líneas;
+- `HostsBlocker`: 34,0% líneas;
+- `TrackingWorker`: 10,9% líneas.
+
+El gate del 80 % no está alcanzado y requiere pruebas de integración Windows para
+instalador, firewall, hosts, DNS, tarea y elevación.
+
 Informes de cobertura:
 [English](docs/README.coverage.en.md) |
 Español |
 [Français](docs/README.coverage.fr.md) |
 [Italiano](docs/README.coverage.md)
+
+## CLI
+
+Los comandos, privilegios, códigos de salida y ejemplos están documentados en
+[docs/CLI.es.md](docs/CLI.es.md), con variantes [italiana](docs/CLI.md),
+[inglesa](docs/CLI.en.md) y [francesa](docs/CLI.fr.md).
+
+## Interfaz WPF
+
+La interfaz WPF utiliza Management sin acceder directamente a SQLite, netsh, sc.exe,
+firewall, DNS o hosts. UML, secuencia, BPMN y pantallas están en
+[docs/UI.es.md](docs/UI.es.md), [docs/UI.md](docs/UI.md),
+[docs/UI.en.md](docs/UI.en.md) y [docs/UI.fr.md](docs/UI.fr.md).
 
 ## Compilación
 

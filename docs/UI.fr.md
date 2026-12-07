@@ -1,0 +1,90 @@
+# Interface WPF
+
+**Langues :** [English](UI.en.md) | [Español](UI.es.md) | Français | [Italiano](UI.md)
+
+## Sommaire
+
+- [Vue d'ensemble](#vue-densemble)
+- [Écrans](#ecrans)
+- [Flux opérationnel](#flux-operationnel)
+- [Composants UML](#composants-uml)
+- [Classes UML](#classes-uml)
+- [Diagramme BPMN](#diagramme-bpmn)
+- [Autorisations](#autorisations)
+
+## Vue d'ensemble
+
+L'interface WPF utilise .NET 10 et le projet `ParentalControl.Management`.
+Elle n'appelle pas directement SQLite, netsh, sc.exe, firewall ou hosts.
+
+## Écrans
+
+- état protection/tâche;
+- integrity check;
+- backup;
+- repair;
+- reset;
+- installer/supprimer la tâche.
+
+## Flux opérationnel
+
+```mermaid
+sequenceDiagram
+    actor Admin
+    participant UI as WPF
+    participant VM as MainViewModel
+    participant MGMT as Management
+    participant DB as SQLite
+
+    Admin->>UI: Choisit une action
+    UI->>VM: Lance la commande
+    VM->>MGMT: Appelle le service
+    MGMT->>DB: Integrity/Backup/Reset
+    MGMT-->>VM: Retourne l'état
+    VM-->>UI: Met à jour StatusText
+```
+
+## Composants UML
+
+```mermaid
+flowchart LR
+    Window["MainWindow"] --> ViewModel["MainViewModel"]
+    ViewModel --> Maintenance["TrackingMaintenanceService"]
+    ViewModel --> TaskService["TaskSchedulerService"]
+    Maintenance --> Recovery["SQLiteRecoveryService"]
+    TaskService --> Windows["Tâche Windows"]
+```
+
+## Classes UML
+
+```mermaid
+classDiagram
+    class MainWindow
+    class MainViewModel
+    class TrackingMaintenanceService
+    class TaskSchedulerService
+    class SQLiteRecoveryService
+
+    MainWindow --> MainViewModel
+    MainViewModel --> TrackingMaintenanceService
+    MainViewModel --> TaskSchedulerService
+    TrackingMaintenanceService --> SQLiteRecoveryService
+```
+
+## Diagramme BPMN
+
+```mermaid
+flowchart TD
+    Start(["Ouvre l'UI"]) --> Action{"Choix"}
+    Action --> Elevated{"Administratif?"}
+    Elevated -->|Oui| UAC["Demande élévation"]
+    Elevated -->|Non| Execute["Exécute"]
+    UAC --> Execute
+    Execute --> Result{"Succès?"}
+    Result -->|Oui| Update["Affiche succès"]
+    Result -->|Non| Error["Affiche erreur"]
+```
+
+## Autorisations
+
+Le task, le service, DNS, firewall, hosts et reset nécessitent des privilèges élevés.

@@ -1,0 +1,90 @@
+# Interfaz WPF
+
+**Idiomas:** [English](UI.en.md) | Español | [Français](UI.fr.md) | [Italiano](UI.md)
+
+## Índice
+
+- [Descripción general](#descripción-general)
+- [Pantallas](#pantallas)
+- [Flujo operativo](#flujo-operativo)
+- [Componentes UML](#componentes-uml)
+- [Clases UML](#clases-uml)
+- [Diagrama BPMN](#diagrama-bpmn)
+- [Permisos](#permisos)
+
+## Descripción general
+
+La UI WPF usa .NET 10 y se comunica con `ParentalControl.Management`.
+No accede directamente a SQLite, netsh, sc.exe, firewall o hosts.
+
+## Pantallas
+
+- estado protección/tarea;
+- integrity check;
+- backup;
+- repair;
+- reset;
+- instalar/eliminar tarea.
+
+## Flujo operativo
+
+```mermaid
+sequenceDiagram
+    actor Admin
+    participant UI as WPF
+    participant VM as MainViewModel
+    participant MGMT as Management
+    participant DB as SQLite
+
+    Admin->>UI: Selecciona acción
+    UI->>VM: Ejecuta comando
+    VM->>MGMT: Llama al servicio
+    MGMT->>DB: Integrity/Backup/Reset
+    MGMT-->>VM: Devuelve resultado
+    VM-->>UI: Actualiza StatusText
+```
+
+## Componentes UML
+
+```mermaid
+flowchart LR
+    Window["MainWindow"] --> ViewModel["MainViewModel"]
+    ViewModel --> Maintenance["TrackingMaintenanceService"]
+    ViewModel --> TaskService["TaskSchedulerService"]
+    Maintenance --> Recovery["SQLiteRecoveryService"]
+    TaskService --> Windows["Tarea Windows"]
+```
+
+## Clases UML
+
+```mermaid
+classDiagram
+    class MainWindow
+    class MainViewModel
+    class TrackingMaintenanceService
+    class TaskSchedulerService
+    class SQLiteRecoveryService
+
+    MainWindow --> MainViewModel
+    MainViewModel --> TrackingMaintenanceService
+    MainViewModel --> TaskSchedulerService
+    TrackingMaintenanceService --> SQLiteRecoveryService
+```
+
+## Diagrama BPMN
+
+```mermaid
+flowchart TD
+    Start(["Abre UI"]) --> Action{"Elección"}
+    Action --> Elevated{"¿Administrativo?"}
+    Elevated -->|Sí| UAC["Solicita elevación"]
+    Elevated -->|No| Execute["Ejecuta"]
+    UAC --> Execute
+    Execute --> Result{"¿Éxito?"}
+    Result -->|Sí| Update["Muestra éxito"]
+    Result -->|No| Error["Muestra error"]
+```
+
+## Permisos
+
+Tarea, servicio, DNS, firewall, hosts y reset protegido requieren elevación.
