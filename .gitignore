@@ -12,6 +12,8 @@
 artifacts/
 publish/
 release/
+single-file-release/
+/ParentalControl-v0.1.0-win-x64.exe
 dist/
 TestResults/
 coverage-report/

@@ -46,10 +46,27 @@ public static class ProtectionRunner
 
     private static IConfigurationRoot LoadConfiguration()
     {
-        return new ConfigurationBuilder()
-            .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: false)
-            .Build();
+        var builder = new ConfigurationBuilder();
+        var appSettingsPath = Path.Combine(
+            AppContext.BaseDirectory,
+            "appsettings.json");
+
+        if (File.Exists(appSettingsPath))
+        {
+            builder.SetBasePath(AppContext.BaseDirectory)
+                .AddJsonFile("appsettings.json", optional: false);
+        }
+        else
+        {
+            using var stream = typeof(ProtectionRunner).Assembly
+                .GetManifestResourceStream("ParentalControl.appsettings.json");
+            if (stream is not null)
+            {
+                builder.AddJsonStream(stream);
+            }
+        }
+
+        return builder.Build();
     }
 
     private static ServiceProvider BuildProvider()

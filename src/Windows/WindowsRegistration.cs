@@ -212,6 +212,22 @@ public static class WindowsRegistration
                 "Protected executable deployment failed.");
         }
 
+        var protectedAppSettings = Path.Combine(
+            destinationDirectory,
+            "appsettings.json");
+        if (!File.Exists(protectedAppSettings))
+        {
+            using var stream = typeof(WindowsRegistration).Assembly
+                .GetManifestResourceStream("ParentalControl.appsettings.json");
+            if (stream is null)
+            {
+                throw new InvalidOperationException(
+                    "The embedded appsettings.json resource is missing.");
+            }
+            using var output = File.Create(protectedAppSettings);
+            await stream.CopyToAsync(output);
+        }
+
         await ProcessRunner.TryRunAsync(
             "icacls.exe",
             $"\"{destinationDirectory}\" /inheritance:r " +

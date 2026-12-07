@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ParentalControl.Application;
 using ParentalControl.Blocklists;
@@ -29,6 +30,12 @@ if (args.Length > 0)
 }
 
 var builder = Host.CreateApplicationBuilder(args);
+var embeddedAppSettings = typeof(Program).Assembly
+    .GetManifestResourceStream("ParentalControl.appsettings.json");
+if (embeddedAppSettings is not null)
+{
+    builder.Configuration.AddJsonStream(embeddedAppSettings);
+}
 builder.Services.Configure<ProtectionOptions>(
     builder.Configuration.GetSection(ProtectionOptions.SectionName));
 builder.Services.AddSingleton<HostsBlocker>();
