@@ -259,7 +259,7 @@
                   <TextBlock Text="{DynamicResource StatusProtectionDescription}"
                              Margin="0,5,0,0" Foreground="{StaticResource MutedBrush}"/>
                 </StackPanel>
-                <Button Grid.Column="1" Content="Aggiorna stato" Command="{Binding RefreshStatusCommand}" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Content="{DynamicResource RefreshStatus}" Command="{Binding RefreshStatusCommand}" VerticalAlignment="Center"/>
               </Grid>
             </Border>
 
@@ -306,7 +306,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel>
                   <TextBlock Text="{DynamicResource QuickActions}" FontSize="16" FontWeight="SemiBold"/>
-                  <TextBlock Text="Verifica i dati, crea un backup o ripara il database se necessario."
+                  <TextBlock Text="{DynamicResource QuickActionsDescription}"
                              Margin="0,5,0,0" Foreground="{StaticResource MutedBrush}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -435,19 +435,19 @@
                   <TextBlock Text="{DynamicResource RefreshBlocklist}" VerticalAlignment="Center" FontWeight="SemiBold"/>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBox Text="{Binding RefreshIntervalText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"/>
-                    <TextBlock Text="Valore tra 5 e 1440 minuti." FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+                    <TextBlock Text="{DynamicResource RefreshMinutesHint}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
                   </StackPanel>
 
                   <TextBlock Grid.Row="1" Text="{DynamicResource DnsPort}" VerticalAlignment="Center" FontWeight="SemiBold"/>
                   <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
                     <TextBox Text="{Binding DnsPortText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"/>
-                    <TextBlock Text="Porta TCP/UDP locale. La predefinita e 53." FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+                    <TextBlock Text="{DynamicResource DnsPortHint}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
                   </StackPanel>
 
                   <TextBlock Grid.Row="2" Text="{DynamicResource DnsUpstream}" VerticalAlignment="Center" FontWeight="SemiBold"/>
                   <StackPanel Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">
                     <TextBox Text="{Binding UpstreamDns, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"/>
-                    <TextBlock Text="Indirizzo IP o hostname valido." FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+                    <TextBlock Text="{DynamicResource DnsAddressHint}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
                   </StackPanel>
 
                   <TextBlock Grid.Row="3" Text="{DynamicResource DatabaseSqlite}" VerticalAlignment="Center" FontWeight="SemiBold"/>
@@ -472,14 +472,14 @@
         <Grid Margin="12">
           <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
             <StackPanel>
-              <TextBlock Text="Manutenzione database" FontSize="18" FontWeight="SemiBold"/>
-              <TextBlock Text="Queste operazioni modificano i dati locali. Conserva un backup prima del reset."
+              <TextBlock Text="{DynamicResource DatabaseMaintenance}" FontSize="18" FontWeight="SemiBold"/>
+              <TextBlock Text="{DynamicResource DatabaseMaintenanceDescription}"
                          Foreground="{StaticResource MutedBrush}" Margin="0,5,0,16"/>
               <UniformGrid Columns="4">
-                <Button Content="Verifica integrità" Command="{Binding IntegrityCommand}" Margin="0,0,8,0"/>
-                <Button Content="Crea backup" Command="{Binding BackupCommand}" Margin="0,0,8,0"/>
-                <Button Content="Ripara database" Command="{Binding RepairCommand}" Margin="0,0,8,0"/>
-                <Button Content="Reset database" Style="{StaticResource DangerButton}" Command="{Binding ResetCommand}"/>
+                <Button Content="{DynamicResource IntegrityCheck}" Command="{Binding IntegrityCommand}" Margin="0,0,8,0"/>
+                <Button Content="{DynamicResource CreateBackup}" Command="{Binding BackupCommand}" Margin="0,0,8,0"/>
+                <Button Content="{DynamicResource RepairDatabase}" Command="{Binding RepairCommand}" Margin="0,0,8,0"/>
+                <Button Content="{DynamicResource ResetDatabase}" Style="{StaticResource DangerButton}" Command="{Binding ResetCommand}"/>
               </UniformGrid>
               <Border Background="#F7F9FB" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                       CornerRadius="6" Padding="12" Margin="0,16,0,0">
@@ -545,8 +545,8 @@
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
-        <TextBlock Text="Amministrazione locale" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
-        <TextBlock Grid.Column="1" Text="Gli cambiamenti Windows richiedono elevazione" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+        <TextBlock Text="{DynamicResource LocalAdministration}" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+        <TextBlock Grid.Column="1" Text="{DynamicResource AdminElevationRequired}" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
       </Grid>
     </Border>
   </Grid>

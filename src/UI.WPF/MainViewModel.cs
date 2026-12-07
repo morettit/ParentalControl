@@ -22,13 +22,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
     private readonly TrackingMaintenanceService _maintenance;
     private readonly TaskSchedulerService _taskScheduler;
     private readonly ProtectionOptions _options;
-    private string _statusText = "Ready";
+    private string _statusText = UiStrings.Get("Ready");
     private CategorySettingViewModel? _selectedCategory;
     private string _blockedDomain = "";
     private string _taskStatus = UiStrings.Get("ToVerify");
-    private string _trackingStatus = "Attivo";
-    private string _databaseStatus = "Da verificare";
-    private string _hostsStatus = "Configurato";
+    private string _trackingStatus = UiStrings.Get("Active");
+    private string _databaseStatus = UiStrings.Get("ToVerify");
+    private string _hostsStatus = UiStrings.Get("Configured");
     private string _selectedLanguage = "it-IT";
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -259,30 +259,30 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
                 RefreshIntervalText,
                 5,
                 1440,
-                "Refresh interval"),
+                UiStrings.Get("ValidationRefreshInterval")),
             nameof(DnsPortText) => ValidateInteger(
                 DnsPortText,
                 1,
                 65535,
-                "DNS port"),
+                UiStrings.Get("ValidationDnsPort")),
             nameof(UpstreamDns) => IsValidDnsAddress(UpstreamDns)
                 ? ""
-                : "Enter an IPv4/IPv6 address or valid DNS hostname.",
+                : UiStrings.Get("ValidationDnsAddress"),
             nameof(DatabasePath) => IsValidAbsolutePath(DatabasePath)
                 ? ""
-                : "Enter a valid absolute database path.",
+                : UiStrings.Get("ValidationDatabasePath"),
             nameof(BackupDirectory) => IsValidAbsolutePath(BackupDirectory)
                 ? ""
-                : "Enter a valid absolute backup directory.",
+                : UiStrings.Get("ValidationBackupDirectory"),
             nameof(BackupCountText) => ValidateInteger(
                 BackupCountText,
                 1,
                 365,
-                "Backup count"),
+                UiStrings.Get("ValidationBackupCount")),
             nameof(BlockedDomain) => string.IsNullOrWhiteSpace(BlockedDomain)
                 || IsValidDomainName(BlockedDomain)
                     ? ""
-                    : "Enter a valid domain name.",
+                    : UiStrings.Get("ValidationDomain"),
             _ => ""
         };
 
@@ -294,10 +294,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
     public void SetCaptureState(string tab)
     {
         TaskStatus = UiStrings.Get("ToVerify");
-        TrackingStatus = "Attivo";
-        DatabaseStatus = "Disponibile";
-        HostsStatus = "Configurato";
-        StatusText = "Nessun errore rilevato";
+        TrackingStatus = UiStrings.Get("Active");
+        DatabaseStatus = UiStrings.Get("Available");
+        HostsStatus = UiStrings.Get("Configured");
+        StatusText = UiStrings.Get("NoErrors");
 
         if (tab.Equals("cronologia", StringComparison.OrdinalIgnoreCase))
         {
@@ -336,49 +336,49 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
             ? UiStrings.Get("Installed")
             : UiStrings.Get("NotInstalled");
         TrackingStatus = _options.Tracking.Enabled
-            ? "Attivo"
-            : "Disattivo";
+            ? UiStrings.Get("Active")
+            : UiStrings.Get("Inactive");
         var databaseExists = File.Exists(
             Path.GetFullPath(_options.Tracking.DatabasePath));
         DatabaseStatus = databaseExists
-            ? "Disponibile"
-            : "Da creare";
+            ? UiStrings.Get("Available")
+            : UiStrings.Get("ToCreate");
         HostsStatus = _options.UpdateHostsFile
-            ? "Configurato"
-            : "Disattivato";
+            ? UiStrings.Get("Configured")
+            : UiStrings.Get("Disabled");
         StatusText =
-            $"Task: {(installed ? "installato" : "non installato")} | " +
-            $"Tracking: {_options.Tracking.Enabled switch { true => "attivo", false => "disattivo" }} | " +
-            $"Database: {(databaseExists ? "disponibile" : "da creare")} | " +
-            $"Hosts: {_options.UpdateHostsFile switch { true => "configurato", false => "disattivato" }}";
+            $"{UiStrings.Get("TaskLabel")}: {(installed ? UiStrings.Get("Installed") : UiStrings.Get("NotInstalled"))} | " +
+            $"{UiStrings.Get("TrackingLabel")}: {(_options.Tracking.Enabled ? UiStrings.Get("Active") : UiStrings.Get("Inactive"))} | " +
+            $"{UiStrings.Get("DatabaseLabel")}: {(databaseExists ? UiStrings.Get("Available") : UiStrings.Get("ToCreate"))} | " +
+            $"{UiStrings.Get("HostsLabel")}: {(_options.UpdateHostsFile ? UiStrings.Get("Configured") : UiStrings.Get("Disabled"))}";
     }
 
     private async Task IntegrityAsync()
     {
         var valid = await _maintenance.IntegrityCheckAsync();
         StatusText = valid
-            ? "Database integrity: OK"
-            : "Database integrity: INVALID";
+            ? UiStrings.Get("IntegrityOk")
+            : UiStrings.Get("IntegrityInvalid");
     }
 
     private async Task BackupAsync()
     {
         var path = await _maintenance.BackupAsync();
-        StatusText = $"Backup created:\n{path}";
+        StatusText = $"{UiStrings.Get("BackupCreated")}:\n{path}";
     }
 
     private async Task RepairAsync()
     {
         var repaired = await _maintenance.RepairAsync();
         StatusText = repaired
-            ? "Database repaired: OK"
-            : "Database repair: FAILED";
+            ? UiStrings.Get("RepairOk")
+            : UiStrings.Get("RepairFailed");
     }
 
     private async Task ResetAsync()
     {
         var confirmed = MessageBox.Show(
-            "Reset the tracking database?",
+            UiStrings.Get("ResetConfirm"),
             "ParentalControl",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
@@ -388,23 +388,23 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
         }
 
         await _maintenance.ResetAsync();
-        StatusText = "Database reset: OK";
+        StatusText = UiStrings.Get("ResetOk");
     }
 
     private async Task InstallTaskAsync()
     {
         var installed = await _taskScheduler.InstallAsync();
         StatusText = installed
-            ? "Scheduled task installed: OK"
-            : "Scheduled task installation: FAILED";
+            ? UiStrings.Get("TaskInstalledOk")
+            : UiStrings.Get("TaskInstallFailed");
     }
 
     private async Task RemoveTaskAsync()
     {
         var removed = await _taskScheduler.RemoveAsync();
         StatusText = removed
-            ? "Scheduled task removed: OK"
-            : "Scheduled task removal: FAILED";
+            ? UiStrings.Get("TaskRemovedOk")
+            : UiStrings.Get("TaskRemoveFailed");
     }
 
     private async Task SaveLanguagePreferenceAsync(string culture)
@@ -529,7 +529,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
             {
                 WriteIndented = true
             }));
-        StatusText = $"Settings saved:\n{path}";
+        StatusText = $"{UiStrings.Get("SettingsSaved")}:\n{path}";
     }
 
     private async Task RefreshHistoryAsync()
@@ -551,7 +551,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
             });
         }
         await store.DisposeAsync();
-        StatusText = $"History loaded: {History.Count} attempts";
+        StatusText = $"{UiStrings.Get("HistoryLoaded")}: {History.Count}";
     }
 
     private Task AddCategoryAsync()
@@ -589,7 +589,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
         if (configured.Add(BlockedDomain.Trim()))
         {
             _options.BlockedDomains = configured.ToArray();
-            StatusText = $"Blocked domain added: {BlockedDomain.Trim()}";
+            StatusText = $"{UiStrings.Get("BlockedDomainAdded")}: {BlockedDomain.Trim()}";
             BlockedDomain = "";
         }
         return Task.CompletedTask;
