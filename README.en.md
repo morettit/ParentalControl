@@ -325,16 +325,30 @@ firewall, DNS or hosts directly. Screens, UML sequence/components/classes and BP
 [docs/UI.en.md](docs/UI.en.md), with [Italian](docs/UI.md),
 [French](docs/UI.fr.md) and [Spanish](docs/UI.es.md) variants.
 
-![Main WPF UI screenshot](docs/screenshots/ui-main.png)
+### WPF screenshots
+
+**Dashboard**
+
+![WPF dashboard](docs/screenshots/ui-dashboard.png)
+
+**Protection, Settings, Database and History**
+
+![WPF protection](docs/screenshots/ui-protezione.png)
+
+![WPF settings](docs/screenshots/ui-impostazioni.png)
+
+![WPF database](docs/screenshots/ui-database.png)
+
+![WPF history](docs/screenshots/ui-cronologia.png)
 
 ## SAST and coverage
 
 The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The initial measurement reports:
 
-- 68 passing functional tests;
+- 82 passing functional tests;
 - 11 passing SAST tests;
-- 31.5% line coverage;
-- 36.4% branch coverage;
+- 31.0% line coverage;
+- 36.3% branch coverage;
 - `SQLiteTrackingStore`: 99.3%;
 - `TrackingRecord`: 100%;
 - `CategoryListDownloader`: 48.2%;

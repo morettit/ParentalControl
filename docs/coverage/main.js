@@ -324,12 +324,12 @@ var assemblies = [
   {
     "name": "ParentalControl.UI.WPF",
     "classes": [
-      { "name": "ParentalControl.UI.WPF.App", "rp": "ParentalControl.UI.WPF_App.html", "cl": 0, "ucl": 66, "cal": 66, "tl": 145, "cb": 0, "tb": 22, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.CategorySettingViewModel", "rp": "ParentalControl.UI.WPF_CategorySettingViewModel.html", "cl": 0, "ucl": 27, "cal": 27, "tl": 579, "cb": 0, "tb": 14, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.MainViewModel", "rp": "ParentalControl.UI.WPF_MainViewModel.html", "cl": 16, "ucl": 296, "cal": 312, "tl": 579, "cb": 14, "tb": 108, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.MainWindow", "rp": "ParentalControl.UI.WPF_MainWindow.html", "cl": 0, "ucl": 5, "cal": 5, "tl": 302, "cb": 0, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.RelayCommand", "rp": "ParentalControl.UI.WPF_RelayCommand.html", "cl": 4, "ucl": 1, "cal": 5, "tl": 579, "cb": 1, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.TrackingHistoryItem", "rp": "ParentalControl.UI.WPF_TrackingHistoryItem.html", "cl": 0, "ucl": 5, "cal": 5, "tl": 579, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.App", "rp": "ParentalControl.UI.WPF_App.html", "cl": 0, "ucl": 68, "cal": 68, "tl": 147, "cb": 0, "tb": 26, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.CategorySettingViewModel", "rp": "ParentalControl.UI.WPF_CategorySettingViewModel.html", "cl": 23, "ucl": 21, "cal": 44, "tl": 752, "cb": 13, "tb": 30, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.MainViewModel", "rp": "ParentalControl.UI.WPF_MainViewModel.html", "cl": 16, "ucl": 380, "cal": 396, "tl": 752, "cb": 14, "tb": 126, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.MainWindow", "rp": "ParentalControl.UI.WPF_MainWindow.html", "cl": 0, "ucl": 5, "cal": 5, "tl": 353, "cb": 0, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.RelayCommand", "rp": "ParentalControl.UI.WPF_RelayCommand.html", "cl": 4, "ucl": 1, "cal": 5, "tl": 752, "cb": 1, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.TrackingHistoryItem", "rp": "ParentalControl.UI.WPF_TrackingHistoryItem.html", "cl": 0, "ucl": 5, "cal": 5, "tl": 752, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
     ]},
 ];
 
@@ -350,7 +350,7 @@ var riskHotspots = [
       { "value": 55, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.MainViewModel", "reportPath": "ParentalControl.UI.WPF_MainViewModel.html", "methodName": "get_Item(System.String)", "methodShortName": "get_Item(...)", "fileIndex": 0, "line": 136,
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.MainViewModel", "reportPath": "ParentalControl.UI.WPF_MainViewModel.html", "methodName": "get_Item(System.String)", "methodShortName": "get_Item(...)", "fileIndex": 0, "line": 230,
     "metrics": [
       { "value": 1980, "exceeded": true },
       { "value": 44, "exceeded": true },
@@ -358,11 +358,17 @@ var riskHotspots = [
   {
     "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.App", "reportPath": "ParentalControl.UI.WPF_App.html", "methodName": "OnStartup(System.Windows.StartupEventArgs)", "methodShortName": "OnStartup(...)", "fileIndex": 0, "line": 12,
     "metrics": [
-      { "value": 420, "exceeded": true },
-      { "value": 20, "exceeded": true },
+      { "value": 600, "exceeded": true },
+      { "value": 24, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.MainViewModel", "reportPath": "ParentalControl.UI.WPF_MainViewModel.html", "methodName": "SaveSettingsAsync()", "methodShortName": "SaveSettingsAsync()", "fileIndex": 0, "line": 244,
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.MainViewModel", "reportPath": "ParentalControl.UI.WPF_MainViewModel.html", "methodName": "RefreshStatusAsync()", "methodShortName": "RefreshStatusAsync()", "fileIndex": 0, "line": 308,
+    "metrics": [
+      { "value": 272, "exceeded": true },
+      { "value": 16, "exceeded": true },
+    ]},
+  {
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.MainViewModel", "reportPath": "ParentalControl.UI.WPF_MainViewModel.html", "methodName": "SaveSettingsAsync()", "methodShortName": "SaveSettingsAsync()", "fileIndex": 0, "line": 384,
     "metrics": [
       { "value": 272, "exceeded": true },
       { "value": 16, "exceeded": true },
@@ -380,7 +386,7 @@ var riskHotspots = [
       { "value": 12, "exceeded": false },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.CategorySettingViewModel", "reportPath": "ParentalControl.UI.WPF_CategorySettingViewModel.html", "methodName": "get_ValidationErrors()", "methodShortName": "get_ValidationErrors()", "fileIndex": 0, "line": 533,
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.CategorySettingViewModel", "reportPath": "ParentalControl.UI.WPF_CategorySettingViewModel.html", "methodName": "get_ValidationErrors()", "methodShortName": "get_ValidationErrors()", "fileIndex": 0, "line": 677,
     "metrics": [
       { "value": 156, "exceeded": true },
       { "value": 12, "exceeded": false },

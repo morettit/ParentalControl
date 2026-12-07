@@ -219,7 +219,9 @@ public sealed class SQLiteTrackingStoreTests
             var databasePath = Path.Combine(directory, "tracking.db");
             var store = new SQLiteTrackingStore(new TrackingOptions
             {
-                DatabasePath = databasePath
+                DatabasePath = databasePath,
+                BackupDirectory = Path.Combine(directory, "backups"),
+                BackupCount = 2
             });
             await store.InitializeAsync();
             return new TrackingFixture(directory, databasePath, store);

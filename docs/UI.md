@@ -30,7 +30,25 @@ MainWindow
 
 ## Screenshot
 
-![Schermata principale della UI WPF](screenshots/ui-main.png)
+### Dashboard
+
+![Dashboard WPF](screenshots/ui-dashboard.png)
+
+### Protezione
+
+![Protezione WPF](screenshots/ui-protezione.png)
+
+### Impostazioni
+
+![Impostazioni WPF](screenshots/ui-impostazioni.png)
+
+### Database
+
+![Database WPF](screenshots/ui-database.png)
+
+### Cronologia
+
+![Cronologia WPF](screenshots/ui-cronologia.png)
 
 La schermata mostra il titolo, i comandi task/database e il riquadro dello stato JSON.
 

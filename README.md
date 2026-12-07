@@ -140,16 +140,30 @@ SQLite, firewall, DNS o file hosts. Schermate, sequenze UML, classi UML e BPMN s
 [docs/UI.md](docs/UI.md), con traduzioni
 [docs/UI.en.md](docs/UI.en.md), [docs/UI.fr.md](docs/UI.fr.md) e [docs/UI.es.md](docs/UI.es.md).
 
-![Schermata principale UI WPF](docs/screenshots/ui-main.png)
+### Schermate UI
+
+**Dashboard**
+
+![Dashboard UI WPF](docs/screenshots/ui-dashboard.png)
+
+**Protezione, Impostazioni, Database e Cronologia**
+
+![Protezione UI WPF](docs/screenshots/ui-protezione.png)
+
+![Impostazioni UI WPF](docs/screenshots/ui-impostazioni.png)
+
+![Database UI WPF](docs/screenshots/ui-database.png)
+
+![Cronologia UI WPF](docs/screenshots/ui-cronologia.png)
 
 ## Misurazione SAST e copertura
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione iniziale registra:
 
-- 68 test funzionali superati;
+- 82 test funzionali superati;
 - 11 test SAST superati;
-- 31,5% line coverage;
-- 36,4% branch coverage;
+- 31,0% line coverage;
+- 36,3% branch coverage;
 - `SQLiteTrackingStore`: 99,3%;
 - `TrackingRecord`: 100%;
 - `CategoryListDownloader`: 48,2%;

@@ -52,8 +52,10 @@ public partial class App : Application
             }
             if (window.DataContext is MainViewModel viewModel)
             {
-                viewModel.SetStatusText(
-                    "{\n  \"TaskInstalled\": false,\n  \"TrackingEnabled\": true,\n  \"DatabaseExists\": true,\n  \"DatabasePath\": \"C:\\\\ProgramData\\\\ParentalControl\\\\data\\\\tracking.db\"\n}");
+                var tab = tabIndex >= 0 && tabIndex + 1 < args.Length
+                    ? args[tabIndex + 1]
+                    : "dashboard";
+                viewModel.SetCaptureState(tab);
             }
             window.UpdateLayout();
             Capture(window, outputPath);

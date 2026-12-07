@@ -21,9 +21,28 @@ It does not access SQLite, netsh, sc.exe, firewall or hosts directly.
 MainWindow -> MainViewModel -> Management Services -> SQLite/Windows
 ```
 
-## Screenshot
 
-![Main WPF UI screenshot](screenshots/ui-main.png)
+## Screenshots
+
+### Dashboard
+
+![WPF dashboard](screenshots/ui-dashboard.png)
+
+### Protection
+
+![WPF protection](screenshots/ui-protezione.png)
+
+### Settings
+
+![WPF settings](screenshots/ui-impostazioni.png)
+
+### Database
+
+![WPF database](screenshots/ui-database.png)
+
+### History
+
+![WPF history](screenshots/ui-cronologia.png)
 
 ## Screens
 

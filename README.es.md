@@ -282,7 +282,7 @@ La base SQLite, las migraciones SQL y la recuperación están descritas en
 ## SAST y cobertura
 
 La última medición con Cobertura indica 68 pruebas funcionales y 11 SAST aprobadas,
-con 31,5 % de líneas cubiertas y 36,4 % de ramas cubiertas.
+con 31,0 % de líneas cubiertas y 36,3 % de ramas cubiertas.
 Consultar [docs/README.coverage.es.md](docs/README.coverage.es.md) y
 [docs/SECURITY-REVIEW.es.md](docs/SECURITY-REVIEW.es.md).
 
@@ -318,7 +318,21 @@ firewall, DNS o hosts. UML, secuencia, BPMN y pantallas están en
 [docs/UI.es.md](docs/UI.es.md), [docs/UI.md](docs/UI.md),
 [docs/UI.en.md](docs/UI.en.md) y [docs/UI.fr.md](docs/UI.fr.md).
 
-![Captura principal de la interfaz WPF](docs/screenshots/ui-main.png)
+### Capturas WPF
+
+**Panel principal**
+
+![Panel WPF](docs/screenshots/ui-dashboard.png)
+
+**Protección, configuración, base de datos e historial**
+
+![Protección WPF](docs/screenshots/ui-protezione.png)
+
+![Configuración WPF](docs/screenshots/ui-impostazioni.png)
+
+![Base de datos WPF](docs/screenshots/ui-database.png)
+
+![Historial WPF](docs/screenshots/ui-cronologia.png)
 
 ## Dependencias
 

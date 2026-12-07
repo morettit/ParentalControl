@@ -51,6 +51,59 @@ public sealed class ManagementCoverageTests
     [InlineData("example", false)]
     [InlineData("https://example.com", false)]
     [InlineData("", false)]
+    public void DomainValidation_RejectsInvalidValues(
+        string domain,
+        bool expected)
+    {
+        Assert.Equal(
+            expected,
+            MainViewModel.IsValidDomainName(domain));
+    }
+
+    [Theory]
+    [InlineData("5", 5, 1440, true)]
+    [InlineData("1440", 5, 1440, true)]
+    [InlineData("4", 5, 1440, false)]
+    [InlineData("abc", 5, 1440, false)]
+    public void IntegerValidation_AppliesRange(
+        string value,
+        int minimum,
+        int maximum,
+        bool expected)
+    {
+        var error = MainViewModel.ValidateInteger(
+            value,
+            minimum,
+            maximum,
+            "Value");
+        Assert.Equal(expected, string.IsNullOrEmpty(error));
+    }
+
+    [Theory]
+    [InlineData("https://example.com/list.txt", true)]
+    [InlineData("http://example.com/list", true)]
+    [InlineData("example.com/list", false)]
+    [InlineData("ftp://example.com/list", false)]
+    [InlineData("", true)]
+    public void CategoryUrlValidation_OnlyAllowsHttpOrHttps(
+        string url,
+        bool expected)
+    {
+        var category = new CategorySettingViewModel
+        {
+            Name = "test",
+            UrlsText = url
+        };
+        var error = category[nameof(CategorySettingViewModel.UrlsText)];
+        Assert.Equal(expected, string.IsNullOrEmpty(error));
+    }
+
+    [Theory]
+    [InlineData("example.com", true)]
+    [InlineData("sub.example.org", true)]
+    [InlineData("example", false)]
+    [InlineData("https://example.com", false)]
+    [InlineData("", false)]
     public void DomainValidation_UsesExpectedRules(
         string domain,
         bool expected)

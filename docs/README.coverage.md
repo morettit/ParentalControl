@@ -32,8 +32,8 @@ Misurazione: 2026-12-06.
 
 | Metrica | Risultato |
 |---|---:|
-| Line coverage | 31,5% |
-| Branch coverage | 36,4% |
+| Line coverage | 31,0% |
+| Branch coverage | 36,3% |
 | Linee coperte | 524 di 1410 |
 | Rami coperti | da Cobertura aggiornato |
 | Metodi coperti | da report aggiornato |

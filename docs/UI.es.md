@@ -26,9 +26,22 @@ No accede directamente a SQLite, netsh, sc.exe, firewall o hosts.
 - reset;
 - instalar/eliminar tarea.
 
-## Captura de pantalla
+## Capturas de pantalla
 
-![Captura principal de la interfaz WPF](screenshots/ui-main.png)
+### Panel principal
+![Panel WPF](screenshots/ui-dashboard.png)
+
+### Protección
+![Protección WPF](screenshots/ui-protezione.png)
+
+### Configuración
+![Configuración WPF](screenshots/ui-impostazioni.png)
+
+### Base de datos
+![Base de datos WPF](screenshots/ui-database.png)
+
+### Historial
+![Historial WPF](screenshots/ui-cronologia.png)
 
 ## Flujo operativo
 

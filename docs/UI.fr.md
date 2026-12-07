@@ -26,9 +26,23 @@ Elle n'appelle pas directement SQLite, netsh, sc.exe, firewall ou hosts.
 - reset;
 - installer/supprimer la tâche.
 
-## Capture d'écran
 
-![Capture principale de l'interface WPF](screenshots/ui-main.png)
+## Captures d'écran
+
+### Tableau de bord
+![Tableau de bord WPF](screenshots/ui-dashboard.png)
+
+### Protection
+![Protection WPF](screenshots/ui-protezione.png)
+
+### Paramètres
+![Paramètres WPF](screenshots/ui-impostazioni.png)
+
+### Base de données
+![Base de données WPF](screenshots/ui-database.png)
+
+### Historique
+![Historique WPF](screenshots/ui-cronologia.png)
 
 ## Flux opérationnel
 

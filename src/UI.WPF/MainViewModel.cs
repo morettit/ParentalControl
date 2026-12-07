@@ -24,6 +24,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
     private string _statusText = "Ready";
     private CategorySettingViewModel? _selectedCategory;
     private string _blockedDomain = "";
+    private string _taskStatus = "Da verificare";
+    private string _trackingStatus = "Attivo";
+    private string _databaseStatus = "Da verificare";
+    private string _hostsStatus = "Configurato";
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -86,6 +90,46 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
         }
     }
 
+    public string TaskStatus
+    {
+        get => _taskStatus;
+        private set
+        {
+            _taskStatus = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string TrackingStatus
+    {
+        get => _trackingStatus;
+        private set
+        {
+            _trackingStatus = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string DatabaseStatus
+    {
+        get => _databaseStatus;
+        private set
+        {
+            _databaseStatus = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string HostsStatus
+    {
+        get => _hostsStatus;
+        private set
+        {
+            _hostsStatus = value;
+            OnPropertyChanged();
+        }
+    }
+
     public ObservableCollection<CategorySettingViewModel> Categories { get; }
     public ObservableCollection<TrackingHistoryItem> History { get; }
 
@@ -110,11 +154,61 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
     }
 
     public string RefreshIntervalText { get; set; } = "";
-    public string DnsPortText { get; set; } = "";
-    public string UpstreamDns { get; set; } = "";
-    public string DatabasePath { get; set; } = "";
-    public string BackupDirectory { get; set; } = "";
-    public string BackupCountText { get; set; } = "";
+    private string _dnsPortText = "";
+    private string _upstreamDns = "";
+    private string _databasePath = "";
+    private string _backupDirectory = "";
+    private string _backupCountText = "";
+
+    public string DnsPortText
+    {
+        get => _dnsPortText;
+        set
+        {
+            _dnsPortText = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string UpstreamDns
+    {
+        get => _upstreamDns;
+        set
+        {
+            _upstreamDns = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string DatabasePath
+    {
+        get => _databasePath;
+        set
+        {
+            _databasePath = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string BackupDirectory
+    {
+        get => _backupDirectory;
+        set
+        {
+            _backupDirectory = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string BackupCountText
+    {
+        get => _backupCountText;
+        set
+        {
+            _backupCountText = value;
+            OnPropertyChanged();
+        }
+    }
 
     public ICommand RefreshStatusCommand { get; }
     public ICommand IntegrityCommand { get; }
@@ -171,18 +265,64 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
         StatusText = text;
     }
 
+    public void SetCaptureState(string tab)
+    {
+        TaskStatus = "Da verificare";
+        TrackingStatus = "Attivo";
+        DatabaseStatus = "Disponibile";
+        HostsStatus = "Configurato";
+        StatusText = "Nessun errore rilevato";
+
+        if (tab.Equals("cronologia", StringComparison.OrdinalIgnoreCase))
+        {
+            History.Clear();
+            History.Add(new TrackingHistoryItem
+            {
+                Timestamp = DateTimeOffset.Now.AddMinutes(-8),
+                Domain = "example-adult.test",
+                Category = "adult",
+                Source = "oisd",
+                Blocked = true
+            });
+            History.Add(new TrackingHistoryItem
+            {
+                Timestamp = DateTimeOffset.Now.AddMinutes(-21),
+                Domain = "casino.example",
+                Category = "gambling",
+                Source = "hagezi",
+                Blocked = true
+            });
+            History.Add(new TrackingHistoryItem
+            {
+                Timestamp = DateTimeOffset.Now.AddHours(-2),
+                Domain = "malware.example",
+                Category = "malware",
+                Source = "urlhaus",
+                Blocked = true
+            });
+        }
+    }
+
     private async Task RefreshStatusAsync()
     {
         var installed = await _taskScheduler.IsInstalledAsync();
-        StatusText = JsonSerializer.Serialize(new
-        {
-            TaskInstalled = installed,
-            TrackingEnabled = _options.Tracking.Enabled,
-            DatabaseExists = File.Exists(
-                Path.GetFullPath(_options.Tracking.DatabasePath)),
-            DatabasePath = Path.GetFullPath(
-                _options.Tracking.DatabasePath)
-        }, new JsonSerializerOptions { WriteIndented = true });
+        TaskStatus = installed ? "Installato" : "Non installato";
+        TrackingStatus = _options.Tracking.Enabled
+            ? "Attivo"
+            : "Disattivo";
+        var databaseExists = File.Exists(
+            Path.GetFullPath(_options.Tracking.DatabasePath));
+        DatabaseStatus = databaseExists
+            ? "Disponibile"
+            : "Da creare";
+        HostsStatus = _options.UpdateHostsFile
+            ? "Configurato"
+            : "Disattivato";
+        StatusText =
+            $"Task: {(installed ? "installato" : "non installato")} | " +
+            $"Tracking: {_options.Tracking.Enabled switch { true => "attivo", false => "disattivo" }} | " +
+            $"Database: {(databaseExists ? "disponibile" : "da creare")} | " +
+            $"Hosts: {_options.UpdateHostsFile switch { true => "configurato", false => "disattivato" }}";
     }
 
     private async Task IntegrityAsync()
@@ -268,6 +408,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
         parental["RefreshIntervalMinutes"] =
             int.Parse(RefreshIntervalText, CultureInfo.InvariantCulture);
         parental["UpdateHostsFile"] = true;
+        parental["BlockedDomains"] = new JsonArray(
+            _options.BlockedDomains
+                .Select(domain => JsonValue.Create(domain))
+                .ToArray());
 
         var tracking = parental["Tracking"] as JsonObject
                        ?? new JsonObject();
@@ -488,7 +632,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
     }
 }
 
-public sealed class CategorySettingViewModel : INotifyPropertyChanged
+public sealed class CategorySettingViewModel : INotifyPropertyChanged, IDataErrorInfo
 {
     private string _name = "";
     private bool _enabled;
@@ -545,6 +689,35 @@ public sealed class CategorySettingViewModel : INotifyPropertyChanged
                 }
             }
         }
+    }
+
+    public string Error =>
+        string.Join(
+            Environment.NewLine,
+            ValidationErrors);
+
+    public string this[string columnName] =>
+        columnName switch
+        {
+            nameof(Name) when string.IsNullOrWhiteSpace(Name)
+                => "Category name is required.",
+            nameof(UrlsText) => ValidateUrls(UrlsText),
+            _ => ""
+        };
+
+    private static string ValidateUrls(string value)
+    {
+        foreach (var url in value.Split(
+                     ['\r', '\n'],
+                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                uri.Scheme is not ("http" or "https"))
+            {
+                return $"Invalid category URL: {url}";
+            }
+        }
+        return "";
     }
 
     private void OnPropertyChanged(
