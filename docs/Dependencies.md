@@ -1,46 +1,51 @@
-# Dependencies
+# Dipendenze
 
 **Lingue:** [English](Dependencies.en.md) | [Español](Dependencies.es.md) | [Français](Dependencies.fr.md) | Italiano
 
-## NuGet packages
+## Pacchetti NuGet diretti
 
-| Project | Direct package | Version | Purpose |
+| Progetto | Pacchetto NuGet | Versione | Scopo |
 |---|---|---|---|
-| ParentalControl | Microsoft.Extensions.Hosting | 10.0.0 | Host and background workers |
-| ParentalControl | Microsoft.Extensions.Hosting.WindowsServices | 10.0.0 | Windows service integration |
-| Tracking | Microsoft.Data.Sqlite | 10.0.0 | Embedded SQLite |
-| Tracking | SQLitePCLRaw.bundle_e_sqlite3 | 3.0.5 | Native SQLite provider |
-| Tracking | Microsoft.Extensions.Hosting.Abstractions | 10.0.0 | Worker base abstractions |
-| UI WPF | Microsoft.Extensions.Configuration | 10.0.0 | Configuration loading |
-| UI WPF | Microsoft.Extensions.Configuration.Binder | 10.0.0 | Typed options |
-| UI WPF | Microsoft.Extensions.Configuration.Json | 10.0.0 | appsettings JSON |
-| Tests | coverlet.collector | 6.0.4 | Cobertura coverage |
-| Tests | Microsoft.NET.Test.Sdk | 17.14.1 | Test runtime |
-| Tests | xunit | 2.9.3 | Test framework |
-| Tests | xunit.runner.visualstudio | 3.1.4 | Visual Studio/test runner |
-| Tests.SAST | Microsoft.NET.Test.Sdk | 17.14.1 | Test runtime |
-| Tests.SAST | xunit | 2.9.3 | Test framework |
-| Tests.SAST | xunit.runner.visualstudio | 3.1.4 | Test runner |
+| ParentalControl | Microsoft.Extensions.Hosting | 10.0.0 | Host applicativo e worker in background |
+| ParentalControl | Microsoft.Extensions.Hosting.WindowsServices | 10.0.0 | Integrazione come servizio Windows |
+| Tracking | Microsoft.Data.Sqlite | 10.0.0 | Database SQLite embedded |
+| Tracking | SQLitePCLRaw.bundle_e_sqlite3 | 3.0.5 | Provider nativo SQLite |
+| Tracking | Microsoft.Extensions.Hosting.Abstractions | 10.0.0 | Astrazioni per i worker |
+| UI WPF | Microsoft.Extensions.Configuration | 10.0.0 | Caricamento della configurazione |
+| UI WPF | Microsoft.Extensions.Configuration.Binder | 10.0.0 | Binding verso opzioni tipizzate |
+| UI WPF | Microsoft.Extensions.Configuration.Json | 10.0.0 | Lettura di `appsettings.json` |
+| Tests | coverlet.collector | 6.0.4 | Raccolta Cobertura |
+| Tests | Microsoft.NET.Test.Sdk | 17.14.1 | Runtime dei test |
+| Tests | xunit | 2.9.3 | Framework di test |
+| Tests | xunit.runner.visualstudio | 3.1.4 | Adattatore Visual Studio |
+| Tests.SAST | Microsoft.NET.Test.Sdk | 17.14.1 | Runtime dei test SAST |
+| Tests.SAST | xunit | 2.9.3 | Framework dei test SAST |
+| Tests.SAST | xunit.runner.visualstudio | 3.1.4 | Adattatore Visual Studio |
 
-The `dotnet list ParentalControl.slnx package --include-transitive` command reports all direct
-and transitive packages for verification.
+Il comando seguente elenca i pacchetti diretti e transitivi di ogni progetto:
 
-## Project references
+```powershell
+dotnet list ParentalControl.slnx package --include-transitive
+```
 
-| Project | References |
+## Riferimenti tra progetti
+
+| Progetto | Riferimenti |
 |---|---|
 | ParentalControl | Configuration, Tracking, Management |
 | Management | Configuration, Tracking |
 | Tracking | Configuration |
 | UI.WPF | Configuration, Management |
-| Tests | Root app, Configuration, Tracking, Management, UI.WPF |
-| Tests.SAST | Production source as read-only filesystem input |
+| Tests | App root, Configuration, Tracking, Management, UI.WPF |
+| Tests.SAST | Lettura in sola lettura delle sorgenti di produzione |
 
-## Validation
-
-The solution build and test pass after package restore.
-Unused directives are verified with:
+## Verifica delle dipendenze
 
 ```powershell
+dotnet restore ParentalControl.slnx
+dotnet list ParentalControl.slnx package --include-transitive
 dotnet format style ParentalControl.slnx --verify-no-changes --diagnostics IDE0005
 ```
+
+La build e i test sono validi solo se restore, compilation e verifica IDE0005 completano senza
+errori. I pacchetti non devono essere aggiunti manualmente ai progetti quando sono già transitivi.

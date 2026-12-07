@@ -16,11 +16,12 @@ Backup:
 C:\ProgramData\ParentalControl\backups
 ```
 
-La recovery esegue integrity check, migrazioni, backup, restore e ricreazione vuota.
+Il servizio di recupero esegue l'integrity check, le migrazioni, il backup, il ripristino
+e la ricreazione di un database vuoto come ultima opzione.
 
 ## Script SQL versionati
 
-Lo schema non e definito esclusivamente in codice C#. Gli script sono mantenuti in:
+Lo schema non è definito esclusivamente nel codice C#. Gli script sono conservati in:
 
 ```text
 database/migrations/
@@ -28,8 +29,8 @@ database/migrations/
   002_indexes.sql
 ```
 
-Gli script sono embedded nel progetto Tracking e nel single-file eseguibile.
-`Tracking.SchemaVersion` identifica la versione attesa; il valore corrente e 2.
+Gli script sono inclusi nel progetto Tracking e nell'eseguibile single-file.
+`Tracking.SchemaVersion` identifica la versione attesa; il valore corrente è 2.
 
 Gli script SQL sono esclusi da:
 
