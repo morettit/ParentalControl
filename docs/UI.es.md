@@ -19,6 +19,18 @@ No accede directamente a SQLite, netsh, sc.exe, firewall o hosts.
 
 ## Pantallas
 
+### Validación de entradas
+
+Los campos muestran errores en línea y bloquean el guardado hasta que sean válidos:
+
+- nombre de categoría;
+- URL HTTP/HTTPS;
+- dominio válido;
+- número entero dentro del rango;
+- puerto DNS 1-65535;
+- rutas absolutas;
+- DNS upstream válido.
+
 - estado protección/tarea;
 - integrity check;
 - backup;

@@ -327,7 +327,7 @@ var assemblies = [
       { "name": "ParentalControl.UI.WPF.App", "rp": "ParentalControl.UI.WPF_App.html", "cl": 0, "ucl": 68, "cal": 68, "tl": 147, "cb": 0, "tb": 26, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.CategorySettingViewModel", "rp": "ParentalControl.UI.WPF_CategorySettingViewModel.html", "cl": 23, "ucl": 21, "cal": 44, "tl": 752, "cb": 13, "tb": 30, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.MainViewModel", "rp": "ParentalControl.UI.WPF_MainViewModel.html", "cl": 16, "ucl": 380, "cal": 396, "tl": 752, "cb": 14, "tb": 126, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.MainWindow", "rp": "ParentalControl.UI.WPF_MainWindow.html", "cl": 0, "ucl": 5, "cal": 5, "tl": 353, "cb": 0, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.MainWindow", "rp": "ParentalControl.UI.WPF_MainWindow.html", "cl": 0, "ucl": 17, "cal": 17, "tl": 457, "cb": 0, "tb": 17, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.RelayCommand", "rp": "ParentalControl.UI.WPF_RelayCommand.html", "cl": 4, "ucl": 1, "cal": 5, "tl": 752, "cb": 1, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.TrackingHistoryItem", "rp": "ParentalControl.UI.WPF_TrackingHistoryItem.html", "cl": 0, "ucl": 5, "cal": 5, "tl": 752, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
     ]},
@@ -432,6 +432,18 @@ var riskHotspots = [
     "metrics": [
       { "value": 72, "exceeded": true },
       { "value": 8, "exceeded": false },
+    ]},
+  {
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.MainWindow", "reportPath": "ParentalControl.UI.WPF_MainWindow.html", "methodName": "Navigation_Checked(System.Object,System.Windows.RoutedEventArgs)", "methodShortName": "Navigation_Checked(...)", "fileIndex": 1, "line": 16,
+    "metrics": [
+      { "value": 72, "exceeded": true },
+      { "value": 8, "exceeded": false },
+    ]},
+  {
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.MainWindow", "reportPath": "ParentalControl.UI.WPF_MainWindow.html", "methodName": "System.Windows.Markup.IComponentConnector.Connect(System.Int32,System.Object)", "methodShortName": "System.Windows.Markup.IComponentConnector.Connect(...)", "fileIndex": 0, "line": 164,
+    "metrics": [
+      { "value": 56, "exceeded": true },
+      { "value": 7, "exceeded": false },
     ]},
   {
     "assembly": "ParentalControl", "class": "ParentalControl.Blocklists.CategoryListDownloader", "reportPath": "ParentalControl_CategoryListDownloader.html", "methodName": "DownloadAsync()", "methodShortName": "DownloadAsync()", "fileIndex": 0, "line": 25,

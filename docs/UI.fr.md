@@ -19,6 +19,18 @@ Elle n'appelle pas directement SQLite, netsh, sc.exe, firewall ou hosts.
 
 ## Écrans
 
+### Validation des entrées
+
+Les champs affichent les erreurs en ligne et bloquent la sauvegarde jusqu'à validation :
+
+- nom de catégorie non vide;
+- URL HTTP/HTTPS;
+- nom de domaine valide;
+- nombre entier dans les limites;
+- port DNS 1-65535;
+- chemins absolus;
+- DNS upstream valide.
+
 - état protection/tâche;
 - integrity check;
 - backup;

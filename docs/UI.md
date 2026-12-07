@@ -50,9 +50,20 @@ MainWindow
 
 ![Cronologia WPF](screenshots/ui-cronologia.png)
 
-La schermata mostra il titolo, i comandi task/database e il riquadro dello stato JSON.
 
 ## Schermate
+
+### Validazione input
+
+I campi mostrano errori in linea e impediscono il salvataggio finché i valori non sono validi:
+
+- nome categoria non vuoto;
+- URL HTTP/HTTPS valida;
+- dominio di un singolo host valido;
+- numero intero entro i range configurati;
+- porta DNS tra 1 e 65535;
+- percorso database e backup assoluti;
+- DNS upstream valido come IP o hostname.
 
 ### Stato
 

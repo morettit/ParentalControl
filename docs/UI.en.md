@@ -46,6 +46,18 @@ MainWindow -> MainViewModel -> Management Services -> SQLite/Windows
 
 ## Screens
 
+### Input validation
+
+Fields show inline errors and block save until values are valid:
+
+- non-empty category name;
+- HTTP/HTTPS category URL;
+- valid single-host domain;
+- integer within configured ranges;
+- DNS port from 1 to 65535;
+- absolute database and backup paths;
+- valid IP or DNS hostname upstream.
+
 - Status: protection, task, database and tracking state.
 - Integrity: runs `PRAGMA integrity_check`.
 - Backup: creates a consistent SQLite backup.
