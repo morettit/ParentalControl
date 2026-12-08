@@ -36,7 +36,7 @@ if (args.Length > 0)
             return await ProtectionRunner.ResetDatabaseAsync(
                 args.Contains("--yes", StringComparer.OrdinalIgnoreCase));
         case "--help":
-            PrintHelp();
+            await PrintHelpAsync();
             return 0;
     }
 }
@@ -64,9 +64,9 @@ builder.Services.AddWindowsService(options =>
 await builder.Build().RunAsync();
 return 0;
 
-static void PrintHelp()
+static async Task PrintHelpAsync()
 {
-    Console.WriteLine("""
+    await Console.Out.WriteLineAsync("""
         ParentalControl
 
         Usage:

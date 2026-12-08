@@ -31,7 +31,7 @@ public sealed class TrackingOptions
     public int FlushIntervalSeconds { get; set; } = 30;
     public int RetentionMaintenanceIntervalHours { get; set; } = 24;
     public int DnsPort { get; set; } = 53;
-    public string UpstreamDns { get; set; } = "1.1.1.1";
+    public string UpstreamDns { get; set; } = "1.1.1.1"; // NOSONAR: public DNS resolver default
 }
 
 public sealed class UiOptions

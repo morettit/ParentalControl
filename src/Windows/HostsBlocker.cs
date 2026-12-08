@@ -5,6 +5,12 @@ namespace ParentalControl.Windows;
 
 public sealed class HostsBlocker(ILogger<HostsBlocker> logger)
 {
+    private static readonly Action<ILogger, int, Exception?> HostsUpdatedLog =
+        LoggerMessage.Define<int>(
+            LogLevel.Information,
+            new EventId(1, "HostsUpdated"),
+            "Updated hosts entries for {Count} unique hosts.");
+
     private const string StartMarker = "# BEGIN PARENTAL-CONTROL";
     private const string EndMarker = "# END PARENTAL-CONTROL";
     private static readonly string HostsPath =
@@ -19,10 +25,10 @@ public sealed class HostsBlocker(ILogger<HostsBlocker> logger)
 
         await File.WriteAllTextAsync(HostsPath, contents);
         await ClearDnsCacheAsync();
-        logger.LogInformation("Updated hosts entries for {Count} unique hosts.", blockedHosts.Count);
+        HostsUpdatedLog(logger, blockedHosts.Count, null);
     }
 
-    public async Task RemoveAsync()
+    public static async Task RemoveAsync()
     {
         if (!File.Exists(HostsPath))
         {
@@ -39,9 +45,9 @@ public sealed class HostsBlocker(ILogger<HostsBlocker> logger)
         }
     }
 
-    private static Task ClearDnsCacheAsync()
+    private static async Task<string> ClearDnsCacheAsync()
     {
-        return ProcessRunner.RunAsync("ipconfig", "/flushdns");
+        return await ProcessRunner.RunAsync("ipconfig", "/flushdns");
     }
 
     public static IReadOnlyCollection<string> BuildHostEntries(

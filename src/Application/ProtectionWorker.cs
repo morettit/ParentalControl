@@ -62,8 +62,8 @@ public sealed class ProtectionWorker(
                 name,
                 source,
                 categoryLists,
-                cancellationToken,
-                categoryByDomain);
+                categoryByDomain,
+                cancellationToken);
         }
 
         if (domains.Count == 0)
@@ -84,8 +84,8 @@ public sealed class ProtectionWorker(
         string name,
         CategoryListOptions source,
         CategoryListDownloader categoryLists,
-        CancellationToken cancellationToken,
-        IDictionary<string, string> categoryByDomain)
+        Dictionary<string, string> categoryByDomain,
+        CancellationToken cancellationToken)
     {
         if (!source.Enabled)
         {

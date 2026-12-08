@@ -157,7 +157,7 @@ public sealed class DnsTrackingSecurityTests
     public void IsValidDnsResponse_RejectsMalformedQuestionAndCompressionPointer()
     {
         var request = BuildDnsRequest(0x1234, "example.com");
-        var truncated = request[..13];
+        var truncated = request.AsSpan(0, 13).ToArray();
         var pointer = (byte[])request.Clone();
         pointer[12] = 0xc0;
 

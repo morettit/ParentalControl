@@ -11,7 +11,8 @@ public static class WindowsRegistration
     {
         if (!IsAdministrator())
         {
-            Console.Error.WriteLine("Run this command in an elevated terminal.");
+            await Console.Error.WriteLineAsync(
+                "Run this command in an elevated terminal.");
             return 5;
         }
 
@@ -30,7 +31,8 @@ public static class WindowsRegistration
         await ConfigureLoopbackDnsAsync();
         await ProcessRunner.RunAsync("sc.exe", $"start \"{ServiceName}\"");
         await VerifyDnsProxyAsync();
-        Console.WriteLine("Windows service installed and started.");
+        await Console.Out.WriteLineAsync(
+            "Windows service installed and started.");
         return 0;
     }
 
@@ -38,7 +40,8 @@ public static class WindowsRegistration
     {
         if (!IsAdministrator())
         {
-            Console.Error.WriteLine("Run this command in an elevated terminal.");
+            await Console.Error.WriteLineAsync(
+                "Run this command in an elevated terminal.");
             return 5;
         }
 
@@ -47,7 +50,7 @@ public static class WindowsRegistration
         await TryRunAsync("schtasks.exe", $"/Delete /TN \"{TaskName}\" /F");
         await ResetLoopbackDnsAsync();
         await RemoveLocalDnsFirewallAsync();
-        Console.WriteLine("Windows service removed.");
+        await Console.Out.WriteLineAsync("Windows service removed.");
         return 0;
     }
 
@@ -55,7 +58,8 @@ public static class WindowsRegistration
     {
         if (!IsAdministrator())
         {
-            Console.Error.WriteLine("Run this command in an elevated terminal.");
+            await Console.Error.WriteLineAsync(
+                "Run this command in an elevated terminal.");
             return 5;
         }
 
@@ -68,7 +72,7 @@ public static class WindowsRegistration
         await ConfigureLoopbackDnsAsync();
         await TryRunAsync("schtasks.exe", $"/Run /TN \"{TaskName}\"");
         await VerifyDnsProxyAsync();
-        Console.WriteLine("Startup task installed.");
+        await Console.Out.WriteLineAsync("Startup task installed.");
         return 0;
     }
 
@@ -76,14 +80,15 @@ public static class WindowsRegistration
     {
         if (!IsAdministrator())
         {
-            Console.Error.WriteLine("Run this command in an elevated terminal.");
+            await Console.Error.WriteLineAsync(
+                "Run this command in an elevated terminal.");
             return 5;
         }
 
         await TryRunAsync("schtasks.exe", $"/Delete /TN \"{TaskName}\" /F");
         await ResetLoopbackDnsAsync();
         await RemoveLocalDnsFirewallAsync();
-        Console.WriteLine("Startup task removed.");
+        await Console.Out.WriteLineAsync("Startup task removed.");
         return 0;
     }
 

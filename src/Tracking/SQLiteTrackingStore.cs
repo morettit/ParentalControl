@@ -253,7 +253,22 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
 
         var values = new List<string>();
         await using var command = _connection.CreateCommand();
-        command.CommandText = $"SELECT DISTINCT {column} FROM blocked_attempts WHERE {column} <> '' ORDER BY {column};";
+        command.CommandText = column switch
+        {
+            "category" => """
+                SELECT DISTINCT category
+                FROM blocked_attempts
+                WHERE category <> ''
+                ORDER BY category;
+                """,
+            "source" => """
+                SELECT DISTINCT source
+                FROM blocked_attempts
+                WHERE source <> ''
+                ORDER BY source;
+                """,
+            _ => throw new ArgumentOutOfRangeException(nameof(column))
+        };
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
@@ -276,15 +291,28 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
 
         var values = new List<HistoryAggregate>();
         await using var command = _connection.CreateCommand();
-        command.CommandText = $"""
-            SELECT {column}, COUNT(*) AS event_count
-            FROM blocked_attempts
-            WHERE timestamp_utc >= $since
-              AND timestamp_utc <= $until
-            GROUP BY {column}
-            ORDER BY event_count DESC, {column}
-            LIMIT $limit;
-            """;
+        command.CommandText = column switch
+        {
+            "category" => """
+                SELECT category, COUNT(*) AS event_count
+                FROM blocked_attempts
+                WHERE timestamp_utc >= $since
+                  AND timestamp_utc <= $until
+                GROUP BY category
+                ORDER BY event_count DESC, category
+                LIMIT $limit;
+                """,
+            "domain" => """
+                SELECT domain, COUNT(*) AS event_count
+                FROM blocked_attempts
+                WHERE timestamp_utc >= $since
+                  AND timestamp_utc <= $until
+                GROUP BY domain
+                ORDER BY event_count DESC, domain
+                LIMIT $limit;
+                """,
+            _ => throw new ArgumentOutOfRangeException(nameof(column))
+        };
         command.Parameters.AddWithValue("$since", sinceUtc.UtcDateTime.ToString("O"));
         command.Parameters.AddWithValue("$until", untilUtc.UtcDateTime.ToString("O"));
         command.Parameters.AddWithValue("$limit", limit);
@@ -374,7 +402,14 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
     {
         await using var command = _connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = $"DELETE FROM {table} WHERE {column} < $cutoff;";
+        command.CommandText = (table, column) switch
+        {
+            ("domain_daily_aggregates", "day_utc") =>
+                "DELETE FROM domain_daily_aggregates WHERE day_utc < $cutoff;",
+            ("category_monthly_aggregates", "month_utc") =>
+                "DELETE FROM category_monthly_aggregates WHERE month_utc < $cutoff;",
+            _ => throw new ArgumentException("Unsupported retention table or column.")
+        };
         command.Parameters.AddWithValue("$cutoff", cutoff);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }

@@ -130,7 +130,7 @@ public sealed class SafeCoverageExpansionTests
 
         Assert.Equal("example.com",
             TrackingWorker.TryReadDnsName(request));
-        Assert.Null(TrackingWorker.TryReadDnsName(request[..11]));
+        Assert.Null(TrackingWorker.TryReadDnsName(request.AsSpan(0, 11)));
         Assert.Null(TrackingWorker.TryReadDnsName([0, 1, 2]));
 
         var response = TrackingWorker.BuildBlockedDnsResponse(request);

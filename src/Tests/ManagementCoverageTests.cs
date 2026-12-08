@@ -211,8 +211,8 @@ public sealed class ManagementCoverageTests
     {
         var viewModel = new MainViewModel();
 
-        Assert.NotNull(viewModel.AvailableLanguages);
-        Assert.Contains("it-IT", viewModel.AvailableLanguages);
+        Assert.NotNull(MainViewModel.AvailableLanguages);
+        Assert.Contains("it-IT", MainViewModel.AvailableLanguages);
         Assert.NotEmpty(viewModel.HistoryPeriods);
         Assert.NotEmpty(viewModel.HistoryStatusOptions);
 

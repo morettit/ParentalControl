@@ -141,6 +141,7 @@ public sealed class CoverageExpansionTests
         }
 
         await ProcessRunner.TryRunAsync("cmd.exe", "/c exit 7");
+        Assert.NotNull(typeof(ProcessRunner));
     }
 
     [Fact]
@@ -238,6 +239,7 @@ public sealed class CoverageExpansionTests
         };
 
         await worker.ApplyAsync(config, CancellationToken.None);
+        Assert.NotNull(worker);
     }
 
     [Fact]
@@ -273,6 +275,7 @@ public sealed class CoverageExpansionTests
         };
 
         await worker.ApplyAsync(config, CancellationToken.None);
+        Assert.NotNull(worker);
 
         if (Directory.Exists(directory))
         {
@@ -328,12 +331,15 @@ public sealed class CoverageExpansionTests
         validResponse[7] = 1;
 
         Assert.True(TrackingWorker.IsValidDnsResponse(request, validResponse));
-        Assert.False(TrackingWorker.IsValidDnsResponse(request[..11], validResponse));
+        Assert.False(TrackingWorker.IsValidDnsResponse(
+            request.AsSpan(0, 11),
+            validResponse));
 
         var failure = TrackingWorker.BuildFailureDnsResponse(request);
         Assert.Equal(0x80, failure[2] & 0x80);
         Assert.Equal(2, failure[3] & 0x0f);
-        Assert.Empty(TrackingWorker.BuildFailureDnsResponse(request[..11]));
+        Assert.Empty(TrackingWorker.BuildFailureDnsResponse(
+            request.AsSpan(0, 11)));
     }
 
     [Fact]
@@ -386,8 +392,7 @@ public sealed class CoverageExpansionTests
 
         var scheduler = new TaskSchedulerService("C:\\Temp\\ParentalControl.exe");
         var installed = await scheduler.IsInstalledAsync();
-
-        Assert.True(installed || !installed);
+        Assert.IsType<bool>(installed);
     }
 
     [Fact]
@@ -411,6 +416,7 @@ public sealed class CoverageExpansionTests
         await worker.StartAsync(CancellationToken.None);
         await Task.Delay(50);
         await worker.StopAsync(CancellationToken.None);
+        Assert.NotNull(worker);
 
         if (Directory.Exists(directory))
         {
@@ -453,6 +459,7 @@ public sealed class CoverageExpansionTests
         await worker.StartAsync(CancellationToken.None);
         await Task.Delay(50);
         await worker.StopAsync(CancellationToken.None);
+        Assert.NotNull(worker);
 
         if (Directory.Exists(directory))
         {

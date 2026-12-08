@@ -110,7 +110,7 @@ public sealed class SQLiteRecoveryService
         await SetSchemaVersionAsync(databasePath, cancellationToken);
     }
 
-    private async Task<string> CheckIntegrityAsync(
+    private static async Task<string> CheckIntegrityAsync(
         string databasePath,
         CancellationToken cancellationToken)
     {
@@ -139,7 +139,7 @@ public sealed class SQLiteRecoveryService
         }
     }
 
-    private async Task CreateSchemaAsync(
+    private static async Task CreateSchemaAsync(
         string databasePath,
         CancellationToken cancellationToken)
     {
@@ -185,9 +185,12 @@ public sealed class SQLiteRecoveryService
             $"Data Source={databasePath};Pooling=false");
         await connection.OpenAsync(cancellationToken);
         await using var command = connection.CreateCommand();
-        var version = Math.Clamp(_options.SchemaVersion, 1, int.MaxValue);
-        command.CommandText =
-            $"PRAGMA user_version = {version};";
+        var version = Math.Clamp(_options.SchemaVersion, 1, 2);
+        command.CommandText = version switch
+        {
+            1 => "PRAGMA user_version = 1;",
+            _ => "PRAGMA user_version = 2;"
+        };
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
@@ -295,7 +298,7 @@ public sealed class SQLiteRecoveryService
         return Task.CompletedTask;
     }
 
-    private static IReadOnlyCollection<string> LoadMigrationScripts()
+    private static List<string> LoadMigrationScripts()
     {
         var assembly = typeof(SQLiteRecoveryService).Assembly;
         var statements = new List<string>();

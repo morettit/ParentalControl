@@ -11,13 +11,18 @@ namespace ParentalControl.Application;
 
 public static class ProtectionRunner
 {
+    private static readonly JsonSerializerOptions StatusJsonOptions = new()
+    {
+        WriteIndented = true
+    };
+
     public static async Task<int> StatusAsync()
     {
         var options = LoadOptions();
         var databasePath = Path.GetFullPath(options.Tracking.DatabasePath);
         var status = BuildStatusSnapshot(options, databasePath);
-        Console.WriteLine(JsonSerializer.Serialize(status,
-            new JsonSerializerOptions { WriteIndented = true }));
+        await Console.Out.WriteLineAsync(
+            JsonSerializer.Serialize(status, StatusJsonOptions));
         return 0;
     }
 
@@ -38,7 +43,8 @@ public static class ProtectionRunner
         var options = LoadOptions();
         var service = new TrackingMaintenanceService(options.Tracking);
         var valid = await service.IntegrityCheckAsync();
-        Console.WriteLine(valid ? "Database integrity: OK" : "Database integrity: INVALID");
+        await Console.Out.WriteLineAsync(
+            valid ? "Database integrity: OK" : "Database integrity: INVALID");
         return valid ? 0 : 1;
     }
 
@@ -47,7 +53,7 @@ public static class ProtectionRunner
         var options = LoadOptions();
         var service = new TrackingMaintenanceService(options.Tracking);
         var path = await service.BackupAsync();
-        Console.WriteLine(path);
+        await Console.Out.WriteLineAsync(path);
         return 0;
     }
 
@@ -56,7 +62,8 @@ public static class ProtectionRunner
         var options = LoadOptions();
         var service = new TrackingMaintenanceService(options.Tracking);
         var repaired = await service.RepairAsync();
-        Console.WriteLine(repaired ? "Database repaired: OK" : "Database repair: FAILED");
+        await Console.Out.WriteLineAsync(
+            repaired ? "Database repaired: OK" : "Database repair: FAILED");
         return repaired ? 0 : 1;
     }
 
@@ -64,14 +71,15 @@ public static class ProtectionRunner
     {
         if (!confirmed)
         {
-            Console.Error.WriteLine("Use --reset-db --yes to confirm database reset.");
+            await Console.Error.WriteLineAsync(
+                "Use --reset-db --yes to confirm database reset.");
             return 2;
         }
 
         var options = LoadOptions();
         var service = new TrackingMaintenanceService(options.Tracking);
         await service.ResetAsync();
-        Console.WriteLine("Database reset: OK");
+        await Console.Out.WriteLineAsync("Database reset: OK");
         return 0;
     }
 
@@ -91,7 +99,8 @@ public static class ProtectionRunner
 
         if (domains.Length == 0)
         {
-            Console.Error.WriteLine("No blocked domains or category lists are configured.");
+            await Console.Error.WriteLineAsync(
+                "No blocked domains or category lists are configured.");
             return 2;
         }
 
@@ -104,9 +113,8 @@ public static class ProtectionRunner
 
     public static async Task<int> RemoveNowAsync()
     {
-        await using var provider = BuildProvider();
-        await provider.GetRequiredService<HostsBlocker>().RemoveAsync();
-        await provider.GetRequiredService<FirewallBlocker>().RemoveAsync();
+        await HostsBlocker.RemoveAsync();
+        await FirewallBlocker.RemoveAsync();
         return 0;
     }
 

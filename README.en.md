@@ -361,8 +361,8 @@ The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The updated meas
 
 - 151 passing functional tests;
 - 11 passing SAST tests;
-- 66.97% line coverage;
-- 57.90% branch coverage;
+- 68.65% line coverage;
+- 60.28% branch coverage;
 - `SQLiteTrackingStore`: 99.3%;
 - `TrackingRecord`: 100%;
 - `CategoryListDownloader`: 48.2%;

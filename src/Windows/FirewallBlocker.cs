@@ -6,6 +6,12 @@ namespace ParentalControl.Windows;
 
 public sealed class FirewallBlocker(ILogger<FirewallBlocker> logger)
 {
+    private static readonly Action<ILogger, int, Exception?> FirewallRulesCreatedLog =
+        LoggerMessage.Define<int>(
+            LogLevel.Information,
+            new EventId(1, "FirewallRulesCreated"),
+            "Created outbound firewall blocks for {Count} resolved IP addresses.");
+
     private const string RulePrefix = "ParentalControl-";
     private static readonly string StatePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
@@ -28,11 +34,10 @@ public sealed class FirewallBlocker(ILogger<FirewallBlocker> logger)
 
         Directory.CreateDirectory(Path.GetDirectoryName(StatePath)!);
         await File.WriteAllLinesAsync(StatePath, ruleNames);
-        logger.LogInformation("Created outbound firewall blocks for {Count} resolved IP addresses.",
-            addresses.Count);
+        FirewallRulesCreatedLog(logger, addresses.Count, null);
     }
 
-    public async Task RemoveAsync()
+    public static async Task RemoveAsync()
     {
         if (File.Exists(StatePath))
         {

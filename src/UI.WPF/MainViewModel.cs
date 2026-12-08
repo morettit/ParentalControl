@@ -19,7 +19,7 @@ using ParentalControl.UI.WPF.Localization;
 
 namespace ParentalControl.UI.WPF;
 
-public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
+public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
 {
     private readonly TrackingMaintenanceService _maintenance;
     private readonly TaskSchedulerService _taskScheduler;
@@ -371,7 +371,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
     public ICommand RemoveCategoryCommand { get; }
     public ICommand AddBlockedDomainCommand { get; }
 
-    public IReadOnlyCollection<string> AvailableLanguages =>
+    public static IReadOnlyCollection<string> AvailableLanguages =>
         UiStrings.SupportedCultures;
 
     public string SelectedLanguage
@@ -636,9 +636,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
                        ?? new JsonObject();
         tracking["DnsPort"] =
             int.Parse(DnsPortText, CultureInfo.InvariantCulture);
-        tracking["UpstreamDns"] = UpstreamDns.Trim();
-        tracking["DatabasePath"] = DatabasePath.Trim();
-        tracking["BackupDirectory"] = BackupDirectory.Trim();
+        tracking[nameof(UpstreamDns)] = UpstreamDns.Trim();
+        tracking[nameof(DatabasePath)] = DatabasePath.Trim();
+        tracking[nameof(BackupDirectory)] = BackupDirectory.Trim();
         tracking["BackupCount"] =
             int.Parse(BackupCountText, CultureInfo.InvariantCulture);
         tracking["SchemaVersion"] = _options.Tracking.SchemaVersion;
@@ -1064,10 +1064,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
         return domain.Length is > 0 and <= 253 &&
                !domain.Contains('/') &&
                !domain.Contains('\\') &&
-               Regex.IsMatch(
-                   domain,
-                   @"^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$");
+               DomainNameRegex().IsMatch(domain);
     }
+
+    [GeneratedRegex(
+        @"^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$",
+        RegexOptions.CultureInvariant,
+        "1000")]
+    private static partial Regex DomainNameRegex();
 
     private static ProtectionOptions LoadOptions()
     {

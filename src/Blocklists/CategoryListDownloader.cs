@@ -7,6 +7,22 @@ namespace ParentalControl.Blocklists;
 
 public sealed class CategoryListDownloader(ILogger<CategoryListDownloader> logger)
 {
+    private static readonly Action<ILogger, string, int, Exception?> DownloadedLog =
+        LoggerMessage.Define<string, int>(
+            LogLevel.Information,
+            new EventId(1, "DownloadedCategory"),
+            "Downloaded category {Category}: {Count} domains.");
+    private static readonly Action<ILogger, string, Exception?> DownloadWarningLog =
+        LoggerMessage.Define<string>(
+            LogLevel.Warning,
+            new EventId(2, "DownloadCategoryFailed"),
+            "Could not download category {Category}; trying the cached copy.");
+    private static readonly Action<ILogger, string, int, Exception?> CachedLog =
+        LoggerMessage.Define<string, int>(
+            LogLevel.Information,
+            new EventId(3, "LoadedCachedCategory"),
+            "Loaded cached category {Category}: {Count} domains.");
+
     private static readonly HttpClient Http = new()
     {
         Timeout = TimeSpan.FromMinutes(3)
@@ -40,17 +56,12 @@ public sealed class CategoryListDownloader(ILogger<CategoryListDownloader> logge
             }
 
             await File.WriteAllLinesAsync(cachePath, domains, cancellationToken);
-            logger.LogInformation(
-                "Downloaded category {Category}: {Count} domains.",
-                category,
-                domains.Count);
+            DownloadedLog(logger, category, domains.Count, null);
             return domains;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidDataException)
         {
-            logger.LogWarning(ex,
-                "Could not download category {Category}; trying the cached copy.",
-                category);
+            DownloadWarningLog(logger, category, ex);
 
             if (!File.Exists(cachePath))
             {
@@ -58,10 +69,7 @@ public sealed class CategoryListDownloader(ILogger<CategoryListDownloader> logge
             }
 
             var cached = await File.ReadAllLinesAsync(cachePath, cancellationToken);
-            logger.LogInformation(
-                "Loaded cached category {Category}: {Count} domains.",
-                category,
-                cached.Length);
+            CachedLog(logger, category, cached.Length, null);
             return cached
                 .Where(IsDomain)
                 .Select(NormalizeDomain)
@@ -86,7 +94,7 @@ public sealed class CategoryListDownloader(ILogger<CategoryListDownloader> logge
 
             string? candidate = null;
             if (line.StartsWith("||", StringComparison.Ordinal) &&
-                line.Contains("^", StringComparison.Ordinal))
+                line.Contains('^', StringComparison.Ordinal))
             {
                 candidate = line[2..line.IndexOf('^')];
             }
