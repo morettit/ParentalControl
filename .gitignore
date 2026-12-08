@@ -20,7 +20,8 @@ single-file-release/
 /ParentalControl-*v0.2.0*.exe
 /ParentalControl-*v1.0.0*.zip
 /ParentalControl-*v1.0.0*.exe
-/SHA256SUMS-v1.0.0.txt
+/SHA*.txt
+/SHA256SUMS-*.txt
 dist/
 TestResults/
 coverage-report/
