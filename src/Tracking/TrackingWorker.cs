@@ -478,7 +478,7 @@ public sealed class TrackingWorker(
             : BuildFailureDnsResponse(request);
     }
 
-    private static string? TryReadDnsName(ReadOnlySpan<byte> packet)
+    public static string? TryReadDnsName(ReadOnlySpan<byte> packet)
     {
         if (packet.Length < 12)
         {
@@ -507,7 +507,7 @@ public sealed class TrackingWorker(
         return null;
     }
 
-    private static byte[] BuildBlockedDnsResponse(ReadOnlySpan<byte> request)
+    public static byte[] BuildBlockedDnsResponse(ReadOnlySpan<byte> request)
     {
         var response = new byte[request.Length + 16];
         request.CopyTo(response);

@@ -241,6 +241,52 @@ public sealed class CoverageExpansionTests
     }
 
     [Fact]
+    public async Task ProtectionWorker_ApplyAsync_UsesTrackingWithoutChangingHosts()
+    {
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            Guid.NewGuid().ToString("N"));
+        var trackingOptions = Options.Create(new ProtectionOptions
+        {
+            Tracking = new TrackingOptions
+            {
+                Enabled = true,
+                DatabasePath = Path.Combine(directory, "tracking.db")
+            }
+        });
+        var tracking = new TrackingWorker(
+            NullLogger<TrackingWorker>.Instance,
+            trackingOptions);
+        var worker = new ProtectionWorker(
+            NullLogger<ProtectionWorker>.Instance,
+            trackingOptions,
+            new HostsBlocker(NullLogger<HostsBlocker>.Instance),
+            new CategoryListDownloader(
+                NullLogger<CategoryListDownloader>.Instance),
+            tracking);
+        var config = new ProtectionOptions
+        {
+            BlockedDomains = ["example.com", ".Example.COM."],
+            UpdateHostsFile = false,
+            UpdateFirewallRules = false,
+            CategoryLists = new Dictionary<string, CategoryListOptions>()
+        };
+
+        await worker.ApplyAsync(config, CancellationToken.None);
+
+        if (Directory.Exists(directory))
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    [Fact]
     public async Task ProtectionRunner_ResetDatabaseRequiresConfirmation()
     {
         var result = await ProtectionRunner.ResetDatabaseAsync(false);

@@ -32,20 +32,20 @@ Mesure du 2026-12-08.
 
 | Métrique | Résultat |
 |---|---:|
-| Couverture de lignes | 64,28 % |
-| Couverture de branches | 52,83 % |
-| Lignes couvertes | 1575 sur 2450 |
-| Branches couvertes | 448 sur 848 |
+| Couverture de lignes | 67,37 % |
+| Couverture de branches | 61,21 % |
+| Lignes couvertes | 1687 sur 2504 |
+| Branches couvertes | 524 sur 852 |
 | Méthodes couvertes | rapport Cobertura à jour |
-| Tests | 127 fonctionnels + 11 SAST |
+| Tests | 151 fonctionnels + 11 SAST |
 
 | Assembly | Couverture de lignes |
 |---|---:|
-| ParentalControl | 32,9 % |
+| ParentalControl | 39,0 % |
 | ParentalControl.Configuration | 100,0 % |
-| ParentalControl.Management | 72,9 % |
-| ParentalControl.Tracking | 83,6 % |
-| ParentalControl.UI.WPF | 66,2 % |
+| ParentalControl.Management | 76,5 % |
+| ParentalControl.Tracking | 84,2 % |
+| ParentalControl.UI.WPF | 71,2 % |
 
 | Composant | Couverture de lignes |
 |---|---:|

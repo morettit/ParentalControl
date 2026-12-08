@@ -14,21 +14,8 @@ public sealed class HostsBlocker(ILogger<HostsBlocker> logger)
     public async Task ApplyAsync(IReadOnlyCollection<string> domains)
     {
         var contents = await File.ReadAllTextAsync(HostsPath);
-        var start = contents.IndexOf(StartMarker, StringComparison.Ordinal);
-        var end = start >= 0 ? contents.IndexOf(EndMarker, start, StringComparison.Ordinal) : -1;
-
-        if (start >= 0 && end >= 0)
-        {
-            contents = contents.Remove(start, end + EndMarker.Length - start);
-        }
-
         var blockedHosts = BuildHostEntries(domains);
-        var lines = blockedHosts.Select(host => $"0.0.0.0 {host}");
-
-        contents = contents.TrimEnd() + Environment.NewLine +
-                   StartMarker + Environment.NewLine +
-                   string.Join(Environment.NewLine, lines) + Environment.NewLine +
-                   EndMarker + Environment.NewLine;
+        contents = MergeManagedHostsContent(contents, blockedHosts);
 
         await File.WriteAllTextAsync(HostsPath, contents);
         await ClearDnsCacheAsync();
@@ -43,13 +30,10 @@ public sealed class HostsBlocker(ILogger<HostsBlocker> logger)
         }
 
         var contents = await File.ReadAllTextAsync(HostsPath);
-        var start = contents.IndexOf(StartMarker, StringComparison.Ordinal);
-        var end = start >= 0 ? contents.IndexOf(EndMarker, start, StringComparison.Ordinal) : -1;
-
-        if (start >= 0 && end >= 0)
+        var updated = RemoveManagedHostsContent(contents);
+        if (!string.Equals(contents, updated, StringComparison.Ordinal))
         {
-            contents = contents.Remove(start, end + EndMarker.Length - start).TrimEnd() +
-                       Environment.NewLine;
+            contents = updated;
             await File.WriteAllTextAsync(HostsPath, contents);
             await ClearDnsCacheAsync();
         }
@@ -83,6 +67,41 @@ public sealed class HostsBlocker(ILogger<HostsBlocker> logger)
         return blockedHosts
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToArray();
+    }
+
+    public static string MergeManagedHostsContent(
+        string contents,
+        IReadOnlyCollection<string> blockedHosts)
+    {
+        var start = contents.IndexOf(StartMarker, StringComparison.Ordinal);
+        var end = start >= 0
+            ? contents.IndexOf(EndMarker, start, StringComparison.Ordinal)
+            : -1;
+        if (start >= 0 && end >= 0)
+        {
+            contents = contents.Remove(start, end + EndMarker.Length - start);
+        }
+
+        var lines = blockedHosts.Select(host => $"0.0.0.0 {host}");
+        return contents.TrimEnd() + Environment.NewLine +
+               StartMarker + Environment.NewLine +
+               string.Join(Environment.NewLine, lines) + Environment.NewLine +
+               EndMarker + Environment.NewLine;
+    }
+
+    public static string RemoveManagedHostsContent(string contents)
+    {
+        var start = contents.IndexOf(StartMarker, StringComparison.Ordinal);
+        var end = start >= 0
+            ? contents.IndexOf(EndMarker, start, StringComparison.Ordinal)
+            : -1;
+        if (start < 0 || end < 0)
+        {
+            return contents;
+        }
+
+        return contents.Remove(start, end + EndMarker.Length - start).TrimEnd() +
+               Environment.NewLine;
     }
 
     private static string NormalizeDomain(string domain)

@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging;
-
+using System.Net;
 using ParentalControl.Networking;
 
 namespace ParentalControl.Windows;
@@ -20,10 +20,8 @@ public sealed class FirewallBlocker(ILogger<FirewallBlocker> logger)
         var ruleNames = new List<string>();
         foreach (var address in addresses)
         {
-            var name = RulePrefix + address.AddressFamily + "-" + address;
-            var arguments =
-                $"advfirewall firewall add rule name=\"{name}\" dir=out " +
-                $"action=block remoteip={address} profile=any enable=yes";
+            var name = BuildRuleName(address);
+            var arguments = BuildRuleArguments(name, address);
             await ProcessRunner.RunAsync("netsh", arguments);
             ruleNames.Add(name);
         }
@@ -65,5 +63,27 @@ public sealed class FirewallBlocker(ILogger<FirewallBlocker> logger)
         await ProcessRunner.TryRunAsync(
             "netsh",
             "advfirewall firewall delete rule name=\"ParentalControl-*\"");
+    }
+
+    public static string BuildRuleName(IPAddress address)
+    {
+        return RulePrefix + address.AddressFamily + "-" + address;
+    }
+
+    public static string BuildRuleArguments(
+        string name,
+        IPAddress address)
+    {
+        return $"advfirewall firewall add rule name=\"{name}\" dir=out " +
+               $"action=block remoteip={address} profile=any enable=yes";
+    }
+
+    public static IReadOnlyCollection<string> FilterManagedRuleNames(
+        IEnumerable<string> names)
+    {
+        return names
+            .Where(name =>
+                name.StartsWith(RulePrefix, StringComparison.Ordinal))
+            .ToArray();
     }
 }

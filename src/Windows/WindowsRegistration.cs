@@ -19,13 +19,13 @@ public static class WindowsRegistration
             ?? throw new InvalidOperationException("Cannot determine executable path.");
         executable = await DeployToProtectedDirectoryAsync(executable);
         await ProcessRunner.RunAsync("sc.exe",
-            $"create \"{ServiceName}\" binPath= \"\\\"{executable}\\\" --run\" start= auto");
+            BuildServiceCreateArguments(executable));
         await ProcessRunner.RunAsync("sc.exe",
-            $"description \"{ServiceName}\" \"Parental internet protection\"");
+            BuildServiceDescriptionArguments());
         await ProcessRunner.RunAsync("sc.exe",
-            $"config \"{ServiceName}\" start= delayed-auto");
+            BuildServiceConfigArguments());
         await ProcessRunner.RunAsync("sc.exe",
-            $"failure \"{ServiceName}\" reset= 86400 actions= restart/5000/restart/5000/restart/5000");
+            BuildServiceFailureArguments());
         await ConfigureLocalDnsFirewallAsync();
         await ConfigureLoopbackDnsAsync();
         await ProcessRunner.RunAsync("sc.exe", $"start \"{ServiceName}\"");
@@ -63,8 +63,7 @@ public static class WindowsRegistration
             ?? throw new InvalidOperationException("Cannot determine executable path.");
         executable = await DeployToProtectedDirectoryAsync(executable);
         await ProcessRunner.RunAsync("schtasks.exe",
-            $"/Create /TN \"{TaskName}\" /SC ONSTART /RU SYSTEM /RL HIGHEST " +
-            $"/TR \"\\\"{executable}\\\" --run\" /F");
+            BuildTaskCreateArguments(executable));
         await ConfigureLocalDnsFirewallAsync();
         await ConfigureLoopbackDnsAsync();
         await TryRunAsync("schtasks.exe", $"/Run /TN \"{TaskName}\"");
@@ -100,21 +99,29 @@ public static class WindowsRegistration
             "advfirewall firewall delete rule name=\"ParentalControl-DNS-Outbound-TCP\"");
 
         await ProcessRunner.RunAsync("netsh.exe",
-            "advfirewall firewall add rule name=\"ParentalControl-DNS-Inbound-UDP\" " +
-            "dir=in action=allow protocol=UDP localip=127.0.0.1 localport=53 " +
-            "remoteip=127.0.0.1 profile=any enable=yes");
+            BuildDnsFirewallRuleArguments(
+                "ParentalControl-DNS-Inbound-UDP",
+                "in",
+                "UDP",
+                "localip=127.0.0.1 localport=53 remoteip=127.0.0.1"));
         await ProcessRunner.RunAsync("netsh.exe",
-            "advfirewall firewall add rule name=\"ParentalControl-DNS-Inbound-TCP\" " +
-            "dir=in action=allow protocol=TCP localip=127.0.0.1 localport=53 " +
-            "remoteip=127.0.0.1 profile=any enable=yes");
+            BuildDnsFirewallRuleArguments(
+                "ParentalControl-DNS-Inbound-TCP",
+                "in",
+                "TCP",
+                "localip=127.0.0.1 localport=53 remoteip=127.0.0.1"));
         await ProcessRunner.RunAsync("netsh.exe",
-            "advfirewall firewall add rule name=\"ParentalControl-DNS-Outbound\" " +
-            "dir=out action=allow protocol=UDP remoteip=1.1.1.1 remoteport=53 " +
-            "profile=any enable=yes");
+            BuildDnsFirewallRuleArguments(
+                "ParentalControl-DNS-Outbound",
+                "out",
+                "UDP",
+                "remoteip=1.1.1.1 remoteport=53"));
         await ProcessRunner.RunAsync("netsh.exe",
-            "advfirewall firewall add rule name=\"ParentalControl-DNS-Outbound-TCP\" " +
-            "dir=out action=allow protocol=TCP remoteip=1.1.1.1 remoteport=53 " +
-            "profile=any enable=yes");
+            BuildDnsFirewallRuleArguments(
+                "ParentalControl-DNS-Outbound-TCP",
+                "out",
+                "TCP",
+                "remoteip=1.1.1.1 remoteport=53"));
     }
 
     private static async Task RemoveLocalDnsFirewallAsync()
@@ -134,32 +141,18 @@ public static class WindowsRegistration
 
     private static async Task ConfigureLoopbackDnsAsync()
     {
-        const string script =
-            "Get-NetAdapter -Physical -ErrorAction SilentlyContinue " +
-            "| Where-Object Status -eq 'Up' " +
-            "| Set-DnsClientServerAddress -ServerAddresses '127.0.0.1'";
-        await RunPowerShellAsync(script);
+        await RunPowerShellAsync(BuildConfigureLoopbackDnsScript());
     }
 
     private static async Task ResetLoopbackDnsAsync()
     {
-        const string script =
-            "Get-NetAdapter -Physical -ErrorAction SilentlyContinue " +
-            "| Where-Object Status -eq 'Up' " +
-            "| Set-DnsClientServerAddress -ResetServerAddresses";
-        await RunPowerShellAsync(script);
+        await RunPowerShellAsync(BuildResetLoopbackDnsScript());
     }
 
     private static async Task VerifyDnsProxyAsync()
     {
         await Task.Delay(TimeSpan.FromSeconds(2));
-        const string script =
-            "$tcp = Get-NetTCPConnection -State Listen -LocalAddress 127.0.0.1 " +
-            "-LocalPort 53 -ErrorAction SilentlyContinue; " +
-            "$udp = Get-NetUDPEndpoint -LocalAddress 127.0.0.1 " +
-            "-LocalPort 53 -ErrorAction SilentlyContinue; " +
-            "if (!$tcp -or !$udp) { exit 1 }";
-        await RunPowerShellAsync(script);
+        await RunPowerShellAsync(BuildVerifyDnsProxyScript());
     }
 
     private static async Task RunPowerShellAsync(string script)
@@ -230,10 +223,7 @@ public static class WindowsRegistration
 
         await ProcessRunner.TryRunAsync(
             "icacls.exe",
-            $"\"{destinationDirectory}\" /inheritance:r " +
-            "/grant:r *S-1-5-18:(OI)(CI)(F) " +
-            "*S-1-5-32-544:(OI)(CI)(F) " +
-            "*S-1-5-32-545:(OI)(CI)(RX)");
+            BuildAclArguments(destinationDirectory));
         return protectedExecutable;
     }
 
@@ -254,5 +244,72 @@ public static class WindowsRegistration
         {
             // The resource may already be absent.
         }
+    }
+
+    public static string BuildServiceCreateArguments(string executable)
+    {
+        return $"create \"{ServiceName}\" binPath= \"\\\"{executable}\\\" --run\" start= auto";
+    }
+
+    public static string BuildServiceDescriptionArguments()
+    {
+        return $"description \"{ServiceName}\" \"Parental internet protection\"";
+    }
+
+    public static string BuildServiceConfigArguments()
+    {
+        return $"config \"{ServiceName}\" start= delayed-auto";
+    }
+
+    public static string BuildServiceFailureArguments()
+    {
+        return $"failure \"{ServiceName}\" reset= 86400 actions= restart/5000/restart/5000/restart/5000";
+    }
+
+    public static string BuildTaskCreateArguments(string executable)
+    {
+        return $"/Create /TN \"{TaskName}\" /SC ONSTART /RU SYSTEM /RL HIGHEST " +
+               $"/TR \"\\\"{executable}\\\" --run\" /F";
+    }
+
+    public static string BuildDnsFirewallRuleArguments(
+        string name,
+        string direction,
+        string protocol,
+        string endpoints)
+    {
+        return $"advfirewall firewall add rule name=\"{name}\" dir={direction} " +
+               $"action=allow protocol={protocol} {endpoints} profile=any enable=yes";
+    }
+
+    public static string BuildConfigureLoopbackDnsScript()
+    {
+        return "Get-NetAdapter -Physical -ErrorAction SilentlyContinue " +
+               "| Where-Object Status -eq 'Up' " +
+               "| Set-DnsClientServerAddress -ServerAddresses '127.0.0.1'";
+    }
+
+    public static string BuildResetLoopbackDnsScript()
+    {
+        return "Get-NetAdapter -Physical -ErrorAction SilentlyContinue " +
+               "| Where-Object Status -eq 'Up' " +
+               "| Set-DnsClientServerAddress -ResetServerAddresses";
+    }
+
+    public static string BuildVerifyDnsProxyScript()
+    {
+        return "$tcp = Get-NetTCPConnection -State Listen -LocalAddress 127.0.0.1 " +
+               "-LocalPort 53 -ErrorAction SilentlyContinue; " +
+               "$udp = Get-NetUDPEndpoint -LocalAddress 127.0.0.1 " +
+               "-LocalPort 53 -ErrorAction SilentlyContinue; " +
+               "if (!$tcp -or !$udp) { exit 1 }";
+    }
+
+    public static string BuildAclArguments(string destinationDirectory)
+    {
+        return $"\"{destinationDirectory}\" /inheritance:r " +
+               "/grant:r *S-1-5-18:(OI)(CI)(F) " +
+               "*S-1-5-32-544:(OI)(CI)(F) " +
+               "*S-1-5-32-545:(OI)(CI)(RX)";
     }
 }

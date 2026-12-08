@@ -113,6 +113,15 @@ public sealed class ManagementCoverageTests
         Assert.Equal(expected, UiStrings.Get("Refresh"));
     }
 
+    [Fact]
+    public void UiStrings_MissingKeyAndUnknownCultureHaveSafeFallback()
+    {
+        Assert.Equal("MissingKeyThatDoesNotExist",
+            UiStrings.Get("MissingKeyThatDoesNotExist"));
+        UiStrings.Apply("unknown-culture");
+        Assert.Equal("Aggiorna", UiStrings.Get("Refresh"));
+    }
+
     [Theory]
     [InlineData("it-IT", "Italiano", "it.png")]
     [InlineData("en-US", "English", "us.png")]
@@ -347,6 +356,160 @@ public sealed class ManagementCoverageTests
             CultureInfo.InvariantCulture);
 
         Assert.Equal(expected, result);
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("127.0.0.1", true)]
+    [InlineData("::1", true)]
+    [InlineData("example.com", true)]
+    [InlineData("invalid/domain", false)]
+    public void MainViewModel_DnsAddressValidation(
+        string value,
+        bool expected)
+    {
+        Assert.Equal(expected, MainViewModel.IsValidDnsAddress(value));
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("relative.db", false)]
+    [InlineData("C:\\temp\\tracking.db", true)]
+    [InlineData("/tmp/tracking.db", false)]
+    public void MainViewModel_AbsolutePathValidation(
+        string value,
+        bool expected)
+    {
+        Assert.Equal(expected, MainViewModel.IsValidAbsolutePath(value));
+    }
+
+    [Fact]
+    public void MainViewModel_IndexerCoversEverySettingAndUnknownColumn()
+    {
+        var viewModel = new MainViewModel
+        {
+            RefreshIntervalText = "4",
+            DnsPortText = "70000",
+            UpstreamDns = "",
+            DatabasePath = "",
+            BackupDirectory = "",
+            BackupCountText = "0",
+            BlockedDomain = "invalid/domain"
+        };
+
+        Assert.NotEmpty(viewModel[nameof(MainViewModel.RefreshIntervalText)]);
+        Assert.NotEmpty(viewModel[nameof(MainViewModel.DnsPortText)]);
+        Assert.NotEmpty(viewModel[nameof(MainViewModel.UpstreamDns)]);
+        Assert.NotEmpty(viewModel[nameof(MainViewModel.DatabasePath)]);
+        Assert.NotEmpty(viewModel[nameof(MainViewModel.BackupDirectory)]);
+        Assert.NotEmpty(viewModel[nameof(MainViewModel.BackupCountText)]);
+        Assert.NotEmpty(viewModel[nameof(MainViewModel.BlockedDomain)]);
+        Assert.Empty(viewModel["UnknownColumn"]);
+
+        viewModel.BlockedDomain = "";
+        Assert.Empty(viewModel[nameof(MainViewModel.BlockedDomain)]);
+        viewModel.BlockedDomain = "example.com";
+        Assert.Empty(viewModel[nameof(MainViewModel.BlockedDomain)]);
+    }
+
+    [Fact]
+    public void CategorySettingViewModel_CoversNameAndUrlBranches()
+    {
+        var category = new CategorySettingViewModel
+        {
+            Name = " ",
+            Enabled = true,
+            UrlsText = "https://example.com/list\nbad://example.com/list\n"
+        };
+
+        Assert.NotEmpty(category[nameof(CategorySettingViewModel.Name)]);
+        Assert.NotEmpty(category[nameof(CategorySettingViewModel.UrlsText)]);
+        Assert.Contains(category.ValidationErrors,
+            error => error.Contains("Category name is required"));
+        Assert.Contains(category.ValidationErrors,
+            error => error.Contains("Invalid category URL"));
+
+        category.Name = "adult";
+        category.UrlsText = "https://example.com/list\nhttp://example.org/list";
+        Assert.Empty(category[nameof(CategorySettingViewModel.Name)]);
+        Assert.Empty(category[nameof(CategorySettingViewModel.UrlsText)]);
+        Assert.Empty(category.ValidationErrors);
+    }
+
+    [Fact]
+    public void LanguageConverters_CoverFallbacksAndConvertBack()
+    {
+        var flag = new LanguageFlagConverter();
+        Assert.Equal("🇮🇹", flag.Convert(
+            "it-IT",
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture));
+        Assert.Equal("🇺🇸", flag.Convert(
+            "en-US",
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture));
+        Assert.Equal("🇪🇸", flag.Convert(
+            "es-ES",
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture));
+        Assert.Equal("🇫🇷", flag.Convert(
+            "fr-FR",
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture));
+        Assert.Equal("🌐", flag.Convert(
+            "unknown",
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture));
+
+        var flagSource = new LanguageFlagSourceConverter();
+        Assert.Contains("it.png",
+            flagSource.Convert(
+                "it-IT",
+                typeof(string),
+                null,
+                CultureInfo.InvariantCulture)?.ToString());
+        Assert.Contains("it.png",
+            flagSource.Convert(
+                "xx-XX",
+                typeof(string),
+                null,
+                CultureInfo.InvariantCulture)?.ToString());
+
+        var name = new LanguageNameConverter();
+        Assert.Equal("Italiano", name.Convert(
+            "it-IT",
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture));
+        Assert.Equal("Italiano", name.Convert(
+            "xx-XX",
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture));
+
+        Assert.Throws<NotSupportedException>(() =>
+            flag.ConvertBack(
+                "🇮🇹",
+                typeof(string),
+                null,
+                CultureInfo.InvariantCulture));
+        Assert.Throws<NotSupportedException>(() =>
+            flagSource.ConvertBack(
+                "it.png",
+                typeof(string),
+                null,
+                CultureInfo.InvariantCulture));
+        Assert.Throws<NotSupportedException>(() =>
+            name.ConvertBack(
+                "Italiano",
+                typeof(string),
+                null,
+                CultureInfo.InvariantCulture));
     }
 
     [Fact]

@@ -135,6 +135,28 @@ public sealed class DnsTrackingSecurityTests
         }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(11)]
+    public void IsValidDnsResponse_RejectsMalformedPackets(int length)
+    {
+        var packet = new byte[length];
+        Assert.False(TrackingWorker.IsValidDnsResponse(packet, packet));
+        Assert.Empty(TrackingWorker.BuildFailureDnsResponse(packet));
+    }
+
+    [Fact]
+    public void IsValidDnsResponse_RejectsMalformedQuestionAndCompressionPointer()
+    {
+        var request = BuildDnsRequest(0x1234, "example.com");
+        var truncated = request[..13];
+        var pointer = (byte[])request.Clone();
+        pointer[12] = 0xc0;
+
+        Assert.False(TrackingWorker.IsValidDnsResponse(truncated, truncated));
+        Assert.False(TrackingWorker.IsValidDnsResponse(pointer, pointer));
+    }
+
     private static byte[] BuildDnsRequest(ushort transactionId, string domain)
     {
         var labels = domain.Split('.', StringSplitOptions.RemoveEmptyEntries);

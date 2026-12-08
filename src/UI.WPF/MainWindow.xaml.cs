@@ -14,8 +14,7 @@ public partial class MainWindow : Window
     private void Navigation_Checked(object sender, RoutedEventArgs e)
     {
         if (sender is not RadioButton radio ||
-            radio.Tag is not string indexText ||
-            !int.TryParse(indexText, out var index))
+            !TryGetNavigationIndex(radio.Tag, out var index))
         {
             return;
         }
@@ -24,5 +23,18 @@ public partial class MainWindow : Window
         {
             MainTabs.SelectedIndex = index;
         }
+    }
+
+    public static bool TryGetNavigationIndex(object? tag, out int index)
+    {
+        if (tag is string indexText &&
+            int.TryParse(indexText, out index) &&
+            index is >= 0 and <= 4)
+        {
+            return true;
+        }
+
+        index = -1;
+        return false;
     }
 }

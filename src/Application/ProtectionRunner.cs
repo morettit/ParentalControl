@@ -15,17 +15,22 @@ public static class ProtectionRunner
     {
         var options = LoadOptions();
         var databasePath = Path.GetFullPath(options.Tracking.DatabasePath);
-        var status = new
-        {
-            TrackingEnabled = options.Tracking.Enabled,
-            DatabasePath = databasePath,
-            DatabaseExists = File.Exists(databasePath),
-            UpdateHostsFile = options.UpdateHostsFile,
-            RefreshIntervalMinutes = options.RefreshIntervalMinutes
-        };
+        var status = BuildStatusSnapshot(options, databasePath);
         Console.WriteLine(JsonSerializer.Serialize(status,
             new JsonSerializerOptions { WriteIndented = true }));
         return 0;
+    }
+
+    public static ProtectionStatusSnapshot BuildStatusSnapshot(
+        ProtectionOptions options,
+        string databasePath)
+    {
+        return new ProtectionStatusSnapshot(
+            options.Tracking.Enabled,
+            databasePath,
+            File.Exists(databasePath),
+            options.UpdateHostsFile,
+            options.RefreshIntervalMinutes);
     }
 
     public static async Task<int> IntegrityCheckAsync()

@@ -169,10 +169,10 @@ La scelta viene salvata in `ParentalControl.Ui.Language` nell'`appsettings.json`
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione aggiornata registra:
 
-- 127 test funzionali superati;
+- 151 test funzionali superati;
 - 11 test SAST superati;
-- 64,28% line coverage;
-- 52,83% branch coverage;
+- 67,37% line coverage;
+- 61,21% branch coverage;
 - `SQLiteTrackingStore`: 99,3%;
 - `TrackingRecord`: 100%;
 - `CategoryListDownloader`: 48,2%;

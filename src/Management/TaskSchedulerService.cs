@@ -20,7 +20,7 @@ public sealed class TaskSchedulerService : ITaskSchedulerService
     {
         var result = await RunAsync(
             "schtasks.exe",
-            $"/Query /TN \"{TaskName}\"",
+            BuildQueryArguments(TaskName),
             cancellationToken);
         return result.ExitCode == 0;
     }
@@ -30,8 +30,7 @@ public sealed class TaskSchedulerService : ITaskSchedulerService
     {
         var result = await RunAsync(
             "schtasks.exe",
-            $"/Create /TN \"{TaskName}\" /SC ONSTART /RU SYSTEM /RL HIGHEST " +
-            $"/TR \"\\\"{_executablePath}\\\" --run\" /F",
+            BuildInstallArguments(TaskName, _executablePath),
             cancellationToken);
         return result.ExitCode == 0;
     }
@@ -41,9 +40,27 @@ public sealed class TaskSchedulerService : ITaskSchedulerService
     {
         var result = await RunAsync(
             "schtasks.exe",
-            $"/Delete /TN \"{TaskName}\" /F",
+            BuildRemoveArguments(TaskName),
             cancellationToken);
         return result.ExitCode == 0;
+    }
+
+    public static string BuildQueryArguments(string taskName)
+    {
+        return $"/Query /TN \"{taskName}\"";
+    }
+
+    public static string BuildInstallArguments(
+        string taskName,
+        string executablePath)
+    {
+        return $"/Create /TN \"{taskName}\" /SC ONSTART /RU SYSTEM /RL HIGHEST " +
+               $"/TR \"\\\"{executablePath}\\\" --run\" /F";
+    }
+
+    public static string BuildRemoveArguments(string taskName)
+    {
+        return $"/Delete /TN \"{taskName}\" /F";
     }
 
     private static async Task<(int ExitCode, string Output)> RunAsync(
