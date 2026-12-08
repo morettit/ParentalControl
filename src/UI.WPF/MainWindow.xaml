@@ -7,6 +7,7 @@
         Height="760"
         MinWidth="980"
         MinHeight="680"
+        Icon="Assets/Logo/logo.png"
         WindowStartupLocation="CenterScreen"
         Background="#F3F6F8"
         FontFamily="Segoe UI"

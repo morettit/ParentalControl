@@ -1,5 +1,7 @@
 # ParentalControl
 
+<p><img src="logo.png" alt="Logo ParentalControl" width="96" align="left" hspace="16"/></p>
+
 **Lingue:** [English](README.en.md) | [Español](README.es.md) | [Français](README.fr.md) | Italiano
 
 [![Build](https://github.com/morettit/ParentalControl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/morettit/ParentalControl/actions/workflows/ci.yml)

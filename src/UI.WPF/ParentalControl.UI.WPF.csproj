@@ -5,6 +5,7 @@
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <ApplicationIcon>Assets\Logo\logo.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Configuration\ParentalControl.Configuration.csproj" />
@@ -30,5 +31,7 @@
     <Resource Include="Assets\Flags\es.png" />
     <Resource Include="Assets\Flags\fr.png" />
     <Resource Include="Assets\Flags\global.png" />
+    <Resource Include="Assets\Logo\logo.png" />
+    <Resource Include="Assets\Logo\logo.svg" />
   </ItemGroup>
 </Project>
