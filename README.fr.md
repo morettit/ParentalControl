@@ -2,6 +2,12 @@
 
 **Langues :** [English](README.en.md) | [Español](README.es.md) | Français | [Italiano](README.md)
 
+[![CI](https://github.com/morettit/ParentalControl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/morettit/ParentalControl/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/morettit/ParentalControl?display_name=tag&sort=semver)](https://github.com/morettit/ParentalControl/releases)
+[![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
+[![Platform](https://img.shields.io/badge/platform-Windows-0078D4)](https://www.microsoft.com/windows)
+[![Coverage](https://img.shields.io/badge/coverage-32.3%25%20lines%20%2F%2033.1%25%20branches-orange)](docs/README.coverage.fr.md)
+
 ## Sommaire
 
 - [Vue d'ensemble](#vue-densemble)
