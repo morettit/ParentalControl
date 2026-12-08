@@ -910,10 +910,30 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
             500,
             0);
 
+        var csv = BuildHistoryCsv(result.Records.Select(record =>
+            new TrackingHistoryItem
+            {
+                Timestamp = record.Timestamp,
+                Domain = record.Domain,
+                Category = record.Category,
+                Source = record.Source,
+                Blocked = record.Blocked
+            }));
+
+        await File.WriteAllTextAsync(
+            dialog.FileName,
+            csv,
+            Encoding.UTF8);
+        StatusText = $"{UiStrings.Get("HistoryExported")}: {dialog.FileName}";
+    }
+
+    public static string BuildHistoryCsv(
+        IEnumerable<TrackingHistoryItem> items)
+    {
         var builder = new StringBuilder();
         builder.AppendLine(
-            $"\"Timestamp\",\"Domain\",\"Category\",\"Source\",\"Blocked\"");
-        foreach (var item in result.Records)
+            "\"Timestamp\",\"Domain\",\"Category\",\"Source\",\"Blocked\"");
+        foreach (var item in items)
         {
             builder.AppendLine(
                 $"\"{EscapeCsv(item.Timestamp.ToString("O"))}\"," +
@@ -922,12 +942,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
                 $"\"{EscapeCsv(item.Source)}\"," +
                 $"\"{item.Blocked}\"");
         }
-
-        await File.WriteAllTextAsync(
-            dialog.FileName,
-            builder.ToString(),
-            Encoding.UTF8);
-        StatusText = $"{UiStrings.Get("HistoryExported")}: {dialog.FileName}";
+        return builder.ToString();
     }
 
     private static string EscapeCsv(string value)
