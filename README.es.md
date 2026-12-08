@@ -1,6 +1,6 @@
 # ParentalControl
 
-<p><img src="logo.png" alt="Logotipo de ParentalControl" width="96" align="left" hspace="16"/></p>
+<p><img src="src/UI.WPF/Assets/Logo/logo.png" alt="Logotipo de ParentalControl" width="96" align="left" hspace="16"/></p>
 
 **Idiomas:** [English](README.en.md) | Español | [Français](README.fr.md) | [Italiano](README.md)
 
