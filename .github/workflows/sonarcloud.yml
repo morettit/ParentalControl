@@ -1,0 +1,75 @@
+name: SonarCloud
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  sonarcloud:
+    name: SonarCloud analysis
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Cache SonarCloud packages
+        uses: actions/cache@v4
+        with:
+          path: ~\.sonar\cache
+          key: ${{ runner.os }}-sonar-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-sonar-
+
+      - name: Install SonarScanner for .NET
+        shell: pwsh
+        run: |
+          dotnet tool install --global dotnet-sonarscanner
+
+      - name: Begin SonarCloud analysis
+        shell: pwsh
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          dotnet sonarscanner begin `
+            /k:"morettit_ParentalControl" `
+            /o:"morettit" `
+            /d:sonar.host.url="https://sonarcloud.io" `
+            /d:sonar.token="$env:SONAR_TOKEN" `
+            /d:sonar.cs.opencover.reportsPaths="TestResults/sonar/**/coverage.opencover.xml" `
+            /d:sonar.coverage.exclusions="src/Tests/**,src/Tests.SAST/**,docs/**" `
+            /d:sonar.exclusions="docs/coverage/**,**/bin/**,**/obj/**"
+
+      - name: Restore
+        run: dotnet restore ParentalControl.slnx
+
+      - name: Build
+        run: dotnet build ParentalControl.slnx --configuration Release --no-restore
+
+      - name: Functional tests with OpenCover
+        run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --settings coverage.opencover.runsettings --results-directory TestResults/sonar
+
+      - name: SAST tests
+        run: dotnet test src/Tests.SAST/ParentalControl.Tests.SAST.csproj --configuration Release --no-build --verbosity normal
+
+      - name: End SonarCloud analysis
+        shell: pwsh
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        if: always()
+        run: |
+          dotnet sonarscanner end /d:sonar.token="$env:SONAR_TOKEN"
