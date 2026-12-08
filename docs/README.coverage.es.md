@@ -32,28 +32,28 @@ Medición del 2026-12-08.
 
 | Métrica | Resultado |
 |---|---:|
-| Cobertura de líneas | 49,71 % |
-| Cobertura de ramas | 45,16 % |
-| Líneas cubiertas | 1213 de 2440 |
-| Ramas cubiertas | 383 de 848 |
+| Cobertura de líneas | 64,28 % |
+| Cobertura de ramas | 52,83 % |
+| Líneas cubiertas | 1575 de 2450 |
+| Ramas cubiertas | 448 de 848 |
 | Métodos cubiertos | Cobertura actualizado |
-| Pruebas | 123 funcionales + 11 SAST |
+| Pruebas | 127 funcionales + 11 SAST |
 
 | Assembly | Cobertura de líneas |
 |---|---:|
-| ParentalControl | 25,9 % |
+| ParentalControl | 32,9 % |
 | ParentalControl.Configuration | 100,0 % |
-| ParentalControl.Management | 70,8 % |
-| ParentalControl.Tracking | 64,0 % |
-| ParentalControl.UI.WPF | 50,3 % |
+| ParentalControl.Management | 72,9 % |
+| ParentalControl.Tracking | 83,6 % |
+| ParentalControl.UI.WPF | 66,2 % |
 
 | Componente | Cobertura de líneas |
 |---|---:|
 | SQLiteTrackingStore | 100,0 % |
 | TrackingRecord | 100,0 % |
-| CategoryListDownloader | 82,7 % |
+| CategoryListDownloader | 98,1 % |
 | HostsBlocker | 81,0 % |
-| TrackingWorker | 52,8 % |
+| TrackingWorker | 88,2 % |
 
 La base sigue por debajo del objetivo del 80 %.
 

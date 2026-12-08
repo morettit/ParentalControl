@@ -1,5 +1,7 @@
 using System.IO;
 using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 using ParentalControl.UI.WPF;
@@ -345,5 +347,126 @@ public sealed class ManagementCoverageTests
             CultureInfo.InvariantCulture);
 
         Assert.Equal(expected, result);
+    }
+
+    [Fact]
+    public async Task MainViewModel_TemporaryDatabaseCommandsAndCsv()
+    {
+        var tempDirectory = Path.Combine(
+            Path.GetTempPath(),
+            Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDirectory);
+        var appSettingsPath = Path.Combine(
+            AppContext.BaseDirectory,
+            "appsettings.json");
+        var originalAppSettings = File.Exists(appSettingsPath)
+            ? await File.ReadAllTextAsync(appSettingsPath)
+            : null;
+
+        var databasePath = Path.Combine(tempDirectory, "tracking.db");
+        var backupDirectory = Path.Combine(tempDirectory, "backups");
+        var root = new JsonObject
+        {
+            ["ParentalControl"] = new JsonObject
+            {
+                ["BlockedDomains"] = new JsonArray(),
+                ["CategoryLists"] = new JsonObject(),
+                ["RefreshIntervalMinutes"] = 60,
+                ["UpdateHostsFile"] = true,
+                ["Tracking"] = new JsonObject
+                {
+                    ["Enabled"] = true,
+                    ["DatabasePath"] = databasePath,
+                    ["BackupDirectory"] = backupDirectory,
+                    ["BackupCount"] = 3,
+                    ["SchemaVersion"] = 2,
+                    ["DnsPort"] = 53,
+                    ["UpstreamDns"] = "1.1.1.1"
+                },
+                ["Ui"] = new JsonObject
+                {
+                    ["Language"] = "it-IT"
+                }
+            }
+        };
+        await File.WriteAllTextAsync(
+            appSettingsPath,
+            root.ToJsonString(new JsonSerializerOptions
+            {
+                WriteIndented = true
+            }));
+
+        try
+        {
+            var viewModel = new MainViewModel();
+
+            viewModel.RefreshHistoryCommand.Execute(null);
+            await Task.Delay(300);
+            Assert.False(string.IsNullOrWhiteSpace(viewModel.StatusText));
+
+            viewModel.IntegrityCommand.Execute(null);
+            await Task.Delay(300);
+
+            viewModel.BackupCommand.Execute(null);
+            await Task.Delay(300);
+            Assert.Contains("Backup", viewModel.StatusText);
+
+            viewModel.RepairCommand.Execute(null);
+            await Task.Delay(300);
+
+            viewModel.SelectedLanguage = "en-US";
+            await Task.Delay(300);
+            Assert.Equal("en-US", viewModel.SelectedLanguage);
+
+            viewModel.RefreshIntervalText = "60";
+            viewModel.DnsPortText = "53";
+            viewModel.UpstreamDns = "1.1.1.1";
+            viewModel.DatabasePath = databasePath;
+            viewModel.BackupDirectory = backupDirectory;
+            viewModel.BackupCountText = "3";
+            viewModel.SaveSettingsCommand.Execute(null);
+            await Task.Delay(300);
+
+            var csv = MainViewModel.BuildHistoryCsv([
+                new TrackingHistoryItem
+                {
+                    Timestamp = new DateTimeOffset(
+                        2026,
+                        12,
+                        8,
+                        12,
+                        0,
+                        0,
+                        TimeSpan.Zero),
+                    Domain = "example.com",
+                    Category = "adult",
+                    Source = "test",
+                    Blocked = true
+                }
+            ]);
+            Assert.Contains("\"example.com\"", csv);
+            Assert.Contains("\"adult\"", csv);
+        }
+        finally
+        {
+            if (originalAppSettings is null)
+            {
+                File.Delete(appSettingsPath);
+            }
+            else
+            {
+                await File.WriteAllTextAsync(
+                    appSettingsPath,
+                    originalAppSettings);
+            }
+
+            try
+            {
+                Directory.Delete(tempDirectory, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+        }
     }
 }

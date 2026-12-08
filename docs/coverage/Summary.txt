@@ -1,28 +1,28 @@
 Summary
-  Generated on: 08/12/2026 - 15:54:29
-  Coverage date: 08/12/2026 - 15:52:53
+  Generated on: 08/12/2026 - 16:12:44
+  Coverage date: 08/12/2026 - 16:11:36
   Parser: Cobertura
   Assemblies: 5
   Classes: 32
   Files: 24
-  Line coverage: 49.7%
-  Covered lines: 1213
-  Uncovered lines: 1227
-  Coverable lines: 2440
-  Total lines: 4950
-  Branch coverage: 45.3% (383 of 844)
-  Covered branches: 383
+  Line coverage: 64.2%
+  Covered lines: 1575
+  Uncovered lines: 875
+  Coverable lines: 2450
+  Total lines: 4965
+  Branch coverage: 53% (448 of 844)
+  Covered branches: 448
   Total branches: 844
-  Method coverage: 66.1% (207 of 313)
-  Full method coverage: 56.5% (177 of 313)
-  Covered methods: 207
-  Fully covered methods: 177
-  Total methods: 313
+  Method coverage: 74.8% (235 of 314)
+  Full method coverage: 61.1% (192 of 314)
+  Covered methods: 235
+  Fully covered methods: 192
+  Total methods: 314
 
-ParentalControl                                           25.8%
+ParentalControl                                           32.8%
   ParentalControl.Application.ProtectionRunner            37.8%
   ParentalControl.Application.ProtectionWorker            37.5%
-  ParentalControl.Blocklists.CategoryListDownloader       50.5%
+  ParentalControl.Blocklists.CategoryListDownloader       98.8%
   ParentalControl.Networking.DomainResolver               72.7%
   ParentalControl.Windows.FirewallBlocker                    0%
   ParentalControl.Windows.HostsBlocker                    36.1%
@@ -36,27 +36,27 @@ ParentalControl.Configuration                              100%
   ParentalControl.Configuration.TrackingOptions            100%
   ParentalControl.Configuration.UiOptions                  100%
 
-ParentalControl.Management                                70.8%
+ParentalControl.Management                                72.9%
   ParentalControl.Management.TaskSchedulerService         68.2%
-  ParentalControl.Management.TrackingMaintenanceService   85.7%
+  ParentalControl.Management.TrackingMaintenanceService    100%
 
-ParentalControl.Tracking                                    64%
+ParentalControl.Tracking                                  83.5%
   ParentalControl.Tracking.HistoryAggregate               66.6%
-  ParentalControl.Tracking.HistoryQueryResult               80%
+  ParentalControl.Tracking.HistoryQueryResult              100%
   ParentalControl.Tracking.HistorySummary                  100%
-  ParentalControl.Tracking.SQLiteRecoveryService          85.8%
+  ParentalControl.Tracking.SQLiteRecoveryService            88%
   ParentalControl.Tracking.SQLiteTrackingStore            98.8%
   ParentalControl.Tracking.TrackingRecord                  100%
-  ParentalControl.Tracking.TrackingWorker                   22%
+  ParentalControl.Tracking.TrackingWorker                   68%
 
-ParentalControl.UI.WPF                                    50.2%
+ParentalControl.UI.WPF                                    66.1%
   ParentalControl.UI.WPF.App                                 0%
   ParentalControl.UI.WPF.CategorySettingViewModel           84%
   ParentalControl.UI.WPF.LanguageFlagConverter               0%
   ParentalControl.UI.WPF.LanguageFlagSourceConverter      68.1%
   ParentalControl.UI.WPF.LanguageNameConverter            83.3%
-  ParentalControl.UI.WPF.Localization.UiStrings           81.2%
-  ParentalControl.UI.WPF.MainViewModel                    48.2%
+  ParentalControl.UI.WPF.Localization.UiStrings           63.9%
+  ParentalControl.UI.WPF.MainViewModel                      75%
   ParentalControl.UI.WPF.MainWindow                          0%
   ParentalControl.UI.WPF.RelayCommand                       80%
   ParentalControl.UI.WPF.TrackingHistoryItem               100%
