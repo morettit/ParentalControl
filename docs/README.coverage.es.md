@@ -28,30 +28,32 @@ El objetivo del 80 % se aplica al código de producción, no al número de prueb
 
 ## Base actual
 
-Medición del 2026-12-06.
+Medición del 2026-12-08.
 
 | Métrica | Resultado |
 |---|---:|
-| Cobertura de líneas | 32,3 % |
-| Cobertura de ramas | 33,1 % |
-| Líneas cubiertas | 524 de 1410 |
-| Ramas cubiertas | Cobertura actualizado |
+| Cobertura de líneas | 49,71 % |
+| Cobertura de ramas | 45,16 % |
+| Líneas cubiertas | 1213 de 2440 |
+| Ramas cubiertas | 383 de 848 |
 | Métodos cubiertos | Cobertura actualizado |
-| Pruebas | 93 funcionales + 11 SAST |
+| Pruebas | 123 funcionales + 11 SAST |
 
 | Assembly | Cobertura de líneas |
 |---|---:|
-| ParentalControl | 24,0 % |
+| ParentalControl | 25,9 % |
 | ParentalControl.Configuration | 100,0 % |
-| ParentalControl.Tracking | 47,4 % |
+| ParentalControl.Management | 70,8 % |
+| ParentalControl.Tracking | 64,0 % |
+| ParentalControl.UI.WPF | 50,3 % |
 
 | Componente | Cobertura de líneas |
 |---|---:|
-| SQLiteTrackingStore | 99,3 % |
+| SQLiteTrackingStore | 100,0 % |
 | TrackingRecord | 100,0 % |
-| CategoryListDownloader | 50,5 % |
-| HostsBlocker | 34,0 % |
-| TrackingWorker | 10,9 % |
+| CategoryListDownloader | 82,7 % |
+| HostsBlocker | 81,0 % |
+| TrackingWorker | 52,8 % |
 
 La base sigue por debajo del objetivo del 80 %.
 

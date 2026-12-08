@@ -28,32 +28,32 @@ The 80% target applies to production source code and is not a test-count target.
 
 ## Current baseline
 
-Measurement date: 2026-12-06.
+Measurement date: 2026-12-08.
 
 | Metric | Result |
 |---|---:|
-| Line coverage | 32.3% |
-| Branch coverage | 33.1% |
-| Covered lines | 524 of 1410 |
-| Covered branches | from updated Cobertura |
+| Line coverage | 49.71% |
+| Branch coverage | 45.16% |
+| Covered lines | 1213 of 2440 |
+| Covered branches | 383 of 848 |
 | Covered methods | from updated Cobertura |
-| Test count | 93 functional + 11 SAST |
+| Test count | 123 functional + 11 SAST |
 
 | Assembly | Line coverage |
 |---|---:|
-| ParentalControl | 20.7% |
+| ParentalControl | 25.9% |
 | ParentalControl.Configuration | 100.0% |
-| ParentalControl.Management | 12.5% |
-| ParentalControl.Tracking | 56.9% |
-| ParentalControl.UI.WPF | 3.9% |
+| ParentalControl.Management | 70.8% |
+| ParentalControl.Tracking | 64.0% |
+| ParentalControl.UI.WPF | 50.3% |
 
 | Component | Line coverage |
 |---|---:|
-| SQLiteTrackingStore | 99.3% |
+| SQLiteTrackingStore | 100.0% |
 | TrackingRecord | 100.0% |
-| CategoryListDownloader | 50.5% |
-| HostsBlocker | 34.0% |
-| TrackingWorker | 10.9% |
+| CategoryListDownloader | 82.7% |
+| HostsBlocker | 81.0% |
+| TrackingWorker | 52.8% |
 
 The baseline is below the 80% acceptance gate.
 

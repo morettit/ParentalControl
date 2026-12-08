@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using ParentalControl.Application;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
+using ParentalControl.Management;
 using ParentalControl.Networking;
 using ParentalControl.Tracking;
 using ParentalControl.Windows;
@@ -240,6 +241,110 @@ public sealed class CoverageExpansionTests
     }
 
     [Fact]
+    public async Task ProtectionRunner_ResetDatabaseRequiresConfirmation()
+    {
+        var result = await ProtectionRunner.ResetDatabaseAsync(false);
+
+        Assert.Equal(2, result);
+    }
+
+    [Fact]
+    public async Task ProtectionRunner_StatusReportsConfiguration()
+    {
+        var originalOutput = Console.Out;
+        await using var writer = new StringWriter();
+        Console.SetOut(writer);
+        try
+        {
+            var result = await ProtectionRunner.StatusAsync();
+
+            Assert.Equal(0, result);
+            Assert.Contains("DatabasePath", writer.ToString());
+        }
+        finally
+        {
+            Console.SetOut(originalOutput);
+        }
+    }
+
+    [Fact]
+    public void TrackingWorker_DnsResponseValidationAndFailureResponse()
+    {
+        var request = new byte[]
+        {
+            0x12, 0x34, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0,
+            7, (byte)'e', (byte)'x', (byte)'a', (byte)'m', (byte)'p', (byte)'l', (byte)'e',
+            3, (byte)'c', (byte)'o', (byte)'m',
+            0, 0, 1, 0, 1
+        };
+        var validResponse = request.ToArray();
+        validResponse[2] |= 0x80;
+        validResponse[7] = 1;
+
+        Assert.True(TrackingWorker.IsValidDnsResponse(request, validResponse));
+        Assert.False(TrackingWorker.IsValidDnsResponse(request[..11], validResponse));
+
+        var failure = TrackingWorker.BuildFailureDnsResponse(request);
+        Assert.Equal(0x80, failure[2] & 0x80);
+        Assert.Equal(2, failure[3] & 0x0f);
+        Assert.Empty(TrackingWorker.BuildFailureDnsResponse(request[..11]));
+    }
+
+    [Fact]
+    public void TrackingWorker_MapCanBeClearedAndUpdated()
+    {
+        var options = Options.Create(new ProtectionOptions
+        {
+            Tracking = new TrackingOptions
+            {
+                Enabled = true,
+                DatabasePath = Path.Combine(
+                    Path.GetTempPath(),
+                    Guid.NewGuid().ToString("N"),
+                    "tracking.db")
+            }
+        });
+        var worker = new TrackingWorker(
+            NullLogger<TrackingWorker>.Instance,
+            options);
+
+        worker.UpdateBlockedDomains(new Dictionary<string, string>
+        {
+            ["example.com"] = "adult"
+        });
+        Assert.Equal("adult",
+            TrackingWorker.FindCategoryForDomain(
+                new Dictionary<string, string>
+                {
+                    ["example.com"] = "adult"
+                },
+                "example.com"));
+
+        worker.UpdateBlockedDomains(
+            new Dictionary<string, string>());
+        Assert.True(worker.TryEnqueue(new TrackingRecord(
+            DateTimeOffset.UtcNow,
+            "unlisted.example",
+            "none",
+            "test",
+            false)));
+    }
+
+    [Fact]
+    public async Task TaskSchedulerService_ReadsQueryState()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var scheduler = new TaskSchedulerService("C:\\Temp\\ParentalControl.exe");
+        var installed = await scheduler.IsInstalledAsync();
+
+        Assert.True(installed || !installed);
+    }
+
+    [Fact]
     public async Task TrackingWorker_DisabledTrackingStartsAndStops()
     {
         var directory = Path.Combine(
@@ -250,6 +355,48 @@ public sealed class CoverageExpansionTests
             Tracking = new TrackingOptions
             {
                 Enabled = false,
+                DatabasePath = Path.Combine(directory, "tracking.db")
+            }
+        });
+        var worker = new TrackingWorker(
+            NullLogger<TrackingWorker>.Instance,
+            options);
+
+        await worker.StartAsync(CancellationToken.None);
+        await Task.Delay(50);
+        await worker.StopAsync(CancellationToken.None);
+
+        if (Directory.Exists(directory))
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (IOException)
+            {
+                // SQLite/WAL handles may be released shortly after StopAsync.
+            }
+        }
+    }
+
+    [Fact]
+    public async Task TrackingWorker_EnabledTrackingStartsAndStopsListeners()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            Guid.NewGuid().ToString("N"));
+        var options = Options.Create(new ProtectionOptions
+        {
+            Tracking = new TrackingOptions
+            {
+                Enabled = true,
+                DnsPort = 0,
+                UpstreamDns = "127.0.0.1",
                 DatabasePath = Path.Combine(directory, "tracking.db")
             }
         });

@@ -351,12 +351,12 @@ The UI includes a language selector for Italian, English, Spanish and French. Th
 
 ## SAST and coverage
 
-The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The initial measurement reports:
+The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The updated measurement reports:
 
-- 93 passing functional tests;
+- 123 passing functional tests;
 - 11 passing SAST tests;
-- 32.3% line coverage;
-- 33.1% branch coverage;
+- 49.71% line coverage;
+- 45.16% branch coverage;
 - `SQLiteTrackingStore`: 99.3%;
 - `TrackingRecord`: 100%;
 - `CategoryListDownloader`: 48.2%;

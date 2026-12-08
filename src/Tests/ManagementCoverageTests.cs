@@ -1,4 +1,5 @@
 using System.IO;
+using System.Globalization;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 using ParentalControl.UI.WPF;
@@ -192,5 +193,157 @@ public sealed class ManagementCoverageTests
             maximum,
             "Value");
         Assert.Equal(expected, string.IsNullOrEmpty(error));
+    }
+
+    [Fact]
+    public void MainViewModel_DefaultsAndValidationCanBeConfigured()
+    {
+        var viewModel = new MainViewModel();
+
+        Assert.NotNull(viewModel.AvailableLanguages);
+        Assert.Contains("it-IT", viewModel.AvailableLanguages);
+        Assert.NotEmpty(viewModel.HistoryPeriods);
+        Assert.NotEmpty(viewModel.HistoryStatusOptions);
+
+        viewModel.RefreshIntervalText = "4";
+        Assert.NotEmpty(viewModel[nameof(MainViewModel.RefreshIntervalText)]);
+        viewModel.RefreshIntervalText = "60";
+        Assert.Empty(viewModel[nameof(MainViewModel.RefreshIntervalText)]);
+
+        viewModel.DnsPortText = "65536";
+        Assert.NotEmpty(viewModel[nameof(MainViewModel.DnsPortText)]);
+        viewModel.DnsPortText = "53";
+        Assert.Empty(viewModel[nameof(MainViewModel.DnsPortText)]);
+
+        viewModel.UpstreamDns = "not a dns name!";
+        Assert.NotEmpty(viewModel[nameof(MainViewModel.UpstreamDns)]);
+        viewModel.UpstreamDns = "1.1.1.1";
+        Assert.Empty(viewModel[nameof(MainViewModel.UpstreamDns)]);
+
+        viewModel.DatabasePath = "relative.db";
+        Assert.NotEmpty(viewModel[nameof(MainViewModel.DatabasePath)]);
+        viewModel.DatabasePath = Path.Combine(
+            Path.GetTempPath(),
+            "tracking.db");
+        Assert.Empty(viewModel[nameof(MainViewModel.DatabasePath)]);
+
+        viewModel.BackupDirectory = "relative";
+        Assert.NotEmpty(viewModel[nameof(MainViewModel.BackupDirectory)]);
+        viewModel.BackupDirectory = Path.GetTempPath();
+        Assert.Empty(viewModel[nameof(MainViewModel.BackupDirectory)]);
+
+        viewModel.BackupCountText = "366";
+        Assert.NotEmpty(viewModel[nameof(MainViewModel.BackupCountText)]);
+        viewModel.BackupCountText = "7";
+        Assert.Empty(viewModel[nameof(MainViewModel.BackupCountText)]);
+    }
+
+    [Fact]
+    public void MainViewModel_HistoryPropertiesAndCaptureState()
+    {
+        var viewModel = new MainViewModel();
+        viewModel.HistoryPageSize = 5;
+        Assert.Equal(10, viewModel.HistoryPageSize);
+        viewModel.HistoryPageSize = 500;
+        Assert.Equal(100, viewModel.HistoryPageSize);
+        Assert.Equal("1 / 1", viewModel.HistoryPageText);
+
+        viewModel.HistoryDomainFilter = "example";
+        viewModel.HistoryCategoryFilter = "adult";
+        viewModel.HistorySourceFilter = "oisd";
+        viewModel.HistoryStatusFilter = "blocked";
+        viewModel.HistoryPeriod = "custom";
+        viewModel.HistoryDateFrom = DateTime.Today.AddDays(-7);
+        viewModel.HistoryDateTo = DateTime.Today;
+        Assert.Equal("example", viewModel.HistoryDomainFilter);
+        Assert.Equal("adult", viewModel.HistoryCategoryFilter);
+        Assert.Equal("oisd", viewModel.HistorySourceFilter);
+        Assert.Equal("blocked", viewModel.HistoryStatusFilter);
+        Assert.Equal("custom", viewModel.HistoryPeriod);
+
+        viewModel.SetCaptureState("cronologia");
+        Assert.Equal(3, viewModel.History.Count);
+        Assert.NotNull(viewModel.SelectedHistoryItem);
+        Assert.Equal("1 / 1", viewModel.HistoryPageText);
+    }
+
+    [Fact]
+    public void CategorySettingViewModel_ReportsNameAndUrlValidation()
+    {
+        var category = new CategorySettingViewModel();
+        Assert.NotEmpty(category.ValidationErrors);
+        Assert.NotEmpty(category[nameof(CategorySettingViewModel.Name)]);
+
+        category.Name = "adult";
+        category.UrlsText = "ftp://example.com/list\nhttps://example.com/list";
+        Assert.Contains(category.ValidationErrors,
+            error => error.Contains("Invalid category URL"));
+    }
+
+    [Fact]
+    public async Task MainViewModel_StatusCategoryAndBlockedDomainCommands()
+    {
+        var viewModel = new MainViewModel();
+
+        viewModel.RefreshStatusCommand.Execute(null);
+        await Task.Delay(100);
+        Assert.False(string.IsNullOrWhiteSpace(viewModel.StatusText));
+
+        var initialCount = viewModel.Categories.Count;
+        viewModel.AddCategoryCommand.Execute(null);
+        Assert.Equal(initialCount + 1, viewModel.Categories.Count);
+        Assert.NotNull(viewModel.SelectedCategory);
+
+        viewModel.RemoveCategoryCommand.Execute(null);
+        Assert.Equal(initialCount, viewModel.Categories.Count);
+
+        viewModel.BlockedDomain = "invalid";
+        viewModel.AddBlockedDomainCommand.Execute(null);
+        Assert.Equal("invalid", viewModel.BlockedDomain);
+
+        viewModel.BlockedDomain = "extra.example";
+        viewModel.AddBlockedDomainCommand.Execute(null);
+        Assert.Equal("", viewModel.BlockedDomain);
+    }
+
+    [Theory]
+    [InlineData("it-IT", "it.png")]
+    [InlineData("en-US", "us.png")]
+    [InlineData("es-ES", "es.png")]
+    [InlineData("fr-FR", "fr.png")]
+    [InlineData("xx-XX", "it.png")]
+    public void LanguageFlagSourceConverter_ResolvesConfiguredAssets(
+        string culture,
+        string expectedSuffix)
+    {
+        var converter = new LanguageFlagSourceConverter();
+        var result = converter.Convert(
+            culture,
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture)?.ToString();
+
+        Assert.NotNull(result);
+        Assert.Contains(expectedSuffix, result);
+    }
+
+    [Theory]
+    [InlineData("it-IT", "Italiano")]
+    [InlineData("en-US", "English")]
+    [InlineData("es-ES", "Español")]
+    [InlineData("fr-FR", "Français")]
+    [InlineData("xx-XX", "Italiano")]
+    public void LanguageNameConverter_ResolvesConfiguredNames(
+        string culture,
+        string expected)
+    {
+        var converter = new LanguageNameConverter();
+        var result = converter.Convert(
+            culture,
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture);
+
+        Assert.Equal(expected, result);
     }
 }
