@@ -31,10 +31,28 @@ jobs:
         run: dotnet build ParentalControl.slnx --configuration Release --no-restore
 
       - name: Functional tests
-        run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release --no-build --verbosity normal
+        run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --results-directory TestResults/coverage
 
       - name: SAST tests
         run: dotnet test src/Tests.SAST/ParentalControl.Tests.SAST.csproj --configuration Release --no-build --verbosity normal
+
+      - name: Prepare Cobertura report
+        shell: pwsh
+        run: |
+          $report = Get-ChildItem -Path TestResults/coverage -Filter coverage.cobertura.xml -Recurse | Select-Object -First 1
+          if (-not $report) {
+            throw "Cobertura report was not generated"
+          }
+          Copy-Item -Path $report.FullName -Destination coverage.cobertura.xml -Force
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage.cobertura.xml
+          fail_ci_if_error: true
+          disable_search: false
+          verbose: true
 
       - name: Verify formatting
         run: dotnet format style ParentalControl.slnx --verify-no-changes --no-restore --diagnostics IDE0005

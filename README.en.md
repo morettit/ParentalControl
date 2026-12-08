@@ -7,6 +7,7 @@
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D4)](https://www.microsoft.com/windows)
 [![Coverage](https://img.shields.io/badge/coverage-32.3%25%20lines%20%2F%2033.1%25%20branches-orange)](docs/README.coverage.en.md)
+[![Codecov](https://codecov.io/gh/morettit/ParentalControl/graph/badge.svg?branch=main)](https://codecov.io/gh/morettit/ParentalControl)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 ## Table of contents
