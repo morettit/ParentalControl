@@ -22,14 +22,21 @@ jobs:
           set -euo pipefail
 
           base_url="https://sonarcloud.io/api/qualitygates"
-          auth="-u ${SONAR_TOKEN}:"
+          auth=(--user "${SONAR_TOKEN}:")
 
-          list=$(curl -sS $auth "${base_url}/list")
+          list=$(curl -sS "${auth[@]}" --get "${base_url}/list" --data-urlencode "organization=morettit")
+          if ! printf '%s' "$list" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("qualitygates" in d)' | grep -q true; then
+            echo "SonarCloud rejected the quality gate API request"
+            printf '%s\n' "$list" | head -c 1000
+            exit 1
+          fi
           gate_id=$(printf '%s' "$list" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((str(g["id"]) for g in d["qualitygates"] if g["name"]=="ParentalControl-60"), ""))')
 
           if [ -z "$gate_id" ]; then
-            create_result=$(curl -sS -f $auth -X POST "${base_url}/create" --data-urlencode "name=${SONAR_GATE_NAME}")
-            list=$(curl -sS $auth "${base_url}/list")
+            curl -sS -f "${auth[@]}" -X POST "${base_url}/create" \
+              --data-urlencode "name=${SONAR_GATE_NAME}" \
+              --data-urlencode "organization=morettit"
+            list=$(curl -sS "${auth[@]}" --get "${base_url}/list" --data-urlencode "organization=morettit")
             gate_id=$(printf '%s' "$list" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((str(g["id"]) for g in d["qualitygates"] if g["name"]=="ParentalControl-60"), ""))')
           fi
 
@@ -38,25 +45,29 @@ jobs:
             exit 1
           fi
 
-          show=$(curl -sS $auth "${base_url}/show" --get --data-urlencode "name=${SONAR_GATE_NAME}")
+          show=$(curl -sS "${auth[@]}" --get "${base_url}/show" \
+            --data-urlencode "name=${SONAR_GATE_NAME}" \
+            --data-urlencode "organization=morettit")
           condition_id=$(printf '%s' "$show" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((str(c["id"]) for c in d["conditions"] if c["metric"]=="coverage"), ""))')
 
           if [ -n "$condition_id" ]; then
-            curl -sS -f $auth -X POST "${base_url}/update_condition" \
+            curl -sS -f "${auth[@]}" -X POST "${base_url}/update_condition" \
               --data-urlencode "id=${condition_id}" \
               --data-urlencode "metric=coverage" \
               --data-urlencode "op=LT" \
               --data-urlencode "error=60"
           else
-            curl -sS -f $auth -X POST "${base_url}/create_condition" \
+            curl -sS -f "${auth[@]}" -X POST "${base_url}/create_condition" \
               --data-urlencode "gateName=${SONAR_GATE_NAME}" \
+              --data-urlencode "organization=morettit" \
               --data-urlencode "metric=coverage" \
               --data-urlencode "op=LT" \
               --data-urlencode "error=60"
           fi
 
-          curl -sS -f $auth -X POST "${base_url}/select" \
+          curl -sS -f "${auth[@]}" -X POST "${base_url}/select" \
             --data-urlencode "gateName=${SONAR_GATE_NAME}" \
+            --data-urlencode "organization=morettit" \
             --data-urlencode "projectKey=${SONAR_PROJECT_KEY}"
 
           echo "Assigned ${SONAR_GATE_NAME} (coverage < 60) to ${SONAR_PROJECT_KEY}"
