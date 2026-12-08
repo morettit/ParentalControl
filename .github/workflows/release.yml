@@ -98,3 +98,9 @@ jobs:
             "SHA256SUMS-$tag.txt"
           )
           gh release create $tag @assets --generate-notes --title "ParentalControl $tag"
+
+      - name: Cleanup build and release files
+        if: always()
+        shell: pwsh
+        run: |
+          & "./scripts/cleanup-release.ps1"
