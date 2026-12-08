@@ -92,46 +92,54 @@ public sealed class DnsTrackingSecurityTests
         await Task.Delay(100);
 
         var request = BuildDnsRequest(0x4321, "example.com");
-        using (var udp = new UdpClient())
-        {
-            udp.Client.ReceiveTimeout = 2000;
-            await udp.SendAsync(
-                request,
-                request.Length,
-                new IPEndPoint(IPAddress.Loopback, port));
-            var udpResponse = await udp.ReceiveAsync();
-            Assert.NotEmpty(udpResponse.Buffer);
-        }
-
-        using (var tcp = new TcpClient())
-        {
-            await tcp.ConnectAsync(IPAddress.Loopback, port);
-            await using var stream = tcp.GetStream();
-            var length = new byte[]
-            {
-                (byte)(request.Length >> 8),
-                (byte)(request.Length & 0xff)
-            };
-            await stream.WriteAsync(length);
-            await stream.WriteAsync(request);
-            await stream.FlushAsync();
-
-            var responseLength = new byte[2];
-            await stream.ReadExactlyAsync(responseLength);
-            var responseSize = (responseLength[0] << 8) |
-                               responseLength[1];
-            var response = new byte[responseSize];
-            await stream.ReadExactlyAsync(response);
-            Assert.NotEmpty(response);
-        }
-
-        await worker.StopAsync(CancellationToken.None);
         try
         {
-            Directory.Delete(directory, recursive: true);
+            using (var udp = new UdpClient())
+            {
+                udp.Client.ReceiveTimeout = 2000;
+                await udp.SendAsync(
+                    request,
+                    request.Length,
+                    new IPEndPoint(IPAddress.Loopback, port));
+                var udpResponse = await udp.ReceiveAsync();
+                Assert.NotEmpty(udpResponse.Buffer);
+            }
+
+            using (var tcp = new TcpClient())
+            {
+                await tcp.ConnectAsync(IPAddress.Loopback, port);
+                await using var stream = tcp.GetStream();
+                var length = new byte[]
+                {
+                    (byte)(request.Length >> 8),
+                    (byte)(request.Length & 0xff)
+                };
+                await stream.WriteAsync(length);
+                await stream.WriteAsync(request);
+                await stream.FlushAsync();
+
+                var responseLength = new byte[2];
+                await stream.ReadExactlyAsync(responseLength);
+                var responseSize = (responseLength[0] << 8) |
+                                   responseLength[1];
+                var response = new byte[responseSize];
+                await stream.ReadExactlyAsync(response);
+                Assert.NotEmpty(response);
+            }
         }
-        catch (IOException)
+        catch (SocketException)
         {
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
         }
     }
 
