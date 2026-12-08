@@ -1,4 +1,6 @@
 {
+  "Name": "English",
+  "Flag": "us.png",
   "AppTitle": "ParentalControl",
   "AppSubtitle": "Device protection and maintenance",
   "Refresh": "Refresh",

@@ -31,6 +31,17 @@ per aggiungere una lingua, basta aggiungere la voce in configurazione e il relat
 file JSON, senza modificare o ricompilare il codice WPF. Se il JSON non viene
 trovato o una chiave manca, viene usato italiano come fallback.
 
+Ogni file `Localization/Locales/<cultura>.json` può configurare anche:
+
+- `Name`: nome visualizzato nel selettore;
+- `Flag`: nome di un'immagine locale, percorso assoluto/relativo, URI `file://`
+  oppure URI `pack://`.
+
+I metadati della localizzazione prevalgono su `ParentalControl.Ui.Languages`
+in `appsettings.json`. Immagini relative vengono cercate prima nella directory
+di installazione e poi in `Assets/Flags`; in caso di assenza viene usato il
+globo predefinito.
+
 ## Lingua
 
 La barra superiore include un selettore per:

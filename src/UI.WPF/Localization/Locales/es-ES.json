@@ -1,4 +1,6 @@
 {
+  "Name": "Español",
+  "Flag": "es.png",
   "AppTitle": "ParentalControl",
   "AppSubtitle": "Protección y mantenimiento del dispositivo",
   "Refresh": "Actualizar",

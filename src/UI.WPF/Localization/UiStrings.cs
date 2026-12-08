@@ -174,6 +174,26 @@ public static class UiStrings
                             property.Value.GetString() ?? "";
                     }
                 }
+
+                var existing = LanguageDefinitions.GetValueOrDefault(culture);
+                var localeName = values.TryGetValue("Name", out var configuredName)
+                    ? configuredName
+                    : existing?.Name;
+                var localeFlag = values.TryGetValue("Flag", out var configuredFlag)
+                    ? configuredFlag
+                    : existing?.Flag;
+                if (!string.IsNullOrWhiteSpace(localeName))
+                {
+                    LanguageDefinitions[culture] = new LanguageDefinition(
+                        culture,
+                        localeName,
+                        string.IsNullOrWhiteSpace(localeFlag)
+                            ? "global.png"
+                            : localeFlag);
+                }
+
+                values.Remove("Name");
+                values.Remove("Flag");
                 Translations[culture] = values;
             }
             catch (JsonException)

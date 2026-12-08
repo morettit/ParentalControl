@@ -30,6 +30,16 @@ drapeau. Les textes proviennent de
 seulement une entrée de configuration et son fichier JSON, sans recompilation
 WPF. Les fichiers ou clés absents utilisent l'italien comme repli.
 
+Chaque fichier `Localization/Locales/<culture>.json` peut définir :
+
+- `Name` : nom affiché dans le sélecteur ;
+- `Flag` : nom d'image local, chemin absolu/relatif, URI `file://` ou URI `pack://`.
+
+Les métadonnées du fichier local prennent le pas sur
+`ParentalControl.Ui.Languages` dans `appsettings.json`. Les images relatives sont
+cherchées dans le répertoire d'installation puis dans `Assets/Flags`; en cas
+d'absence, le globe par défaut est utilisé.
+
 ## Écrans
 
 ### Validation des entrées

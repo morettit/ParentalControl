@@ -111,6 +111,23 @@ public sealed class ManagementCoverageTests
     }
 
     [Theory]
+    [InlineData("it-IT", "Italiano", "it.png")]
+    [InlineData("en-US", "English", "us.png")]
+    [InlineData("es-ES", "Español", "es.png")]
+    [InlineData("fr-FR", "Français", "fr.png")]
+    public void UiStrings_LoadsLanguageMetadataFromLocale(
+        string culture,
+        string expectedName,
+        string expectedFlag)
+    {
+        var definition = UiStrings.GetLanguageDefinition(culture);
+
+        Assert.NotNull(definition);
+        Assert.Equal(expectedName, definition.Name);
+        Assert.Equal(expectedFlag, definition.Flag);
+    }
+
+    [Theory]
     [InlineData("it-IT", "Da verificare")]
     [InlineData("en-US", "To verify")]
     [InlineData("es-ES", "Por verificar")]

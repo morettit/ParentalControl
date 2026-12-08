@@ -34,6 +34,15 @@ adding a language only requires a configuration entry and locale JSON file,
 without changing or recompiling the WPF code. Missing files or keys fall back
 to Italian.
 
+Each `Localization/Locales/<culture>.json` file can also define:
+
+- `Name`: display name in the language selector;
+- `Flag`: local image name, absolute/relative path, `file://` URI or `pack://` URI.
+
+Locale metadata takes precedence over `ParentalControl.Ui.Languages` in
+`appsettings.json`. Relative images are resolved from the installation directory
+and then from `Assets/Flags`; missing images fall back to the default globe.
+
 
 ## Screenshots
 

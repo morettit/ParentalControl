@@ -30,6 +30,15 @@ PNG de bandera. Los textos se cargan desde
 una entrada de configuración y su archivo JSON, sin recompilar el código WPF.
 Los archivos o claves que falten usan italiano como respaldo.
 
+Cada archivo `Localization/Locales/<cultura>.json` puede definir:
+
+- `Name`: nombre mostrado en el selector;
+- `Flag`: nombre de imagen local, ruta absoluta/relativa, URI `file://` o URI `pack://`.
+
+Los metadatos del idioma prevalecen sobre `ParentalControl.Ui.Languages`
+en `appsettings.json`. Las imágenes relativas se buscan primero en el directorio
+de instalación y después en `Assets/Flags`; si no existen, se usa el globo.
+
 ## Pantallas
 
 ### Validación de entradas
