@@ -1,0 +1,62 @@
+name: Configure SonarCloud Quality Gate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  configure-quality-gate:
+    name: Configure project quality gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure coverage threshold
+        shell: bash
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: morettit_ParentalControl
+          SONAR_GATE_NAME: ParentalControl-60
+        run: |
+          set -euo pipefail
+
+          base_url="https://sonarcloud.io/api/qualitygates"
+          auth="-u ${SONAR_TOKEN}:"
+
+          list=$(curl -sS $auth "${base_url}/list")
+          gate_id=$(printf '%s' "$list" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((str(g["id"]) for g in d["qualitygates"] if g["name"]=="ParentalControl-60"), ""))')
+
+          if [ -z "$gate_id" ]; then
+            create_result=$(curl -sS -f $auth -X POST "${base_url}/create" --data-urlencode "name=${SONAR_GATE_NAME}")
+            list=$(curl -sS $auth "${base_url}/list")
+            gate_id=$(printf '%s' "$list" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((str(g["id"]) for g in d["qualitygates"] if g["name"]=="ParentalControl-60"), ""))')
+          fi
+
+          if [ -z "$gate_id" ]; then
+            echo "Could not find or create the Sonar quality gate"
+            exit 1
+          fi
+
+          show=$(curl -sS $auth "${base_url}/show" --get --data-urlencode "name=${SONAR_GATE_NAME}")
+          condition_id=$(printf '%s' "$show" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((str(c["id"]) for c in d["conditions"] if c["metric"]=="coverage"), ""))')
+
+          if [ -n "$condition_id" ]; then
+            curl -sS -f $auth -X POST "${base_url}/update_condition" \
+              --data-urlencode "id=${condition_id}" \
+              --data-urlencode "metric=coverage" \
+              --data-urlencode "op=LT" \
+              --data-urlencode "error=60"
+          else
+            curl -sS -f $auth -X POST "${base_url}/create_condition" \
+              --data-urlencode "gateName=${SONAR_GATE_NAME}" \
+              --data-urlencode "metric=coverage" \
+              --data-urlencode "op=LT" \
+              --data-urlencode "error=60"
+          fi
+
+          curl -sS -f $auth -X POST "${base_url}/select" \
+            --data-urlencode "gateName=${SONAR_GATE_NAME}" \
+            --data-urlencode "projectKey=${SONAR_PROJECT_KEY}"
+
+          echo "Assigned ${SONAR_GATE_NAME} (coverage < 60) to ${SONAR_PROJECT_KEY}"
