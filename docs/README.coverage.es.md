@@ -32,10 +32,10 @@ Medición del 2026-12-08.
 
 | Métrica | Resultado |
 |---|---:|
-| Cobertura de líneas | 67,37 % |
-| Cobertura de ramas | 61,21 % |
-| Líneas cubiertas | 1687 de 2504 |
-| Ramas cubiertas | 524 de 852 |
+| Cobertura de líneas | 66,97 % |
+| Cobertura de ramas | 57,90 % |
+| Líneas cubiertas | 1677 de 2504 |
+| Ramas cubiertas | 425 de 734 |
 | Métodos cubiertos | Cobertura actualizado |
 | Pruebas | 151 funcionales + 11 SAST |
 
@@ -44,7 +44,7 @@ Medición del 2026-12-08.
 | ParentalControl | 39,0 % |
 | ParentalControl.Configuration | 100,0 % |
 | ParentalControl.Management | 76,5 % |
-| ParentalControl.Tracking | 84,2 % |
+| ParentalControl.Tracking | 83,0 % |
 | ParentalControl.UI.WPF | 71,2 % |
 
 | Componente | Cobertura de líneas |

@@ -171,8 +171,8 @@ La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione aggi
 
 - 151 test funzionali superati;
 - 11 test SAST superati;
-- 67,37% line coverage;
-- 61,21% branch coverage;
+- 66,97% line coverage;
+- 57,90% branch coverage;
 - `SQLiteTrackingStore`: 99,3%;
 - `TrackingRecord`: 100%;
 - `CategoryListDownloader`: 48,2%;

@@ -14,7 +14,7 @@
 | UI WPF | Microsoft.Extensions.Configuration | 10.0.0 |
 | UI WPF | Microsoft.Extensions.Configuration.Binder | 10.0.0 |
 | UI WPF | Microsoft.Extensions.Configuration.Json | 10.0.0 |
-| Tests | coverlet.collector, Microsoft.NET.Test.Sdk, xunit | Current |
+| Tests | coverlet.collector 10.1.1, Microsoft.NET.Test.Sdk 18.13.0, xunit 2.9.3, xunit.runner.visualstudio 4.0.2 | Current |
 
 ## Project references
 

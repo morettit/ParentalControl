@@ -14,13 +14,13 @@
 | UI WPF | Microsoft.Extensions.Configuration | 10.0.0 | Caricamento della configurazione |
 | UI WPF | Microsoft.Extensions.Configuration.Binder | 10.0.0 | Binding verso opzioni tipizzate |
 | UI WPF | Microsoft.Extensions.Configuration.Json | 10.0.0 | Lettura di `appsettings.json` |
-| Tests | coverlet.collector | 6.0.4 | Raccolta Cobertura |
-| Tests | Microsoft.NET.Test.Sdk | 17.14.1 | Runtime dei test |
+| Tests | coverlet.collector | 10.1.1 | Raccolta Cobertura |
+| Tests | Microsoft.NET.Test.Sdk | 18.13.0 | Runtime dei test |
 | Tests | xunit | 2.9.3 | Framework di test |
-| Tests | xunit.runner.visualstudio | 3.1.4 | Adattatore Visual Studio |
-| Tests.SAST | Microsoft.NET.Test.Sdk | 17.14.1 | Runtime dei test SAST |
+| Tests | xunit.runner.visualstudio | 4.0.2 | Adattatore Visual Studio |
+| Tests.SAST | Microsoft.NET.Test.Sdk | 18.13.0 | Runtime dei test SAST |
 | Tests.SAST | xunit | 2.9.3 | Framework dei test SAST |
-| Tests.SAST | xunit.runner.visualstudio | 3.1.4 | Adattatore Visual Studio |
+| Tests.SAST | xunit.runner.visualstudio | 4.0.2 | Adattatore Visual Studio |
 
 Il comando seguente elenca i pacchetti diretti e transitivi di ogni progetto:
 
