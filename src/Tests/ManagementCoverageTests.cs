@@ -2,6 +2,7 @@ using System.IO;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using ParentalControl.Application;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 using ParentalControl.UI.WPF;
@@ -623,6 +624,91 @@ public sealed class ManagementCoverageTests
                     originalAppSettings);
             }
 
+            try
+            {
+                Directory.Delete(tempDirectory, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ProtectionRunner_CLIStatusIntegrityBackupRepairAndReset()
+    {
+        var tempDirectory = Path.Combine(
+            Path.GetTempPath(),
+            Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDirectory);
+        var appSettingsPath = Path.Combine(
+            AppContext.BaseDirectory,
+            "appsettings.json");
+        var originalAppSettings = File.Exists(appSettingsPath)
+            ? await File.ReadAllTextAsync(appSettingsPath)
+            : null;
+
+        var databasePath = Path.Combine(tempDirectory, "tracking.db");
+        var backupDirectory = Path.Combine(tempDirectory, "backups");
+        var root = new JsonObject
+        {
+            ["ParentalControl"] = new JsonObject
+            {
+                ["BlockedDomains"] = new JsonArray("example.com"),
+                ["CategoryLists"] = new JsonObject(),
+                ["RefreshIntervalMinutes"] = 60,
+                ["UpdateHostsFile"] = false,
+                ["Tracking"] = new JsonObject
+                {
+                    ["Enabled"] = true,
+                    ["DatabasePath"] = databasePath,
+                    ["BackupDirectory"] = backupDirectory,
+                    ["BackupCount"] = 3,
+                    ["SchemaVersion"] = 2,
+                    ["DnsPort"] = 53,
+                    ["UpstreamDns"] = "1.1.1.1"
+                }
+            }
+        };
+        await File.WriteAllTextAsync(
+            appSettingsPath,
+            root.ToJsonString(new JsonSerializerOptions
+            {
+                WriteIndented = true
+            }));
+
+        var originalOut = Console.Out;
+        var originalError = Console.Error;
+        await using var output = new StringWriter();
+        await using var error = new StringWriter();
+        Console.SetOut(output);
+        Console.SetError(error);
+
+        try
+        {
+            Assert.Equal(0, await ProtectionRunner.StatusAsync());
+            Assert.Contains("\"TrackingEnabled\": true", output.ToString());
+
+            Assert.Equal(0, await ProtectionRunner.IntegrityCheckAsync());
+            Assert.Equal(0, await ProtectionRunner.BackupDatabaseAsync());
+            Assert.Equal(0, await ProtectionRunner.RepairDatabaseAsync());
+            Assert.Equal(2, await ProtectionRunner.ResetDatabaseAsync(false));
+            Assert.Equal(0, await ProtectionRunner.ResetDatabaseAsync(true));
+
+            Assert.Equal(0, await ProtectionRunner.ApplyNowAsync());
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+            Console.SetError(originalError);
+            if (originalAppSettings is null)
+            {
+                File.Delete(appSettingsPath);
+            }
+            else
+            {
+                await File.WriteAllTextAsync(appSettingsPath, originalAppSettings);
+            }
             try
             {
                 Directory.Delete(tempDirectory, recursive: true);

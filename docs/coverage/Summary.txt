@@ -1,27 +1,27 @@
 Summary
-  Generated on: 09/12/2026 - 09:08:13
-  Coverage date: 09/12/2026 - 09:07:53
+  Generated on: 09/12/2026 - 09:16:07
+  Coverage date: 09/12/2026 - 09:15:17
   Parser: Cobertura
   Assemblies: 5
   Classes: 36
   Files: 27
-  Line coverage: 69.3%
-  Covered lines: 1999
-  Uncovered lines: 884
+  Line coverage: 71.2%
+  Covered lines: 2053
+  Uncovered lines: 830
   Coverable lines: 2883
   Total lines: 5273
-  Branch coverage: 61.4% (579 of 942)
-  Covered branches: 579
+  Branch coverage: 62.3% (587 of 942)
+  Covered branches: 587
   Total branches: 942
-  Method coverage: 79.4% (290 of 365)
-  Full method coverage: 66.3% (242 of 365)
-  Covered methods: 290
-  Fully covered methods: 242
+  Method coverage: 80.8% (295 of 365)
+  Full method coverage: 67.6% (247 of 365)
+  Covered methods: 295
+  Fully covered methods: 247
   Total methods: 365
 
-ParentalControl                                                                                                                                     43.3%
+ParentalControl                                                                                                                                     49.4%
   ParentalControl.Application.CliCommandDispatcher                                                                                                   100%
-  ParentalControl.Application.ProtectionRunner                                                                                                      39.4%
+  ParentalControl.Application.ProtectionRunner                                                                                                      77.9%
   ParentalControl.Application.ProtectionStatusSnapshot                                                                                               100%
   ParentalControl.Application.ProtectionWorker                                                                                                      62.5%
   ParentalControl.Blocklists.CategoryListDownloader                                                                                                 98.9%
@@ -42,14 +42,14 @@ ParentalControl.Management                                                      
   ParentalControl.Management.TaskSchedulerService                                                                                                   72.7%
   ParentalControl.Management.TrackingMaintenanceService                                                                                              100%
 
-ParentalControl.Tracking                                                                                                                            83.3%
+ParentalControl.Tracking                                                                                                                            84.8%
   ParentalControl.Tracking.HistoryAggregate                                                                                                         66.6%
   ParentalControl.Tracking.HistoryQueryResult                                                                                                        100%
   ParentalControl.Tracking.HistorySummary                                                                                                            100%
   ParentalControl.Tracking.SQLiteRecoveryService                                                                                                    88.2%
   ParentalControl.Tracking.SQLiteTrackingStore                                                                                                      97.9%
   ParentalControl.Tracking.TrackingRecord                                                                                                            100%
-  ParentalControl.Tracking.TrackingWorker                                                                                                           66.5%
+  ParentalControl.Tracking.TrackingWorker                                                                                                           70.2%
 
 ParentalControl.UI.WPF                                                                                                                              73.2%
   ParentalControl.UI.WPF.App                                                                                                                        16.8%
