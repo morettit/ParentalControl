@@ -28,29 +28,29 @@ Il target 80% si applica al codice di produzione, non al numero dei test.
 
 ## Baseline attuale
 
-Misurazione: 2026-12-09.
+Misurazione: 2026-12-10.
 
 | Metrica | Risultato |
 |---|---:|
-| Line coverage | 79,3% |
-| Branch coverage | 68,5% |
-| Linee coperte | 2453 di 3091 |
-| Rami coperti | 736 di 1073 |
-| Metodi coperti | 379 di 439 (86,3%) |
-| Line coverage senza codice di integrazione | 86,3% |
-| Branch coverage senza codice di integrazione | 73,6% |
-| Test | 219 funzionali + 11 SAST |
+| Line coverage | 81,0% |
+| Branch coverage | 68,9% |
+| Linee coperte | 2683 di 3311 |
+| Rami coperti | 780 di 1131 |
+| Metodi coperti | 405 di 467 (86,7%) |
+| Line coverage senza codice di integrazione | 87,0% |
+| Branch coverage senza codice di integrazione | 73,3% |
+| Test | 231 funzionali + 11 SAST |
 
 Il codice di integrazione escluso, come in SonarCloud e Codecov, è `Program.cs`,
 `App.xaml.cs` e `WindowsRegistration.cs`.
 
 | Assembly | Line coverage |
 |---|---:|
-| ParentalControl | 67,8% |
+| ParentalControl | 74,7% |
 | ParentalControl.Configuration | 100,0% |
-| ParentalControl.Management | 97,6% |
-| ParentalControl.Tracking | 89,9% |
-| ParentalControl.UI.WPF | 76,0% |
+| ParentalControl.Management | 97,8% |
+| ParentalControl.Tracking | 90,2% |
+| ParentalControl.UI.WPF | 76,1% |
 
 | Componente | Line coverage |
 |---|---:|
@@ -58,11 +58,11 @@ Il codice di integrazione escluso, come in SonarCloud e Codecov, è `Program.cs`
 | SQLiteRecoveryService | 95,3% |
 | BlocklistComposer | 100,0% |
 | CategoryListDownloader | 99,0% |
-| HostsBlocker | 97,0% |
+| HostsBlocker | 97,1% |
 | DnsMessage | 93,2% |
-| TrackingWorker | 75,9% |
+| TrackingWorker | 79,1% |
 
-Il gate 80% è raggiunto sulle linee del codice testabile, non ancora sui rami.
+Il gate 80% è raggiunto sulle linee, ora anche sull'intero codice di produzione; non ancora sui rami.
 
 ## Report
 

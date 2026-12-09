@@ -4,6 +4,7 @@ using System.Windows.Media.Imaging;
 using System.IO;
 using Microsoft.Extensions.Configuration;
 using ParentalControl.Configuration;
+using ParentalControl.Management;
 using ParentalControl.UI.WPF.Localization;
 
 namespace ParentalControl.UI.WPF;
@@ -38,12 +39,11 @@ public partial class App : Application
     {
         base.OnStartup(e);
         var language = "it-IT";
-        var path = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
+        var path = InstallationPaths.ResolveSettingsPath(AppContext.BaseDirectory);
         if (File.Exists(path))
         {
             var builder = new ConfigurationBuilder()
-                .SetBasePath(AppContext.BaseDirectory)
-                .AddJsonFile("appsettings.json", optional: false);
+                .AddJsonFile(path, optional: false);
             var options = builder.Build()
                 .GetSection(ProtectionOptions.SectionName)
                 .Get<ProtectionOptions>();

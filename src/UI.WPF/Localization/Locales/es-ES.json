@@ -29,7 +29,6 @@
   "SettingsTitle": "Configuración del sistema",
   "SettingsDescription": "Modifica un campo a la vez. Los valores se validan antes de guardar.",
   "RefreshBlocklist": "Actualización de blocklist (minutos)",
-  "DnsPort": "Puerto DNS",
   "DnsUpstream": "DNS upstream",
   "DatabaseSqlite": "Base SQLite",
   "BackupDirectory": "Directorio de copia",
@@ -65,7 +64,6 @@
   ,"RefreshStatus": "Actualizar estado"
   ,"QuickActionsDescription": "Comprueba los datos, crea una copia de seguridad o repara la base cuando sea necesario."
   ,"RefreshMinutesHint": "Valor comprendido entre 5 y 1440 minutos."
-  ,"DnsPortHint": "Puerto local TCP/UDP. El valor predeterminado es 53."
   ,"DnsAddressHint": "Dirección IP del servidor DNS, con puerto opcional (p. ej. 1.1.1.1 o 1.1.1.1:53)."
   ,"DatabaseMaintenance": "Mantenimiento de base de datos"
   ,"DatabaseMaintenanceDescription": "Estas operaciones modifican los datos locales. Conserva una copia antes de restablecer."
@@ -94,7 +92,6 @@
   ,"HistoryLoaded": "Historial cargado"
   ,"BlockedDomainAdded": "Dominio bloqueado añadido"
   ,"ValidationRefreshInterval": "Intervalo de actualización"
-  ,"ValidationDnsPort": "Puerto DNS"
   ,"ValidationDnsAddress": "Introduce la dirección IPv4/IPv6 del servidor DNS, con puerto opcional."
   ,"ValidationDatabasePath": "Introduce una ruta absoluta válida para la base."
   ,"ValidationBackupDirectory": "Introduce una ruta absoluta válida para las copias."
@@ -144,4 +141,5 @@
   ,"ValidationRange": "{0}: introduce un valor entre {1} y {2}."
   ,"ValidationCategoryName": "El nombre de la categoría es obligatorio."
   ,"ValidationCategoryUrl": "URL de categoría no válida: {0}"
+  ,"SettingsRequireAdministrator": "Ejecute la interfaz como administrador para modificar el archivo de configuración"
 }

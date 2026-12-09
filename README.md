@@ -75,6 +75,17 @@ Modificare `appsettings.json`:
 Il file `appsettings.json` accanto all'eseguibile prevale sempre sui valori predefiniti
 incorporati nell'eseguibile: le chiavi assenti dal file mantengono il valore predefinito.
 
+Una volta installata la protezione, il servizio legge la copia protetta
+`C:\Program Files\ParentalControl\appsettings.json`, modificabile solo dagli amministratori;
+l'interfaccia WPF modifica automaticamente quel file, che reinstallazioni e aggiornamenti
+conservano: il file accanto all'eseguibile serve solo come configurazione iniziale. Le modifiche
+salvate vengono applicate
+entro pochi secondi, senza riavviare il servizio o il task: domini e categorie vengono
+riapplicati subito, DNS upstream e tracciamento valgono per le query successive. Un file non
+valido o assente viene ignorato e restano attive le ultime impostazioni valide. Solo
+`Tracking.DnsPort` (predefinita `53`, non esposta nell'interfaccia perché Windows interroga i
+server DNS delle schede di rete solo sulla porta 53) richiede il riavvio.
+
 La configurazione può scaricare blocklist mantenute da StevenBlack/hosts o da fonti mirror,
 convertirle in domini validi e aggiornare il file `hosts`. La copia scaricata
 viene salvata in `C:\ProgramData\ParentalControl\lists` e viene usata se la rete non e disponibile.
@@ -177,17 +188,17 @@ La scelta viene salvata in `ParentalControl.Ui.Language` nell'`appsettings.json`
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione aggiornata registra:
 
-- 219 test funzionali superati;
+- 231 test funzionali superati;
 - 11 test SAST superati;
-- 79,3% line coverage e 68,5% branch coverage su tutto il codice di produzione;
-- 86,3% line coverage e 73,6% branch coverage escludendo il codice di integrazione non
+- 81,0% line coverage e 68,9% branch coverage su tutto il codice di produzione;
+- 87,0% line coverage e 73,3% branch coverage escludendo il codice di integrazione non
   testabile (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`), come in SonarCloud e Codecov;
 - `SQLiteTrackingStore`: 98,6%;
 - `SQLiteRecoveryService`: 95,3%;
 - `CategoryListDownloader`: 99,0%;
-- `HostsBlocker`: 97,0%;
+- `HostsBlocker`: 97,1%;
 - `DnsMessage`: 93,2%;
-- `TrackingWorker`: 75,9%.
+- `TrackingWorker`: 79,1%.
 
 Il report completo e i comandi ripetibili sono descritti in
 [docs/README.coverage.md](docs/README.coverage.md).
@@ -368,6 +379,11 @@ Il diagramma delle responsabilità mostra i tre worker principali.
 
 ```mermaid
 classDiagram
+    class ProtectionSettingsMonitor {
+        +CurrentValue
+        +OnChange()
+        +Reload()
+    }
     class ProtectionWorker {
         +ExecuteAsync()
         -ApplyAsync()
@@ -399,6 +415,8 @@ classDiagram
         +DownloadAsync()
     }
 
+    ProtectionSettingsMonitor <-- ProtectionWorker
+    ProtectionSettingsMonitor <-- TrackingWorker
     ProtectionWorker --> HostsBlocker
     ProtectionWorker --> BlocklistComposer
     BlocklistComposer --> CategoryListDownloader
@@ -413,6 +431,7 @@ Il processo operativo, rappresentato come diagramma di flusso BPMN-simile:
 ```mermaid
 flowchart TD
     Start(["Avvio servizio/task"])
+    Saved(["Salvataggio di appsettings.json"])
     Config["Carica appsettings.json"]
     Sources["Scarica liste per categoria"]
     Parse["Normalizza e deduplica domini"]
@@ -428,6 +447,7 @@ flowchart TD
     Wait["Attendi prossimo ciclo"]
 
     Start --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    Saved --> Config
     DNS --> Query
     Query -->|Sì| ResponseBlock --> Batch
     Query -->|No| Forward --> Wait

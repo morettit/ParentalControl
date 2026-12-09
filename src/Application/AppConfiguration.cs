@@ -2,6 +2,8 @@ using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
 using ParentalControl.Tracking;
@@ -30,8 +32,12 @@ public static class AppConfiguration
             Configuration = configuration
         });
 
-        builder.Services.Configure<ProtectionOptions>(
-            builder.Configuration.GetSection(ProtectionOptions.SectionName));
+        builder.Services.AddSingleton(provider => new ProtectionSettingsMonitor(
+            contentRoot,
+            provider.GetRequiredService<ILogger<ProtectionSettingsMonitor>>(),
+            args: args));
+        builder.Services.AddSingleton<IOptionsMonitor<ProtectionOptions>>(provider =>
+            provider.GetRequiredService<ProtectionSettingsMonitor>());
         builder.Services.AddSingleton<HostsBlocker>();
         builder.Services.AddSingleton<CategoryListDownloader>();
         builder.Services.AddSingleton<BlocklistComposer>();
@@ -46,18 +52,23 @@ public static class AppConfiguration
         return builder;
     }
 
-    public static IConfigurationRoot Build(string baseDirectory)
+    public static IConfigurationRoot Build(string baseDirectory, string[]? args = null)
     {
         var settingsPath = Path.Combine(Path.GetFullPath(baseDirectory), SettingsFileName);
-        return new ConfigurationBuilder()
+        var builder = new ConfigurationBuilder()
             .AddInMemoryCollection(ReadEmbeddedDefaults(settingsPath))
-            .AddJsonFile(settingsPath, optional: true, reloadOnChange: false)
-            .Build();
+            .AddJsonFile(settingsPath, optional: true, reloadOnChange: false);
+        if (args is not null)
+        {
+            // Same precedence as the service host: environment variables, then arguments.
+            builder.AddEnvironmentVariables().AddCommandLine(args);
+        }
+        return builder.Build();
     }
 
-    public static ProtectionOptions LoadOptions(string baseDirectory)
+    public static ProtectionOptions LoadOptions(string baseDirectory, string[]? args = null)
     {
-        return Build(baseDirectory)
+        return Build(baseDirectory, args)
             .GetSection(ProtectionOptions.SectionName)
             .Get<ProtectionOptions>()
             ?? new ProtectionOptions();

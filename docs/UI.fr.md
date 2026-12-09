@@ -50,7 +50,6 @@ Les champs affichent les erreurs en ligne et bloquent la sauvegarde jusqu'à val
 - URL HTTP/HTTPS;
 - nom de domaine valide;
 - nombre entier dans les limites;
-- port DNS 1-65535;
 - chemins absolus;
 - DNS upstream saisi comme adresse IP avec un port facultatif (`1.1.1.1` ou `1.1.1.1:53`),
   différent du proxy local lui-même.
@@ -72,6 +71,23 @@ Pendant l'exécution d'une commande, son bouton est désactivé ; toute erreur s
 barre d'état. Les paramètres sont enregistrés en remplaçant `appsettings.json` de façon atomique ;
 l'ancien fichier est conservé sous `appsettings.json.backup-<horodatage>` (10 dernières copies).
 
+### Fichier de paramètres et application immédiate
+
+- Après la première installation, même sans rouvrir l'interface, l'UI lit et enregistre
+  `C:\Program Files\ParentalControl\appsettings.json`, le fichier utilisé par le service ;
+  avant, elle utilise `appsettings.json` à côté de l'exécutable, que l'installation copie comme
+  configuration initiale. La copie installée est conservée lors de la suppression de la tâche et
+  n'est jamais écrasée par une réinstallation ou une mise à jour.
+- Seuls les administrateurs peuvent modifier le dossier installé : sans élévation,
+  l'enregistrement est refusé et la barre d'état demande d'exécuter l'interface en tant
+  qu'administrateur.
+- Le service applique le fichier enregistré en quelques secondes, sans redémarrage. Les listes
+  sont de nouveau téléchargées uniquement si les domaines, les catégories ou la gestion du
+  fichier hosts changent ; la langue, le DNS amont et le suivi ne nécessitent aucun
+  téléchargement.
+- Le port du proxy DNS local n'est pas modifiable depuis l'interface : Windows n'interroge les
+  serveurs DNS des cartes réseau que sur le port 53. Une valeur `Tracking.DnsPort` saisie à la
+  main dans le fichier est conservée lors de l'enregistrement.
 
 ## Captures d'écran
 

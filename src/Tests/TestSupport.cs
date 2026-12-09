@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using Microsoft.Extensions.Options;
 
 namespace ParentalControl.Tests;
 
@@ -218,4 +219,64 @@ public sealed class ConsoleCollection
 {
     // Tests that redirect the process-wide Console run alone to avoid interleaved output.
     public const string Name = "Console";
+}
+
+internal static class TestOptionsMonitor
+{
+    public static TestOptionsMonitor<T> Create<T>(T value)
+    {
+        return new TestOptionsMonitor<T>(value);
+    }
+}
+
+// Lets a test publish new settings exactly like a saved appsettings.json would.
+internal sealed class TestOptionsMonitor<T>(T value) : IOptionsMonitor<T>
+{
+    private readonly List<Action<T, string?>> _listeners = [];
+
+    public T CurrentValue { get; private set; } = value;
+
+    public T Value => CurrentValue;
+
+    public T Get(string? name)
+    {
+        return CurrentValue;
+    }
+
+    public IDisposable OnChange(Action<T, string?> listener)
+    {
+        lock (_listeners)
+        {
+            _listeners.Add(listener);
+        }
+        return new Subscription(() =>
+        {
+            lock (_listeners)
+            {
+                _listeners.Remove(listener);
+            }
+        });
+    }
+
+    public void Set(T value)
+    {
+        CurrentValue = value;
+        Action<T, string?>[] listeners;
+        lock (_listeners)
+        {
+            listeners = _listeners.ToArray();
+        }
+        foreach (var listener in listeners)
+        {
+            listener(value, Options.DefaultName);
+        }
+    }
+
+    private sealed class Subscription(Action dispose) : IDisposable
+    {
+        public void Dispose()
+        {
+            dispose();
+        }
+    }
 }

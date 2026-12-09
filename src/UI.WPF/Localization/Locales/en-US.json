@@ -29,7 +29,6 @@
   "SettingsTitle": "System configuration",
   "SettingsDescription": "Change one field at a time. Values are validated before saving.",
   "RefreshBlocklist": "Blocklist refresh (minutes)",
-  "DnsPort": "DNS port",
   "DnsUpstream": "DNS upstream",
   "DatabaseSqlite": "SQLite database",
   "BackupDirectory": "Backup directory",
@@ -65,7 +64,6 @@
   ,"RefreshStatus": "Refresh status"
   ,"QuickActionsDescription": "Verify data, create a backup or repair the database when necessary."
   ,"RefreshMinutesHint": "Value from 5 to 1440 minutes."
-  ,"DnsPortHint": "Local TCP/UDP port. The default value is 53."
   ,"DnsAddressHint": "IP address of the DNS server, with an optional port (e.g. 1.1.1.1 or 1.1.1.1:53)."
   ,"DatabaseMaintenance": "Database maintenance"
   ,"DatabaseMaintenanceDescription": "These operations modify local data. Keep a backup before resetting."
@@ -94,7 +92,6 @@
   ,"HistoryLoaded": "History loaded"
   ,"BlockedDomainAdded": "Blocked domain added"
   ,"ValidationRefreshInterval": "Refresh interval"
-  ,"ValidationDnsPort": "DNS port"
   ,"ValidationDnsAddress": "Enter the IPv4/IPv6 address of the DNS server, with an optional port."
   ,"ValidationDatabasePath": "Enter a valid absolute database path."
   ,"ValidationBackupDirectory": "Enter a valid absolute backup directory."
@@ -144,4 +141,5 @@
   ,"ValidationRange": "{0}: enter a value between {1} and {2}."
   ,"ValidationCategoryName": "The category name is required."
   ,"ValidationCategoryUrl": "Invalid category URL: {0}"
+  ,"SettingsRequireAdministrator": "Run the interface as administrator to change the settings file"
 }

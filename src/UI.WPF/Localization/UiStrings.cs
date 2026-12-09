@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using ParentalControl.Management;
 
 namespace ParentalControl.UI.WPF.Localization;
 
@@ -89,7 +90,7 @@ public static class UiStrings
 
     private static void LoadAppSettings()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
+        var path = InstallationPaths.ResolveSettingsPath(AppContext.BaseDirectory);
         if (!File.Exists(path))
         {
             return;

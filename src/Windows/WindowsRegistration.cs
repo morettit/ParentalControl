@@ -1,6 +1,7 @@
 using System.Security.Principal;
 using ParentalControl.Application;
 using ParentalControl.Configuration;
+using ParentalControl.Management;
 
 namespace ParentalControl.Windows;
 
@@ -186,31 +187,10 @@ public static class WindowsRegistration
         var sourceDirectory = Path.GetFullPath(
             Path.GetDirectoryName(executablePath)
             ?? AppContext.BaseDirectory);
-        var programFiles = Environment.GetFolderPath(
-            Environment.SpecialFolder.ProgramFiles);
-        var destinationDirectory = Path.Combine(
-            programFiles,
-            "ParentalControl");
+        var destinationDirectory = InstallationPaths.ProtectedDirectory;
         Directory.CreateDirectory(destinationDirectory);
 
-        await Task.Run(() =>
-        {
-            foreach (var sourceFile in Directory.GetFiles(
-                         sourceDirectory,
-                         "*",
-                         SearchOption.AllDirectories))
-            {
-                var relativePath = Path.GetRelativePath(
-                    sourceDirectory,
-                    sourceFile);
-                var destinationFile = Path.Combine(
-                    destinationDirectory,
-                    relativePath);
-                Directory.CreateDirectory(
-                    Path.GetDirectoryName(destinationFile)!);
-                File.Copy(sourceFile, destinationFile, overwrite: true);
-            }
-        });
+        await Task.Run(() => CopyApplicationFiles(sourceDirectory, destinationDirectory));
 
         var protectedExecutable = Path.Combine(
             destinationDirectory,
@@ -223,7 +203,7 @@ public static class WindowsRegistration
 
         var protectedAppSettings = Path.Combine(
             destinationDirectory,
-            "appsettings.json");
+            InstallationPaths.SettingsFileName);
         if (!File.Exists(protectedAppSettings))
         {
             using var stream = typeof(WindowsRegistration).Assembly
@@ -241,6 +221,36 @@ public static class WindowsRegistration
             "icacls.exe",
             BuildAclArguments(destinationDirectory));
         return protectedExecutable;
+    }
+
+    // An existing settings file is never replaced: once installed it is the configuration
+    // edited from the UI, so reinstalling or updating must not restore the copy shipped next
+    // to the executable, which only seeds the first installation.
+    public static void CopyApplicationFiles(
+        string sourceDirectory,
+        string destinationDirectory)
+    {
+        var destinationRoot = Path.GetFullPath(destinationDirectory);
+        var installedSettings = Path.Combine(
+            destinationRoot,
+            InstallationPaths.SettingsFileName);
+        foreach (var sourceFile in Directory.GetFiles(
+                     sourceDirectory,
+                     "*",
+                     SearchOption.AllDirectories))
+        {
+            var destinationFile = Path.Combine(
+                destinationRoot,
+                Path.GetRelativePath(sourceDirectory, sourceFile));
+            if (string.Equals(destinationFile, installedSettings, StringComparison.OrdinalIgnoreCase) &&
+                File.Exists(destinationFile))
+            {
+                continue;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(destinationFile)!);
+            File.Copy(sourceFile, destinationFile, overwrite: true);
+        }
     }
 
     private static bool IsAdministrator()

@@ -28,29 +28,29 @@ The 80% target applies to production source code and is not a test-count target.
 
 ## Current baseline
 
-Measurement date: 2026-12-09.
+Measurement date: 2026-12-10.
 
 | Metric | Result |
 |---|---:|
-| Line coverage | 79.3% |
-| Branch coverage | 68.5% |
-| Covered lines | 2453 of 3091 |
-| Covered branches | 736 of 1073 |
-| Covered methods | 379 of 439 (86.3%) |
-| Line coverage without integration code | 86.3% |
-| Branch coverage without integration code | 73.6% |
-| Test count | 219 functional + 11 SAST |
+| Line coverage | 81.0% |
+| Branch coverage | 68.9% |
+| Covered lines | 2683 of 3311 |
+| Covered branches | 780 of 1131 |
+| Covered methods | 405 of 467 (86.7%) |
+| Line coverage without integration code | 87.0% |
+| Branch coverage without integration code | 73.3% |
+| Test count | 231 functional + 11 SAST |
 
 The excluded integration code, as in SonarCloud and Codecov, is `Program.cs`, `App.xaml.cs`
 and `WindowsRegistration.cs`.
 
 | Assembly | Line coverage |
 |---|---:|
-| ParentalControl | 67.8% |
+| ParentalControl | 74.7% |
 | ParentalControl.Configuration | 100.0% |
-| ParentalControl.Management | 97.6% |
-| ParentalControl.Tracking | 89.9% |
-| ParentalControl.UI.WPF | 76.0% |
+| ParentalControl.Management | 97.8% |
+| ParentalControl.Tracking | 90.2% |
+| ParentalControl.UI.WPF | 76.1% |
 
 | Component | Line coverage |
 |---|---:|
@@ -58,11 +58,11 @@ and `WindowsRegistration.cs`.
 | SQLiteRecoveryService | 95.3% |
 | BlocklistComposer | 100.0% |
 | CategoryListDownloader | 99.0% |
-| HostsBlocker | 97.0% |
+| HostsBlocker | 97.1% |
 | DnsMessage | 93.2% |
-| TrackingWorker | 75.9% |
+| TrackingWorker | 79.1% |
 
-The 80% gate is met for lines of testable code, not yet for branches.
+The 80% gate is met for lines, now across all production code too; not yet for branches.
 
 ## Reports
 

@@ -83,7 +83,6 @@ Fields show inline errors and block save until values are valid:
 - HTTP/HTTPS category URL;
 - valid single-host domain;
 - integer within configured ranges;
-- DNS port from 1 to 65535;
 - absolute database and backup paths;
 - upstream DNS written as an IP address with an optional port (`1.1.1.1` or `1.1.1.1:53`),
   different from the local proxy itself.
@@ -103,6 +102,22 @@ Validation messages are localized in every supported language.
 While a command runs its button is disabled; any error is shown in the status bar.
 Settings are saved by atomically replacing `appsettings.json`; the previous file is kept as
 `appsettings.json.backup-<timestamp>` (last 10 copies).
+
+### Settings file and live application
+
+- After the first installation, even without reopening the interface, the UI reads and saves
+  `C:\Program Files\ParentalControl\appsettings.json`, the file used by the service; before that
+  it uses `appsettings.json` next to the executable, which the installation copies as the initial
+  configuration. The installed copy is kept when the task is removed and is never overwritten by
+  a reinstall or an update.
+- Only administrators can change the installed folder: without elevation the save is rejected
+  and the status bar asks to run the interface as administrator.
+- The service applies the saved file within a few seconds, without restarting. Block lists are
+  downloaded again only when domains, categories or hosts-file management change; language,
+  upstream DNS and tracking changes need no download.
+- The local DNS proxy port cannot be changed from the interface: Windows queries network adapter
+  DNS servers on port 53 only. A `Tracking.DnsPort` value set by hand in the file is preserved
+  when saving.
 
 ## Operational flow
 

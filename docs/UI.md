@@ -105,7 +105,6 @@ I campi mostrano errori in linea e impediscono il salvataggio finché i valori n
 - URL HTTP/HTTPS valida;
 - dominio di un singolo host valido;
 - numero intero entro i range configurati;
-- porta DNS tra 1 e 65535;
 - percorso database e backup assoluti;
 - DNS upstream indicato come indirizzo IP con porta facoltativa (`1.1.1.1` oppure
   `1.1.1.1:53`), diverso dal proxy locale stesso.
@@ -114,6 +113,23 @@ I messaggi di validazione sono tradotti in tutte le lingue disponibili. Durante 
 un comando il relativo pulsante è disabilitato e qualsiasi errore viene mostrato nella barra di
 stato. Il salvataggio sostituisce `appsettings.json` in modo atomico e conserva la versione
 precedente come `appsettings.json.backup-<timestamp>` (ultime 10 copie).
+
+### File delle impostazioni e applicazione
+
+- Dopo la prima installazione, anche senza riaprire l'interfaccia, la UI legge e salva
+  `C:\Program Files\ParentalControl\appsettings.json`, cioè il file usato dal servizio; prima usa
+  `appsettings.json` accanto all'eseguibile, che l'installazione copia come configurazione
+  iniziale. La copia installata resta anche dopo la rimozione del task e non viene sovrascritta
+  da reinstallazioni o aggiornamenti.
+- La cartella installata è modificabile solo dagli amministratori: senza elevazione il
+  salvataggio viene rifiutato e la barra di stato indica di avviare l'interfaccia come
+  amministratore.
+- Il servizio applica il file salvato entro pochi secondi, senza riavvio. Le blocklist vengono
+  riscaricate solo se cambiano domini, categorie o gestione del file hosts; lingua, DNS upstream
+  e tracciamento non richiedono nuovi download.
+- La porta del proxy DNS locale non è modificabile dall'interfaccia: Windows interroga i server
+  DNS delle schede di rete solo sulla porta 53. Un valore `Tracking.DnsPort` inserito a mano nel
+  file viene conservato dal salvataggio.
 
 ### Stato
 

@@ -51,6 +51,11 @@ Les deux commandes d'installation copient d'abord l'application dans
 `C:\Program Files\ParentalControl`. L'interface installe et supprime la tâche en exécutant
 `--install-task` et `--uninstall-task` avec une demande d'élévation UAC.
 
+La tâche et le service relisent `C:\Program Files\ParentalControl\appsettings.json` quelques
+secondes après chaque enregistrement : inutile de les réinstaller ou de les redémarrer, sauf pour
+modifier `Tracking.DnsPort`. Une réinstallation met à jour l'application mais conserve le fichier
+de paramètres existant.
+
 ## Base de données
 
 `--integrity-check`, `--backup-db`, `--repair-db` et `--reset-db --yes` utilisent le service

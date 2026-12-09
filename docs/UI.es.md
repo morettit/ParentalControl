@@ -49,7 +49,6 @@ Los campos muestran errores en línea y bloquean el guardado hasta que sean vál
 - URL HTTP/HTTPS;
 - dominio válido;
 - número entero dentro del rango;
-- puerto DNS 1-65535;
 - rutas absolutas;
 - DNS upstream escrito como dirección IP con puerto opcional (`1.1.1.1` o `1.1.1.1:53`),
   distinto del propio proxy local.
@@ -68,6 +67,22 @@ Los mensajes de validación están traducidos en todos los idiomas disponibles.
 Mientras un comando se ejecuta, su botón queda deshabilitado; cualquier error se muestra en la
 barra de estado. La configuración se guarda reemplazando `appsettings.json` de forma atómica; el
 archivo anterior se conserva como `appsettings.json.backup-<fecha>` (últimas 10 copias).
+
+### Archivo de configuración y aplicación inmediata
+
+- Tras la primera instalación, incluso sin volver a abrir la interfaz, la UI lee y guarda
+  `C:\Program Files\ParentalControl\appsettings.json`, el archivo que usa el servicio; antes usa
+  `appsettings.json` junto al ejecutable, que la instalación copia como configuración inicial. La
+  copia instalada se conserva al eliminar la tarea y nunca se sobrescribe al reinstalar o
+  actualizar.
+- Solo los administradores pueden modificar la carpeta instalada: sin elevación el guardado se
+  rechaza y la barra de estado pide ejecutar la interfaz como administrador.
+- El servicio aplica el archivo guardado en pocos segundos, sin reiniciar. Las listas se
+  descargan de nuevo solo si cambian dominios, categorías o la gestión del archivo hosts; idioma,
+  DNS upstream y seguimiento no requieren descargas.
+- El puerto del proxy DNS local no se puede cambiar desde la interfaz: Windows consulta los
+  servidores DNS de los adaptadores solo en el puerto 53. Un valor `Tracking.DnsPort` escrito a
+  mano en el archivo se conserva al guardar.
 
 ## Capturas de pantalla
 

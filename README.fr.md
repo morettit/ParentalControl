@@ -66,7 +66,6 @@ Configurer `appsettings.json` :
       "DatabasePath": "C:\\ProgramData\\ParentalControl\\data\\tracking.db",
       "FlushIntervalSeconds": 30,
       "RetentionMaintenanceIntervalHours": 24,
-      "DnsPort": 53,
       "UpstreamDns": "1.1.1.1"
     }
   }
@@ -75,6 +74,18 @@ Configurer `appsettings.json` :
 
 Le fichier `appsettings.json` placé à côté de l'exécutable prévaut toujours sur les valeurs par
 défaut intégrées à l'exécutable : les clés absentes du fichier conservent leur valeur par défaut.
+
+Une fois la protection installée, le service lit la copie protégée
+`C:\Program Files\ParentalControl\appsettings.json`, modifiable uniquement par les
+administrateurs ; l'interface WPF modifie automatiquement ce fichier, que les réinstallations et
+mises à jour conservent : le fichier à côté de l'exécutable ne sert que de configuration
+initiale. Les modifications
+enregistrées sont appliquées en quelques secondes, sans redémarrer le service ni la tâche :
+domaines et catégories sont appliqués de nouveau immédiatement, tandis que le DNS amont et le
+suivi s'appliquent aux requêtes suivantes. Un fichier invalide ou absent est ignoré et les
+derniers paramètres valides restent actifs. Seul `Tracking.DnsPort` (`53` par défaut, absent de
+l'interface car Windows n'interroge les serveurs DNS des cartes réseau que sur le port 53)
+nécessite un redémarrage.
 
 Chaque catégorie contient uniquement :
 
@@ -225,6 +236,11 @@ flowchart LR
 
 ```mermaid
 classDiagram
+    class ProtectionSettingsMonitor {
+        +CurrentValue
+        +OnChange()
+        +Reload()
+    }
     class ProtectionWorker {
         +ExecuteAsync()
         -ApplyAsync()
@@ -246,6 +262,8 @@ classDiagram
         +InstallTaskAsync()
     }
 
+    ProtectionSettingsMonitor <-- ProtectionWorker
+    ProtectionSettingsMonitor <-- TrackingWorker
     ProtectionWorker --> HostsBlocker
     ProtectionWorker --> BlocklistComposer
     BlocklistComposer --> CategoryListDownloader
@@ -258,6 +276,7 @@ classDiagram
 ```mermaid
 flowchart TD
     Start(["Démarrage Windows"])
+    Saved(["appsettings.json enregistré"])
     Config["Charge appsettings.json"]
     Sources["Télécharge les listes"]
     Parse["Normalise et déduplique"]
@@ -273,6 +292,7 @@ flowchart TD
     Wait["Attends le prochain cycle"]
 
     Start --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    Saved --> Config
     DNS --> Decision
     Decision -->|Oui| Block --> Batch
     Decision -->|Non| Forward --> Wait
@@ -311,9 +331,9 @@ La base SQLite, les migrations SQL et le recovery sont décrits dans
 
 ## SAST et couverture
 
-La dernière mesure avec Cobertura indique 219 tests fonctionnels et 11 tests SAST réussis,
-avec 79,3 % de couverture des lignes et 68,5 % des branches sur tout le code de production, et
-86,3 % des lignes et 73,6 % des branches en excluant le code d'intégration non testable
+La dernière mesure avec Cobertura indique 231 tests fonctionnels et 11 tests SAST réussis,
+avec 81,0 % de couverture des lignes et 68,9 % des branches sur tout le code de production, et
+87,0 % des lignes et 73,3 % des branches en excluant le code d'intégration non testable
 (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`), comme dans SonarCloud et Codecov.
 Voir [docs/README.coverage.fr.md](docs/README.coverage.fr.md) et
 [docs/SECURITY-REVIEW.fr.md](docs/SECURITY-REVIEW.fr.md).
@@ -326,9 +346,9 @@ Composants principaux:
 - `SQLiteTrackingStore`: 98,6% lignes;
 - `SQLiteRecoveryService`: 95,3% lignes;
 - `CategoryListDownloader`: 99,0% lignes;
-- `HostsBlocker`: 97,0% lignes;
+- `HostsBlocker`: 97,1% lignes;
 - `DnsMessage`: 93,2% lignes;
-- `TrackingWorker`: 75,9% lignes.
+- `TrackingWorker`: 79,1% lignes.
 
 L'objectif des lignes est atteint sur le code testable ; les branches restent sous 80 % et le
 reste exige des tests d'intégration Windows pour l'installeur, le pare-feu, le service et la

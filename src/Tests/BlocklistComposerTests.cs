@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using ParentalControl.Application;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
@@ -112,7 +111,7 @@ public sealed class BlocklistComposerTests
     public async Task ProtectionWorker_UpdatesTheDnsMapEvenWhenASourceFails()
     {
         using var cache = new TemporaryDirectory();
-        var options = Options.Create(new ProtectionOptions
+        var options = TestOptionsMonitor.Create(new ProtectionOptions
         {
             Tracking = new TrackingOptions { Enabled = false }
         });
@@ -143,10 +142,10 @@ public sealed class BlocklistComposerTests
     }
 
     [Fact]
-    public async Task ProtectionWorker_KeepsThePreviousMapWhenNothingIsAvailable()
+    public async Task ProtectionWorker_KeepsThePreviousBlocksWhenEveryConfiguredSourceIsUnreachable()
     {
         using var cache = new TemporaryDirectory();
-        var options = Options.Create(new ProtectionOptions());
+        var options = TestOptionsMonitor.Create(new ProtectionOptions());
         var tracking = new TrackingWorker(NullLogger<TrackingWorker>.Instance, options);
         tracking.UpdateBlockedDomains(new Dictionary<string, string>
         {
@@ -161,17 +160,140 @@ public sealed class BlocklistComposerTests
 
         await worker.ApplyAsync(new ProtectionOptions
         {
-            UpdateHostsFile = false
+            UpdateHostsFile = false,
+            CategoryLists = new Dictionary<string, CategoryListOptions>
+            {
+                ["adult"] = new()
+                {
+                    Enabled = true,
+                    Urls = [$"http://127.0.0.1:{TestNetwork.FindClosedTcpPort()}/list.txt"]
+                }
+            }
         }, CancellationToken.None);
 
         Assert.Equal("adult", tracking.FindCategory("previous.example"));
     }
 
     [Fact]
+    public async Task ProtectionWorker_ClearsTheBlocksWhenNothingIsConfiguredAnyMore()
+    {
+        using var directory = new TemporaryDirectory();
+        var hostsPath = directory.Combine("hosts");
+        await File.WriteAllTextAsync(hostsPath, HostsBlocker.MergeManagedHostsContent(
+            "127.0.0.1 localhost\r\n",
+            HostsBlocker.BuildHostEntries(["previous.example"])));
+        var flushes = 0;
+        var options = TestOptionsMonitor.Create(new ProtectionOptions());
+        var tracking = new TrackingWorker(NullLogger<TrackingWorker>.Instance, options);
+        tracking.UpdateBlockedDomains(new Dictionary<string, string>
+        {
+            ["previous.example"] = "adult"
+        });
+        var worker = new ProtectionWorker(
+            NullLogger<ProtectionWorker>.Instance,
+            options,
+            new HostsBlocker(NullLogger<HostsBlocker>.Instance)
+            {
+                HostsPath = hostsPath,
+                FlushDnsCache = () =>
+                {
+                    flushes++;
+                    return Task.CompletedTask;
+                }
+            },
+            CreateComposer(directory),
+            tracking);
+
+        await worker.ApplyAsync(new ProtectionOptions(), CancellationToken.None);
+
+        Assert.Null(tracking.FindCategory("previous.example"));
+        Assert.DoesNotContain("previous.example", await File.ReadAllTextAsync(hostsPath));
+        Assert.Contains("localhost", await File.ReadAllTextAsync(hostsPath));
+        Assert.Equal(1, flushes);
+    }
+
+    [Fact]
+    public async Task ProtectionWorker_AppliesSavedSettingsWithoutRestarting()
+    {
+        using var cache = new TemporaryDirectory();
+        var options = TestOptionsMonitor.Create(new ProtectionOptions
+        {
+            BlockedDomains = ["first.example"],
+            UpdateHostsFile = false,
+            Tracking = new TrackingOptions { Enabled = false }
+        });
+        var tracking = new TrackingWorker(NullLogger<TrackingWorker>.Instance, options);
+        var worker = new ProtectionWorker(
+            NullLogger<ProtectionWorker>.Instance,
+            options,
+            new HostsBlocker(NullLogger<HostsBlocker>.Instance),
+            CreateComposer(cache),
+            tracking);
+
+        await worker.StartAsync(CancellationToken.None);
+        try
+        {
+            Assert.True(await WaitUntilAsync(() => tracking.FindCategory("first.example") is not null));
+
+            options.Set(new ProtectionOptions
+            {
+                BlockedDomains = ["second.example"],
+                UpdateHostsFile = false,
+                Tracking = new TrackingOptions { Enabled = false }
+            });
+
+            Assert.True(await WaitUntilAsync(() => tracking.FindCategory("second.example") is not null));
+            Assert.Null(tracking.FindCategory("first.example"));
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public void ProtectionWorker_OnlyBlockSourceChangesRequireANewDownload()
+    {
+        var applied = new ProtectionOptions
+        {
+            BlockedDomains = ["configured.example"],
+            CategoryLists = new Dictionary<string, CategoryListOptions>
+            {
+                ["adult"] = new() { Enabled = true, Urls = ["https://example.org/adult.txt"] }
+            }
+        };
+
+        Assert.True(ProtectionWorker.HaveSameBlockSources(applied, new ProtectionOptions
+        {
+            BlockedDomains = ["configured.example"],
+            CategoryLists = new Dictionary<string, CategoryListOptions>
+            {
+                ["adult"] = new() { Enabled = true, Urls = ["https://example.org/adult.txt"] }
+            },
+            RefreshIntervalMinutes = 15,
+            Tracking = new TrackingOptions { Enabled = false },
+            Ui = new UiOptions { Language = "en-US" }
+        }));
+        Assert.False(ProtectionWorker.HaveSameBlockSources(applied, new ProtectionOptions
+        {
+            BlockedDomains = ["configured.example"],
+            CategoryLists = new Dictionary<string, CategoryListOptions>
+            {
+                ["adult"] = new() { Enabled = false, Urls = ["https://example.org/adult.txt"] }
+            }
+        }));
+        Assert.False(ProtectionWorker.HaveSameBlockSources(applied, new ProtectionOptions
+        {
+            BlockedDomains = ["other.example"],
+            CategoryLists = applied.CategoryLists
+        }));
+    }
+
+    [Fact]
     public async Task ProtectionWorker_AppliesTheProtectionWhenStartedAndStopsCleanly()
     {
         using var cache = new TemporaryDirectory();
-        var options = Options.Create(new ProtectionOptions
+        var options = TestOptionsMonitor.Create(new ProtectionOptions
         {
             BlockedDomains = ["configured.example"],
             UpdateHostsFile = false,
@@ -204,5 +326,19 @@ public sealed class BlocklistComposerTests
                 NullLogger<CategoryListDownloader>.Instance,
                 cache.Path),
             NullLogger<BlocklistComposer>.Instance);
+    }
+
+    private static async Task<bool> WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (!condition())
+        {
+            if (DateTime.UtcNow >= deadline)
+            {
+                return false;
+            }
+            await Task.Delay(20);
+        }
+        return true;
     }
 }

@@ -219,11 +219,6 @@ public sealed class ManagementCoverageTests
         viewModel.RefreshIntervalText = "60";
         Assert.Empty(viewModel[nameof(MainViewModel.RefreshIntervalText)]);
 
-        viewModel.DnsPortText = "65536";
-        Assert.NotEmpty(viewModel[nameof(MainViewModel.DnsPortText)]);
-        viewModel.DnsPortText = "53";
-        Assert.Empty(viewModel[nameof(MainViewModel.DnsPortText)]);
-
         viewModel.UpstreamDns = "not a dns name!";
         Assert.NotEmpty(viewModel[nameof(MainViewModel.UpstreamDns)]);
         viewModel.UpstreamDns = "1.1.1.1";
@@ -397,14 +392,14 @@ public sealed class ManagementCoverageTests
     }
 
     [Theory]
-    [InlineData("127.0.0.1", "53", true)]
-    [InlineData("[::1]", "53", true)]
-    [InlineData("127.0.0.1:5353", "53", false)]
-    [InlineData("[::1]:5353", "53", false)]
-    [InlineData("1.1.1.1", "53", false)]
+    [InlineData("127.0.0.1", 53, true)]
+    [InlineData("[::1]", 53, true)]
+    [InlineData("127.0.0.1:5353", 53, false)]
+    [InlineData("[::1]:5353", 53, false)]
+    [InlineData("1.1.1.1", 53, false)]
     public void MainViewModel_DetectsUpstreamPointingToTheLocalProxy(
         string upstream,
-        string dnsPort,
+        int dnsPort,
         bool expected)
     {
         Assert.Equal(expected, MainViewModel.IsLocalProxyAddress(upstream, dnsPort));
@@ -428,7 +423,6 @@ public sealed class ManagementCoverageTests
         var viewModel = new MainViewModel
         {
             RefreshIntervalText = "4",
-            DnsPortText = "70000",
             UpstreamDns = "",
             DatabasePath = "",
             BackupDirectory = "",
@@ -437,7 +431,6 @@ public sealed class ManagementCoverageTests
         };
 
         Assert.NotEmpty(viewModel[nameof(MainViewModel.RefreshIntervalText)]);
-        Assert.NotEmpty(viewModel[nameof(MainViewModel.DnsPortText)]);
         Assert.NotEmpty(viewModel[nameof(MainViewModel.UpstreamDns)]);
         Assert.NotEmpty(viewModel[nameof(MainViewModel.DatabasePath)]);
         Assert.NotEmpty(viewModel[nameof(MainViewModel.BackupDirectory)]);
@@ -575,7 +568,7 @@ public sealed class ManagementCoverageTests
     public async Task MainViewModel_SaveSettingsReplacesTheFileAndKeepsABackup()
     {
         using var directory = new TemporaryDirectory();
-        var settingsPath = WriteSettings(directory);
+        var settingsPath = WriteSettings(directory, dnsPort: 5300);
         var viewModel = new MainViewModel(settingsPath, new FakeTaskScheduler())
         {
             RefreshIntervalText = "45",
@@ -589,8 +582,65 @@ public sealed class ManagementCoverageTests
         Assert.Equal(45, saved["ParentalControl"]!["RefreshIntervalMinutes"]!.GetValue<int>());
         Assert.Equal("9.9.9.9:5353", saved["ParentalControl"]!["Tracking"]!["UpstreamDns"]!.GetValue<string>());
         Assert.Null(saved["ParentalControl"]!["Tracking"]!["SchemaVersion"]);
+        // The DNS port is not editable in the UI: a value set by hand is preserved.
+        Assert.Equal(5300, saved["ParentalControl"]!["Tracking"]!["DnsPort"]!.GetValue<int>());
         Assert.Equal("kept", saved["Custom"]!.GetValue<string>());
         Assert.Single(Directory.GetFiles(directory.Path, "appsettings.json.backup-*"));
+        Assert.False(File.Exists(settingsPath + ".tmp"));
+    }
+
+    [Fact]
+    public async Task MainViewModel_SavesIntoTheProtectedCopyOnceTheProtectionIsInstalled()
+    {
+        using var directory = new TemporaryDirectory();
+        var localPath = WriteSettings(directory);
+        var installedDirectory = Directory.CreateDirectory(directory.Combine("installed")).FullName;
+        var installedPath = Path.Combine(installedDirectory, "appsettings.json");
+        var scheduler = new FakeTaskScheduler
+        {
+            // Simulates the deployment of the settings into the protected directory.
+            OnInstall = () => File.Copy(localPath, installedPath)
+        };
+        var viewModel = new MainViewModel(
+            () => InstallationPaths.ResolveSettingsPath(directory.Path, installedDirectory),
+            scheduler);
+
+        await viewModel.InstallTaskCommand.ExecuteAsync();
+        viewModel.RefreshIntervalText = "30";
+        await viewModel.SaveSettingsCommand.ExecuteAsync();
+
+        var installed = JsonNode.Parse(await File.ReadAllTextAsync(installedPath))!;
+        var local = JsonNode.Parse(await File.ReadAllTextAsync(localPath))!;
+        Assert.Equal(30, installed["ParentalControl"]!["RefreshIntervalMinutes"]!.GetValue<int>());
+        Assert.Equal(60, local["ParentalControl"]!["RefreshIntervalMinutes"]!.GetValue<int>());
+        Assert.Contains(installedPath, viewModel.StatusText);
+    }
+
+    [Fact]
+    public async Task MainViewModel_ExplainsThatProtectedSettingsRequireAnAdministrator()
+    {
+        using var directory = new TemporaryDirectory();
+        var settingsPath = WriteSettings(directory);
+        var original = await File.ReadAllTextAsync(settingsPath);
+        var viewModel = new MainViewModel(settingsPath, new FakeTaskScheduler())
+        {
+            RefreshIntervalText = "30"
+        };
+        File.SetAttributes(settingsPath, FileAttributes.ReadOnly);
+        try
+        {
+            await viewModel.SaveSettingsCommand.ExecuteAsync();
+        }
+        finally
+        {
+            foreach (var file in Directory.GetFiles(directory.Path))
+            {
+                File.SetAttributes(file, FileAttributes.Normal);
+            }
+        }
+
+        Assert.StartsWith(UiStrings.Get("SettingsRequireAdministrator"), viewModel.StatusText);
+        Assert.Equal(original, await File.ReadAllTextAsync(settingsPath));
         Assert.False(File.Exists(settingsPath + ".tmp"));
     }
 
@@ -602,7 +652,6 @@ public sealed class ManagementCoverageTests
         var original = File.ReadAllText(settingsPath);
         var viewModel = new MainViewModel(settingsPath, new FakeTaskScheduler())
         {
-            DnsPortText = "53",
             UpstreamDns = "127.0.0.1"
         };
 
@@ -647,7 +696,7 @@ public sealed class ManagementCoverageTests
         Assert.Contains("\"2026-12-08T12:00:00.0000000+00:00\"", csv);
     }
 
-    private static string WriteSettings(TemporaryDirectory directory)
+    private static string WriteSettings(TemporaryDirectory directory, int dnsPort = 53)
     {
         var root = new JsonObject
         {
@@ -665,7 +714,7 @@ public sealed class ManagementCoverageTests
                     ["BackupDirectory"] = directory.Combine("backups"),
                     ["BackupCount"] = 3,
                     ["SchemaVersion"] = 2,
-                    ["DnsPort"] = 53,
+                    ["DnsPort"] = dnsPort,
                     ["UpstreamDns"] = "1.1.1.1"
                 },
                 ["Ui"] = new JsonObject
@@ -686,6 +735,7 @@ public sealed class ManagementCoverageTests
     {
         public bool Installed { get; set; }
         public Exception? Failure { get; set; }
+        public Action? OnInstall { get; init; }
 
         public Task<bool> IsInstalledAsync(CancellationToken cancellationToken = default)
         {
@@ -696,9 +746,12 @@ public sealed class ManagementCoverageTests
 
         public Task<bool> InstallAsync(CancellationToken cancellationToken = default)
         {
-            return Failure is null
-                ? Task.FromResult(true)
-                : Task.FromException<bool>(Failure);
+            if (Failure is not null)
+            {
+                return Task.FromException<bool>(Failure);
+            }
+            OnInstall?.Invoke();
+            return Task.FromResult(true);
         }
 
         public Task<bool> RemoveAsync(CancellationToken cancellationToken = default)

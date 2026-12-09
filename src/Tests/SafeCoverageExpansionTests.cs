@@ -1,6 +1,5 @@
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using ParentalControl.Application;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
@@ -125,6 +124,31 @@ public sealed class SafeCoverageExpansionTests
     }
 
     [Fact]
+    public void CopyApplicationFiles_SeedsTheSettingsOnceAndKeepsThemOnReinstall()
+    {
+        using var directory = new TemporaryDirectory();
+        var source = Directory.CreateDirectory(directory.Combine("source")).FullName;
+        var installed = directory.Combine("installed");
+        File.WriteAllText(Path.Combine(source, "ParentalControl.exe"), "v1");
+        File.WriteAllText(Path.Combine(source, "appsettings.json"), "initial");
+        Directory.CreateDirectory(Path.Combine(source, "Localization"));
+        File.WriteAllText(Path.Combine(source, "Localization", "it-IT.json"), "{}");
+
+        WindowsRegistration.CopyApplicationFiles(source, installed);
+
+        Assert.Equal("initial", File.ReadAllText(Path.Combine(installed, "appsettings.json")));
+        Assert.True(File.Exists(Path.Combine(installed, "Localization", "it-IT.json")));
+
+        // Settings saved from the UI after the installation survive a reinstall or an update.
+        File.WriteAllText(Path.Combine(installed, "appsettings.json"), "edited");
+        File.WriteAllText(Path.Combine(source, "ParentalControl.exe"), "v2");
+        WindowsRegistration.CopyApplicationFiles(source, installed);
+
+        Assert.Equal("v2", File.ReadAllText(Path.Combine(installed, "ParentalControl.exe")));
+        Assert.Equal("edited", File.ReadAllText(Path.Combine(installed, "appsettings.json")));
+    }
+
+    [Fact]
     public void MainWindowNavigation_TestsValidAndInvalidTags()
     {
         Assert.True(MainWindow.TryGetNavigationIndex("0", out var dashboard));
@@ -246,7 +270,7 @@ public sealed class SafeCoverageExpansionTests
     public async Task ProtectionWorker_EmptyAndDisabledCategoriesAreSafe()
     {
         using var cache = new TemporaryDirectory();
-        var options = Options.Create(new ProtectionOptions
+        var options = TestOptionsMonitor.Create(new ProtectionOptions
         {
             Tracking = new TrackingOptions { Enabled = false }
         });

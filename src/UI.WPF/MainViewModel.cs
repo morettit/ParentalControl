@@ -21,7 +21,6 @@ namespace ParentalControl.UI.WPF;
 
 public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
 {
-    private const string SettingsFileName = "appsettings.json";
     private const int MaxSettingsBackups = 10;
     private static readonly JsonSerializerOptions IndentedJson = new()
     {
@@ -32,7 +31,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
     private readonly ITaskSchedulerService _taskScheduler;
     private readonly ITrackingQueryService _history;
     private readonly ProtectionOptions _options;
-    private readonly string _settingsPath;
+    private readonly Func<string> _resolveSettingsPath;
+    private string _settingsPath;
     private string _statusText = UiStrings.Get("Ready");
     private CategorySettingViewModel? _selectedCategory;
     private string _blockedDomain = "";
@@ -59,15 +59,25 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public MainViewModel()
-        : this(Path.Combine(AppContext.BaseDirectory, SettingsFileName))
+        : this(() => InstallationPaths.ResolveSettingsPath(AppContext.BaseDirectory))
     {
     }
 
     public MainViewModel(
         string settingsPath,
         ITaskSchedulerService? taskScheduler = null)
+        : this(() => settingsPath, taskScheduler)
     {
-        _settingsPath = Path.GetFullPath(settingsPath);
+    }
+
+    // The path is resolved again after installing or removing the protection: the installed
+    // service reads its own protected copy of the settings, not the file next to the UI.
+    public MainViewModel(
+        Func<string> resolveSettingsPath,
+        ITaskSchedulerService? taskScheduler = null)
+    {
+        _resolveSettingsPath = resolveSettingsPath;
+        _settingsPath = Path.GetFullPath(resolveSettingsPath());
         _options = LoadOptions(_settingsPath);
         _selectedLanguage = UiStrings.NormalizeCulture(
             _options.Ui.Language);
@@ -81,8 +91,6 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
                 TaskSchedulerService.CliExecutableName));
 
         RefreshIntervalText = _options.RefreshIntervalMinutes.ToString(
-            CultureInfo.InvariantCulture);
-        DnsPortText = _options.Tracking.DnsPort.ToString(
             CultureInfo.InvariantCulture);
         UpstreamDns = _options.Tracking.UpstreamDns;
         DatabasePath = _options.Tracking.DatabasePath;
@@ -315,23 +323,10 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
     }
 
     public string RefreshIntervalText { get; set; } = "";
-    private string _dnsPortText = "";
     private string _upstreamDns = "";
     private string _databasePath = "";
     private string _backupDirectory = "";
     private string _backupCountText = "";
-
-    public string DnsPortText
-    {
-        get => _dnsPortText;
-        set
-        {
-            _dnsPortText = value;
-            OnPropertyChanged();
-            // The upstream validation depends on the local port (self-forwarding loop check).
-            OnPropertyChanged(nameof(UpstreamDns));
-        }
-    }
 
     public string UpstreamDns
     {
@@ -423,11 +418,6 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
                 5,
                 1440,
                 UiStrings.Get("ValidationRefreshInterval")),
-            nameof(DnsPortText) => ValidateInteger(
-                DnsPortText,
-                1,
-                65535,
-                UiStrings.Get("ValidationDnsPort")),
             nameof(UpstreamDns) => ValidateUpstreamDns(),
             nameof(DatabasePath) => IsValidAbsolutePath(DatabasePath)
                 ? ""
@@ -582,6 +572,10 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
         {
             StatusText = UiStrings.Get("CliNotFound");
         }
+        finally
+        {
+            _settingsPath = Path.GetFullPath(_resolveSettingsPath());
+        }
     }
 
     private async Task RemoveTaskAsync()
@@ -596,6 +590,10 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
         catch (FileNotFoundException)
         {
             StatusText = UiStrings.Get("CliNotFound");
+        }
+        finally
+        {
+            _settingsPath = Path.GetFullPath(_resolveSettingsPath());
         }
     }
 
@@ -613,7 +611,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
         catch (Exception exception) when (
             exception is IOException or UnauthorizedAccessException or JsonException)
         {
-            ReportError(exception);
+            ReportSettingsError(exception);
         }
     }
 
@@ -626,6 +624,23 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
             return Task.CompletedTask;
         }
 
+        try
+        {
+            WriteSettings(BuildSettingsDocument(), keepBackup: true);
+            StatusText = $"{UiStrings.Get("SettingsSaved")}:\n{_settingsPath}";
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            ReportSettingsError(exception);
+        }
+        return Task.CompletedTask;
+    }
+
+    // The local DNS port is not editable: Windows only queries adapter DNS servers on port 53,
+    // so any value already present in the file is preserved as is.
+    private JsonObject BuildSettingsDocument()
+    {
         var root = ReadSettings();
         var parental = GetOrCreateObject(root, "ParentalControl");
         parental["RefreshIntervalMinutes"] =
@@ -637,8 +652,6 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
                 .ToArray());
 
         var tracking = GetOrCreateObject(parental, "Tracking");
-        tracking["DnsPort"] =
-            int.Parse(DnsPortText, CultureInfo.InvariantCulture);
         tracking[nameof(UpstreamDns)] = UpstreamDns.Trim();
         tracking[nameof(DatabasePath)] = DatabasePath.Trim();
         tracking[nameof(BackupDirectory)] = BackupDirectory.Trim();
@@ -669,10 +682,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
             };
         }
         parental["CategoryLists"] = categoryLists;
-
-        WriteSettings(root, keepBackup: true);
-        StatusText = $"{UiStrings.Get("SettingsSaved")}:\n{_settingsPath}";
-        return Task.CompletedTask;
+        return root;
     }
 
     private JsonObject ReadSettings()
@@ -698,7 +708,15 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
 
         var temporaryPath = _settingsPath + ".tmp";
         File.WriteAllText(temporaryPath, root.ToJsonString(IndentedJson));
-        File.Move(temporaryPath, _settingsPath, overwrite: true);
+        try
+        {
+            File.Move(temporaryPath, _settingsPath, overwrite: true);
+        }
+        catch
+        {
+            File.Delete(temporaryPath);
+            throw;
+        }
     }
 
     private void PruneSettingsBackups()
@@ -1011,7 +1029,6 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
         var errors = new[]
         {
             this[nameof(RefreshIntervalText)],
-            this[nameof(DnsPortText)],
             this[nameof(UpstreamDns)],
             this[nameof(DatabasePath)],
             this[nameof(BackupDirectory)],
@@ -1058,7 +1075,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
         {
             return UiStrings.Get("ValidationDnsAddress");
         }
-        return IsLocalProxyAddress(UpstreamDns, DnsPortText)
+        return IsLocalProxyAddress(UpstreamDns, _options.Tracking.DnsPort)
             ? UiStrings.Get("ValidationDnsLoop")
             : "";
     }
@@ -1069,16 +1086,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
         return DnsEndpointParser.TryParse(value, out _);
     }
 
-    public static bool IsLocalProxyAddress(string upstream, string dnsPortText)
+    public static bool IsLocalProxyAddress(string upstream, int dnsPort)
     {
         return DnsEndpointParser.TryParse(upstream, out var endpoint) &&
                IPAddress.IsLoopback(endpoint.Address) &&
-               int.TryParse(
-                   dnsPortText,
-                   NumberStyles.Integer,
-                   CultureInfo.InvariantCulture,
-                   out var port) &&
-               endpoint.Port == port;
+               endpoint.Port == dnsPort;
     }
 
     public static bool IsValidAbsolutePath(string value)
@@ -1133,6 +1145,17 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
     private void ReportError(Exception exception)
     {
         StatusText = $"{UiStrings.Get("OperationFailed")}: {exception.Message}";
+    }
+
+    // The installed settings file is writable by administrators only.
+    private void ReportSettingsError(Exception exception)
+    {
+        if (exception is UnauthorizedAccessException)
+        {
+            StatusText = $"{UiStrings.Get("SettingsRequireAdministrator")}:\n{_settingsPath}";
+            return;
+        }
+        ReportError(exception);
     }
 
     private void OnPropertyChanged(

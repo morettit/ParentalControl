@@ -2,8 +2,11 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
+using ParentalControl.Application;
 using ParentalControl.Configuration;
 using ParentalControl.Tracking;
 
@@ -211,27 +214,180 @@ public sealed class DnsProxyTests
         Assert.Equal(2_500, (await ReadRecordsAsync(options.Value.Tracking)).Count);
     }
 
-    private static IOptions<ProtectionOptions> CreateOptions(
+    [Fact]
+    public async Task SavedSettings_SwitchTheUpstreamAndEnableRecordingWithoutRestarting()
+    {
+        using var directory = new TemporaryDirectory();
+        using var upstream = new FakeUpstream(respond: true);
+        var options = CreateOptions(directory, upstream: "dns.google", trackingEnabled: false);
+        var worker = await StartAsync(options);
+        try
+        {
+            var allowed = TestDns.BuildQuery(0x0808, "allowed.example");
+            var failed = await TestDns.QueryUdpAsync(worker.DnsEndpoint!, allowed, ReplyTimeout);
+            Assert.Equal(2, TestDns.ResponseCode(failed));
+
+            options.Set(CreateSettings(directory, upstream.Address, trackingEnabled: true));
+
+            var relayed = await TestDns.QueryUdpAsync(worker.DnsEndpoint!, allowed, ReplyTimeout);
+            Assert.Equal(TestDns.BuildUpstreamAnswer(allowed), relayed);
+            Assert.True(await WaitUntilAsync(() => File.Exists(options.Value.Tracking.DatabasePath)));
+            await TestDns.QueryUdpAsync(
+                worker.DnsEndpoint!,
+                TestDns.BuildQuery(0x0909, "blocked.example"),
+                ReplyTimeout);
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
+
+        var recorded = await ReadRecordsAsync(options.Value.Tracking);
+        Assert.Equal("blocked.example", Assert.Single(recorded).Domain);
+    }
+
+    [Fact]
+    public async Task SavedSettings_MoveTheDatabaseWithoutRestarting()
+    {
+        using var directory = new TemporaryDirectory();
+        var options = CreateOptions(directory, upstream: "127.0.0.1:1");
+        var original = options.Value.Tracking;
+        var worker = await StartAsync(options);
+        try
+        {
+            Assert.True(await WaitUntilAsync(() => File.Exists(original.DatabasePath)));
+
+            options.Set(CreateSettings(directory, "127.0.0.1:1", databaseName: "moved.db"));
+
+            Assert.True(await WaitUntilAsync(() => File.Exists(directory.Combine("moved.db"))));
+            await TestDns.QueryUdpAsync(
+                worker.DnsEndpoint!,
+                TestDns.BuildQuery(0x0a0a, "blocked.example"),
+                ReplyTimeout);
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
+
+        Assert.Single(await ReadRecordsAsync(options.Value.Tracking));
+        Assert.Empty(await ReadRecordsAsync(original));
+    }
+
+    // End to end through the real service host and file watcher. Hosts file, tracking and
+    // category downloads are disabled, and the proxy listens on an ephemeral port, so the
+    // machine is never modified.
+    [Fact]
+    public async Task SavingTheSettingsFile_ReconfiguresTheRunningService()
+    {
+        using var directory = new TemporaryDirectory();
+        using var upstream = new FakeUpstream(respond: true);
+        var settingsPath = directory.Combine(AppConfiguration.SettingsFileName);
+        await File.WriteAllTextAsync(settingsPath, BuildServiceSettings("first.example", "dns.google"));
+        var builder = AppConfiguration.CreateHostBuilder([], directory.Path);
+        builder.Logging.ClearProviders();
+        using var host = builder.Build();
+        var worker = host.Services.GetRequiredService<TrackingWorker>();
+
+        await host.StartAsync();
+        try
+        {
+            Assert.True(await worker.DnsProxyReady.WaitAsync(ReplyTimeout));
+            Assert.True(await WaitUntilAsync(() => worker.FindCategory("first.example") is not null));
+
+            // Saved exactly like the UI does: a temporary file atomically replaces the settings.
+            await File.WriteAllTextAsync(
+                settingsPath + ".tmp",
+                BuildServiceSettings("second.example", upstream.Address));
+            File.Move(settingsPath + ".tmp", settingsPath, overwrite: true);
+
+            Assert.True(await WaitUntilAsync(() => worker.FindCategory("second.example") is not null));
+            Assert.Null(worker.FindCategory("first.example"));
+            var query = TestDns.BuildQuery(0x0b0b, "first.example");
+            var expected = TestDns.BuildUpstreamAnswer(query);
+            Assert.Equal(expected, await QueryUntilAsync(worker.DnsEndpoint!, query, expected));
+        }
+        finally
+        {
+            await host.StopAsync();
+        }
+    }
+
+    private static string BuildServiceSettings(string blockedDomain, string upstream)
+    {
+        return $$"""
+            {
+              "ParentalControl": {
+                "BlockedDomains": [ "{{blockedDomain}}" ],
+                "UpdateHostsFile": false,
+                "Tracking": { "Enabled": false, "DnsPort": 0, "UpstreamDns": "{{upstream}}" }
+              }
+            }
+            """;
+    }
+
+    // The block list and the upstream are reconfigured by two independent listeners.
+    private static async Task<byte[]> QueryUntilAsync(
+        IPEndPoint server,
+        byte[] query,
+        byte[] expected)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (true)
+        {
+            var answer = await TestDns.QueryUdpAsync(server, query, ReplyTimeout);
+            if (answer.AsSpan().SequenceEqual(expected) || DateTime.UtcNow >= deadline)
+            {
+                return answer;
+            }
+            await Task.Delay(50);
+        }
+    }
+
+    private static TestOptionsMonitor<ProtectionOptions> CreateOptions(
         TemporaryDirectory directory,
         string upstream,
         bool trackingEnabled = true)
     {
-        return Options.Create(new ProtectionOptions
+        return TestOptionsMonitor.Create(CreateSettings(directory, upstream, trackingEnabled));
+    }
+
+    private static ProtectionOptions CreateSettings(
+        TemporaryDirectory directory,
+        string upstream,
+        bool trackingEnabled = true,
+        string databaseName = "tracking.db")
+    {
+        return new ProtectionOptions
         {
             Tracking = new TrackingOptions
             {
                 Enabled = trackingEnabled,
                 DnsPort = 0,
                 UpstreamDns = upstream,
-                DatabasePath = directory.Combine("tracking.db"),
+                DatabasePath = directory.Combine(databaseName),
                 BackupDirectory = directory.Combine("backups"),
                 FlushIntervalSeconds = 5
             }
-        });
+        };
+    }
+
+    private static async Task<bool> WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (!condition())
+        {
+            if (DateTime.UtcNow >= deadline)
+            {
+                return false;
+            }
+            await Task.Delay(20);
+        }
+        return true;
     }
 
     private static async Task<TrackingWorker> StartAsync(
-        IOptions<ProtectionOptions> options,
+        TestOptionsMonitor<ProtectionOptions> options,
         TimeSpan? upstreamTimeout = null)
     {
         var worker = new TrackingWorker(NullLogger<TrackingWorker>.Instance, options)

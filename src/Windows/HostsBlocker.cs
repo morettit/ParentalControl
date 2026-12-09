@@ -43,6 +43,12 @@ public sealed class HostsBlocker(ILogger<HostsBlocker> logger)
         return RemoveAsync(DefaultHostsPath, ClearDnsCacheAsync);
     }
 
+    // Removes the managed block when nothing is configured to be blocked any more.
+    public Task<bool> ClearAsync()
+    {
+        return RemoveAsync(HostsPath, FlushDnsCache);
+    }
+
     public static async Task<bool> RemoveAsync(string hostsPath, Func<Task> flushDnsCache)
     {
         if (!File.Exists(hostsPath))

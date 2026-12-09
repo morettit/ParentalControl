@@ -28,29 +28,29 @@ La cible de 80 % concerne le code de production, pas le nombre de tests.
 
 ## Base actuelle
 
-Mesure du 2026-12-09.
+Mesure du 2026-12-10.
 
 | Métrique | Résultat |
 |---|---:|
-| Couverture de lignes | 79,3 % |
-| Couverture de branches | 68,5 % |
-| Lignes couvertes | 2453 sur 3091 |
-| Branches couvertes | 736 sur 1073 |
-| Méthodes couvertes | 379 sur 439 (86,3 %) |
-| Couverture de lignes sans code d'intégration | 86,3 % |
-| Couverture de branches sans code d'intégration | 73,6 % |
-| Tests | 219 fonctionnels + 11 SAST |
+| Couverture de lignes | 81,0 % |
+| Couverture de branches | 68,9 % |
+| Lignes couvertes | 2683 sur 3311 |
+| Branches couvertes | 780 sur 1131 |
+| Méthodes couvertes | 405 sur 467 (86,7 %) |
+| Couverture de lignes sans code d'intégration | 87,0 % |
+| Couverture de branches sans code d'intégration | 73,3 % |
+| Tests | 231 fonctionnels + 11 SAST |
 
 Le code d'intégration exclu, comme dans SonarCloud et Codecov, est `Program.cs`,
 `App.xaml.cs` et `WindowsRegistration.cs`.
 
 | Assembly | Couverture de lignes |
 |---|---:|
-| ParentalControl | 67,8 % |
+| ParentalControl | 74,7 % |
 | ParentalControl.Configuration | 100,0 % |
-| ParentalControl.Management | 97,6 % |
-| ParentalControl.Tracking | 89,9 % |
-| ParentalControl.UI.WPF | 76,0 % |
+| ParentalControl.Management | 97,8 % |
+| ParentalControl.Tracking | 90,2 % |
+| ParentalControl.UI.WPF | 76,1 % |
 
 | Composant | Couverture de lignes |
 |---|---:|
@@ -58,11 +58,11 @@ Le code d'intégration exclu, comme dans SonarCloud et Codecov, est `Program.cs`
 | SQLiteRecoveryService | 95,3 % |
 | BlocklistComposer | 100,0 % |
 | CategoryListDownloader | 99,0 % |
-| HostsBlocker | 97,0 % |
+| HostsBlocker | 97,1 % |
 | DnsMessage | 93,2 % |
-| TrackingWorker | 75,9 % |
+| TrackingWorker | 79,1 % |
 
-Le seuil de 80 % est atteint pour les lignes du code testable, pas encore pour les branches.
+Le seuil de 80 % est atteint pour les lignes, désormais aussi sur tout le code de production ; pas encore pour les branches.
 
 ## Rapports
 

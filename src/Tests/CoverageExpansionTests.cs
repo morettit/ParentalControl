@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
 using ParentalControl.Tracking;
@@ -73,7 +72,7 @@ public sealed class CoverageExpansionTests
     {
         var worker = new TrackingWorker(
             NullLogger<TrackingWorker>.Instance,
-            Options.Create(new ProtectionOptions()));
+            TestOptionsMonitor.Create(new ProtectionOptions()));
 
         worker.UpdateBlockedDomains(new Dictionary<string, string>
         {

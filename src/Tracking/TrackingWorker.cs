@@ -12,14 +12,14 @@ namespace ParentalControl.Tracking;
 
 public sealed class TrackingWorker(
     ILogger<TrackingWorker> logger,
-    IOptions<ProtectionOptions> options) : BackgroundService
+    IOptionsMonitor<ProtectionOptions> settings) : BackgroundService
 {
     public const string BlockedSource = "hosts-blocklist";
     private const int MaxBatchSize = 1_000;
     private const int MaxDnsMessageSize = 4_096;
     private const int MaxConcurrentQueries = 256;
+    private static readonly TimeSpan StoreRetryDelay = TimeSpan.FromMinutes(15);
 
-    private readonly TrackingOptions _tracking = options.Value.Tracking;
     private readonly Channel<TrackingRecord> _channel =
         Channel.CreateBounded<TrackingRecord>(new BoundedChannelOptions(100_000)
         {
@@ -30,14 +30,19 @@ public sealed class TrackingWorker(
     private readonly List<TrackingRecord> _pending = [];
     private readonly SemaphoreSlim _querySlots =
         new(MaxConcurrentQueries, MaxConcurrentQueries);
+    private readonly SemaphoreSlim _settingsChanged = new(0, 1);
+    private readonly Lock _upstreamGate = new();
     private readonly TaskCompletionSource<bool> _dnsProxyReady =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly SQLiteTrackingStore _store = new(options.Value.Tracking);
     private IReadOnlyDictionary<string, string> _blockedCategories =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     private IPEndPoint? _upstream;
     private Socket? _udpSocket;
     private Socket? _tcpSocket;
+    private SQLiteTrackingStore? _store;
+    private TrackingOptions? _storeOptions;
+    private TrackingOptions? _failedStoreOptions;
+    private DateTimeOffset _retryStoreAt;
     private volatile bool _storeUnavailable;
 
     public TimeSpan UpstreamTimeout { get; init; } = TimeSpan.FromSeconds(5);
@@ -110,62 +115,62 @@ public sealed class TrackingWorker(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        using var subscription = settings.OnChange((options, _) => OnSettingsChanged(options));
+
         // The proxy always runs: once installed, Windows resolves every name through it,
         // so Tracking.Enabled only controls whether blocked queries are recorded.
         var dnsProxy = RunDnsProxyAsync(stoppingToken);
         try
         {
-            if (_tracking.Enabled && await TryInitializeStoreAsync())
-            {
-                await RunRecorderAsync(stoppingToken);
-            }
+            await RunRecorderAsync(stoppingToken);
             await dnsProxy;
         }
         finally
         {
-            await _store.DisposeAsync();
+            await CloseStoreAsync();
         }
     }
 
-    private async Task<bool> TryInitializeStoreAsync()
-    {
-        try
-        {
-            await _store.InitializeAsync(CancellationToken.None);
-            return true;
-        }
-        catch (Exception ex) when (
-            ex is SqliteException or IOException or UnauthorizedAccessException)
-        {
-            _storeUnavailable = true;
-            logger.LogError(ex,
-                "The tracking database is unavailable; blocked queries will not be recorded.");
-            return false;
-        }
-    }
-
+    // Each cycle re-reads the settings, so enabling or disabling tracking and moving the
+    // database take effect without restarting; a settings change wakes the cycle at once.
     private async Task RunRecorderAsync(CancellationToken stoppingToken)
     {
-        var flushInterval = TimeSpan.FromSeconds(
-            Math.Max(5, _tracking.FlushIntervalSeconds));
-        var retentionInterval = TimeSpan.FromHours(
-            Math.Max(1, _tracking.RetentionMaintenanceIntervalHours));
         var nextRetention = DateTimeOffset.UtcNow;
-
-        while (!stoppingToken.IsCancellationRequested)
+        do
         {
+            var tracking = settings.CurrentValue.Tracking;
             try
             {
-                await Task.Delay(flushInterval, stoppingToken);
-                await FlushPendingAsync(stoppingToken);
-
-                if (DateTimeOffset.UtcNow >= nextRetention)
+                if (!tracking.Enabled)
                 {
-                    await _store.ApplyRetentionAsync(
-                        DateTimeOffset.UtcNow,
-                        stoppingToken);
-                    nextRetention = DateTimeOffset.UtcNow.Add(retentionInterval);
-                    logger.LogInformation("Tracking retention maintenance completed.");
+                    await CloseStoreAsync();
+                    // Enabling tracking again retries a previously failing database at once.
+                    _failedStoreOptions = null;
+                }
+                else
+                {
+                    if (RequiresNewStore(tracking))
+                    {
+                        await CloseStoreAsync();
+                        if (await TryOpenStoreAsync(tracking))
+                        {
+                            nextRetention = DateTimeOffset.UtcNow;
+                        }
+                    }
+
+                    if (_store is not null)
+                    {
+                        await FlushPendingAsync(stoppingToken);
+                        if (DateTimeOffset.UtcNow >= nextRetention)
+                        {
+                            await _store.ApplyRetentionAsync(
+                                DateTimeOffset.UtcNow,
+                                stoppingToken);
+                            nextRetention = DateTimeOffset.UtcNow.AddHours(
+                                Math.Max(1, tracking.RetentionMaintenanceIntervalHours));
+                            logger.LogInformation("Tracking retention maintenance completed.");
+                        }
+                    }
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -176,19 +181,110 @@ public sealed class TrackingWorker(
             {
                 logger.LogError(ex, "Tracking worker encountered an error.");
             }
+
+            try
+            {
+                await _settingsChanged.WaitAsync(
+                    TimeSpan.FromSeconds(Math.Clamp(tracking.FlushIntervalSeconds, 5, 3600)),
+                    stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+        }
+        while (!stoppingToken.IsCancellationRequested);
+    }
+
+    private bool RequiresNewStore(TrackingOptions tracking)
+    {
+        if (_storeOptions is not null)
+        {
+            return !HasSameStoreLocation(_storeOptions, tracking);
+        }
+
+        // After a failure the same location is retried later, a different one at once.
+        return _failedStoreOptions is null ||
+               !HasSameStoreLocation(_failedStoreOptions, tracking) ||
+               DateTimeOffset.UtcNow >= _retryStoreAt;
+    }
+
+    private static bool HasSameStoreLocation(TrackingOptions current, TrackingOptions next)
+    {
+        return string.Equals(
+                   Path.GetFullPath(current.DatabasePath),
+                   Path.GetFullPath(next.DatabasePath),
+                   StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(
+                   Path.GetFullPath(current.BackupDirectory),
+                   Path.GetFullPath(next.BackupDirectory),
+                   StringComparison.OrdinalIgnoreCase) &&
+               current.BackupCount == next.BackupCount;
+    }
+
+    private async Task<bool> TryOpenStoreAsync(TrackingOptions tracking)
+    {
+        SQLiteTrackingStore? store = null;
+        try
+        {
+            store = new SQLiteTrackingStore(tracking);
+            await store.InitializeAsync(CancellationToken.None);
+            _store = store;
+            _storeOptions = tracking;
+            _failedStoreOptions = null;
+            _storeUnavailable = false;
+            return true;
+        }
+        catch (Exception ex) when (
+            ex is SqliteException
+                or IOException
+                or UnauthorizedAccessException
+                or ArgumentException
+                or NotSupportedException)
+        {
+            if (store is not null)
+            {
+                await store.DisposeAsync();
+            }
+            _failedStoreOptions = tracking;
+            _retryStoreAt = DateTimeOffset.UtcNow.Add(StoreRetryDelay);
+            _storeUnavailable = true;
+            logger.LogError(ex,
+                "The tracking database is unavailable; blocked queries will not be recorded.");
+            return false;
+        }
+    }
+
+    private async Task CloseStoreAsync()
+    {
+        if (_store is null)
+        {
+            return;
         }
 
         try
         {
-            await FlushPendingAsync(CancellationToken.None);
+            await FlushPendingAsync(_store, CancellationToken.None);
         }
         catch (Exception ex) when (ex is SqliteException or IOException)
         {
-            logger.LogError(ex, "Could not persist pending tracking records at shutdown.");
+            logger.LogError(ex, "Could not persist pending tracking records.");
         }
+        await _store.DisposeAsync();
+        _store = null;
+        _storeOptions = null;
     }
 
-    private async Task FlushPendingAsync(CancellationToken cancellationToken)
+    private Task FlushPendingAsync(CancellationToken cancellationToken)
+    {
+        return _store is null
+            ? Task.CompletedTask
+            : FlushPendingAsync(_store, cancellationToken);
+    }
+
+    private async Task FlushPendingAsync(
+        SQLiteTrackingStore store,
+        CancellationToken cancellationToken)
     {
         while (true)
         {
@@ -203,14 +299,14 @@ public sealed class TrackingWorker(
                 return;
             }
 
-            await _store.WriteAsync(_pending, cancellationToken);
+            await store.WriteAsync(_pending, cancellationToken);
             _pending.Clear();
         }
     }
 
     private void RecordBlocked(string domain, string category)
     {
-        if (_tracking.Enabled && !_storeUnavailable)
+        if (settings.CurrentValue.Tracking.Enabled && !_storeUnavailable)
         {
             TryEnqueue(new TrackingRecord(
                 DateTimeOffset.UtcNow,
@@ -221,30 +317,56 @@ public sealed class TrackingWorker(
         }
     }
 
-    private async Task RunDnsProxyAsync(CancellationToken stoppingToken)
+    private void OnSettingsChanged(ProtectionOptions options)
     {
-        if (!TryBindSockets())
+        ConfigureUpstream();
+        if (DnsEndpoint is { } endpoint &&
+            options.Tracking.DnsPort != 0 &&
+            options.Tracking.DnsPort != endpoint.Port)
         {
-            _dnsProxyReady.TrySetResult(false);
-            return;
+            logger.LogWarning(
+                "Tracking.DnsPort changes take effect after the service restarts.");
         }
 
-        ConfigureUpstream();
-        _dnsProxyReady.TrySetResult(true);
+        if (_settingsChanged.CurrentCount > 0)
+        {
+            return;
+        }
         try
         {
+            _settingsChanged.Release();
+        }
+        catch (SemaphoreFullException)
+        {
+            // A wake-up is already pending.
+        }
+    }
+
+    private async Task RunDnsProxyAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            if (!TryBindSockets(settings.CurrentValue.Tracking.DnsPort))
+            {
+                return;
+            }
+
+            ConfigureUpstream();
+            _dnsProxyReady.TrySetResult(true);
             await Task.WhenAll(
                 ListenUdpAsync(_udpSocket!, stoppingToken),
                 ListenTcpAsync(stoppingToken));
         }
         finally
         {
+            // No effect once the proxy reported it is listening.
+            _dnsProxyReady.TrySetResult(false);
             _udpSocket?.Dispose();
             _tcpSocket?.Dispose();
         }
     }
 
-    private bool TryBindSockets()
+    private bool TryBindSockets(int port)
     {
         try
         {
@@ -252,14 +374,14 @@ public sealed class TrackingWorker(
                 AddressFamily.InterNetwork,
                 SocketType.Dgram,
                 ProtocolType.Udp);
-            _udpSocket.Bind(new IPEndPoint(IPAddress.Loopback, _tracking.DnsPort));
+            _udpSocket.Bind(new IPEndPoint(IPAddress.Loopback, port));
             DnsEndpoint = (IPEndPoint)_udpSocket.LocalEndPoint!;
         }
         catch (SocketException ex)
         {
             logger.LogWarning(ex,
                 "Could not listen on DNS port {Port}; the local DNS proxy is disabled.",
-                _tracking.DnsPort);
+                port);
             _udpSocket?.Dispose();
             _udpSocket = null;
             return false;
@@ -285,24 +407,32 @@ public sealed class TrackingWorker(
         return true;
     }
 
+    // Serialized and always based on the latest settings, so a reload racing with the proxy
+    // start-up can never leave a stale upstream behind.
     private void ConfigureUpstream()
     {
-        if (!DnsEndpointParser.TryParse(_tracking.UpstreamDns, out var upstream))
+        lock (_upstreamGate)
         {
-            logger.LogError(
-                "Tracking.UpstreamDns '{UpstreamDns}' is not a valid IP address; allowed queries will fail.",
-                _tracking.UpstreamDns);
-            return;
+            var tracking = settings.CurrentValue.Tracking;
+            IPEndPoint? upstream = null;
+            if (!DnsEndpointParser.TryParse(tracking.UpstreamDns, out var parsed))
+            {
+                logger.LogError(
+                    "Tracking.UpstreamDns '{UpstreamDns}' is not a valid IP address; allowed queries will fail.",
+                    tracking.UpstreamDns);
+            }
+            else if (IPAddress.IsLoopback(parsed.Address) &&
+                     parsed.Port == DnsEndpoint?.Port)
+            {
+                logger.LogError(
+                    "Tracking.UpstreamDns points to the local DNS proxy itself; allowed queries will fail.");
+            }
+            else
+            {
+                upstream = parsed;
+            }
+            Volatile.Write(ref _upstream, upstream);
         }
-
-        if (IPAddress.IsLoopback(upstream.Address) &&
-            upstream.Port == DnsEndpoint?.Port)
-        {
-            logger.LogError(
-                "Tracking.UpstreamDns points to the local DNS proxy itself; allowed queries will fail.");
-            return;
-        }
-        _upstream = upstream;
     }
 
     private async Task ListenUdpAsync(Socket socket, CancellationToken stoppingToken)
@@ -397,7 +527,7 @@ public sealed class TrackingWorker(
         ReadOnlyMemory<byte> query,
         CancellationToken cancellationToken)
     {
-        if (_upstream is not { } upstreamEndpoint)
+        if (Volatile.Read(ref _upstream) is not { } upstreamEndpoint)
         {
             return DnsMessage.BuildFailureDnsResponse(query.Span);
         }
@@ -518,7 +648,7 @@ public sealed class TrackingWorker(
         ReadOnlyMemory<byte> query,
         CancellationToken cancellationToken)
     {
-        if (_upstream is not { } upstreamEndpoint)
+        if (Volatile.Read(ref _upstream) is not { } upstreamEndpoint)
         {
             return DnsMessage.BuildFailureDnsResponse(query.Span);
         }

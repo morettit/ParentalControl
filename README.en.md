@@ -68,7 +68,6 @@ Configure `appsettings.json`:
       "DatabasePath": "C:\\ProgramData\\ParentalControl\\data\\tracking.db",
       "FlushIntervalSeconds": 30,
       "RetentionMaintenanceIntervalHours": 24,
-      "DnsPort": 53,
       "UpstreamDns": "1.1.1.1"
     }
   }
@@ -77,6 +76,16 @@ Configure `appsettings.json`:
 
 The `appsettings.json` file next to the executable always overrides the defaults embedded in the
 executable: keys missing from the file keep their default value.
+
+Once the protection is installed, the service reads the protected copy
+`C:\Program Files\ParentalControl\appsettings.json`, which only administrators can change; the
+WPF interface edits that file automatically; reinstalls and updates keep it, as the file next to
+the executable only seeds the first installation. Saved changes are applied within a few seconds
+without restarting the service or the task: domains and categories are applied again at once,
+while the upstream DNS and tracking settings apply to the next queries. An invalid or missing
+file is ignored and the last valid settings stay active. Only `Tracking.DnsPort` (default `53`,
+not shown in the interface because Windows queries network adapter DNS servers on port 53 only)
+requires a restart.
 
 Each category has only:
 
@@ -235,6 +244,11 @@ flowchart LR
 
 ```mermaid
 classDiagram
+    class ProtectionSettingsMonitor {
+        +CurrentValue
+        +OnChange()
+        +Reload()
+    }
     class ProtectionWorker {
         +ExecuteAsync()
         -ApplyAsync()
@@ -266,6 +280,8 @@ classDiagram
         +DownloadAsync()
     }
 
+    ProtectionSettingsMonitor <-- ProtectionWorker
+    ProtectionSettingsMonitor <-- TrackingWorker
     ProtectionWorker --> HostsBlocker
     ProtectionWorker --> BlocklistComposer
     BlocklistComposer --> CategoryListDownloader
@@ -281,6 +297,7 @@ tasks and waiting points.
 ```mermaid
 flowchart TD
     Start(["Windows service/task starts"])
+    Saved(["appsettings.json saved"])
     Config["Load appsettings.json"]
     Sources["Download category blocklists"]
     Parse["Normalize and deduplicate domains"]
@@ -296,6 +313,7 @@ flowchart TD
     Wait["Wait for next cycle"]
 
     Start --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    Saved --> Config
     DNS --> Query
     Query -->|Yes| Block --> Batch
     Query -->|No| Forward --> Wait
@@ -378,17 +396,17 @@ The UI includes a language selector for Italian, English, Spanish and French. Th
 
 The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The updated measurement reports:
 
-- 219 passing functional tests;
+- 231 passing functional tests;
 - 11 passing SAST tests;
-- 79.3% line coverage and 68.5% branch coverage across all production code;
-- 86.3% line coverage and 73.6% branch coverage excluding non-testable integration code
+- 81.0% line coverage and 68.9% branch coverage across all production code;
+- 87.0% line coverage and 73.3% branch coverage excluding non-testable integration code
   (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`), as in SonarCloud and Codecov;
 - `SQLiteTrackingStore`: 98.6%;
 - `SQLiteRecoveryService`: 95.3%;
 - `CategoryListDownloader`: 99.0%;
-- `HostsBlocker`: 97.0%;
+- `HostsBlocker`: 97.1%;
 - `DnsMessage`: 93.2%;
-- `TrackingWorker`: 75.9%.
+- `TrackingWorker`: 79.1%.
 
 The complete report and repeatable commands are in
 [docs/README.coverage.en.md](docs/README.coverage.en.md).

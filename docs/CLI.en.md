@@ -51,6 +51,10 @@ Both installation commands first copy the application to `C:\Program Files\Paren
 The UI installs and removes the task by running `--install-task` and `--uninstall-task` with a
 UAC elevation prompt.
 
+The task and the service read `C:\Program Files\ParentalControl\appsettings.json` again within a
+few seconds of every save: there is no need to reinstall or restart them, except to change
+`Tracking.DnsPort`. Reinstalling updates the application but keeps the existing settings file.
+
 ## Database commands
 
 `--integrity-check` executes `PRAGMA integrity_check`.

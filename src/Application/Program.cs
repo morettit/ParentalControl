@@ -58,6 +58,8 @@ static async Task PrintHelpAsync()
           ParentalControl.exe --install-task    Install as a task launched at Windows startup (Admin)
           ParentalControl.exe --uninstall-task
 
-        Edit appsettings.json in the application directory to change blocked domains.
+        Edit appsettings.json in the application directory (C:\Program Files\ParentalControl
+        once installed) to change blocked domains: the running protection applies saved
+        changes within a few seconds.
         """);
 }
