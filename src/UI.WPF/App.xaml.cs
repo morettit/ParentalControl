@@ -10,6 +10,30 @@ namespace ParentalControl.UI.WPF;
 
 public partial class App : Application
 {
+    public static string ResolveCaptureTab(string? tab)
+    {
+        return tab?.ToLowerInvariant() switch
+        {
+            "protezione" => "protezione",
+            "impostazioni" => "impostazioni",
+            "database" => "database",
+            "cronologia" => "cronologia",
+            _ => "dashboard"
+        };
+    }
+
+    public static int ResolveCaptureTabIndex(string? tab)
+    {
+        return tab?.ToLowerInvariant() switch
+        {
+            "protezione" => 1,
+            "impostazioni" => 2,
+            "database" => 3,
+            "cronologia" => 4,
+            _ => 0
+        };
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);

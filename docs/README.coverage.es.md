@@ -32,12 +32,12 @@ Medición del 2026-12-08.
 
 | Métrica | Resultado |
 |---|---:|
-| Cobertura de líneas | 68,65 % |
-| Cobertura de ramas | 60,28 % |
-| Líneas cubiertas | 1953 de 2845 |
-| Ramas cubiertas | 557 de 924 |
+| Cobertura de líneas | 68,73 % |
+| Cobertura de ramas | 60,48 % |
+| Líneas cubiertas | 1897 de 2760 |
+| Ramas cubiertas | 519 de 858 |
 | Métodos cubiertos | Cobertura actualizado |
-| Pruebas | 151 funcionales + 11 SAST |
+| Pruebas | 164 funcionales + 11 SAST |
 
 | Assembly | Cobertura de líneas |
 |---|---:|

@@ -8,9 +8,9 @@ using ParentalControl.Tracking;
 using ParentalControl.Windows;
 using ParentalControl.Management;
 
-if (args.Length > 0)
+if (CliCommandDispatcher.TryResolve(args, out var command))
 {
-    switch (args[0].ToLowerInvariant())
+    switch (command)
     {
         case "--install-service":
             return await WindowsRegistration.InstallServiceAsync();
@@ -34,7 +34,7 @@ if (args.Length > 0)
             return await ProtectionRunner.RepairDatabaseAsync();
         case "--reset-db":
             return await ProtectionRunner.ResetDatabaseAsync(
-                args.Contains("--yes", StringComparer.OrdinalIgnoreCase));
+                CliCommandDispatcher.HasResetConfirmation(args));
         case "--help":
             await PrintHelpAsync();
             return 0;

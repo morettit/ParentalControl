@@ -2,11 +2,13 @@ using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ParentalControl.Application;
+using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 using ParentalControl.Tracking;
 using ParentalControl.UI.WPF;
 using ParentalControl.Windows;
+using Microsoft.Extensions.Logging;
 
 namespace ParentalControl.Tests;
 
@@ -173,6 +175,122 @@ public sealed class SafeCoverageExpansionTests
         finally
         {
             File.Delete(tempFile);
+        }
+    }
+
+    [Theory]
+    [InlineData("--help", true)]
+    [InlineData("--status", true)]
+    [InlineData("--reset-db", true)]
+    [InlineData("--unknown", false)]
+    [InlineData("", false)]
+    public void CliCommandDispatcher_ResolvesSupportedCommands(
+        string argument,
+        bool expected)
+    {
+        var args = string.IsNullOrEmpty(argument)
+            ? Array.Empty<string>()
+            : new[] { argument };
+
+        Assert.Equal(expected,
+            CliCommandDispatcher.TryResolve(args, out var command));
+        if (expected)
+        {
+            Assert.Equal(argument.ToLowerInvariant(), command);
+        }
+    }
+
+    [Fact]
+    public void CliCommandDispatcher_DetectsResetConfirmation()
+    {
+        Assert.True(CliCommandDispatcher.HasResetConfirmation(
+            ["--reset-db", "--YES"]));
+        Assert.False(CliCommandDispatcher.HasResetConfirmation(
+            ["--reset-db"]));
+    }
+
+    [Theory]
+    [InlineData(null, "dashboard", 0)]
+    [InlineData("protezione", "protezione", 1)]
+    [InlineData("impostazioni", "impostazioni", 2)]
+    [InlineData("database", "database", 3)]
+    [InlineData("cronologia", "cronologia", 4)]
+    [InlineData("unknown", "dashboard", 0)]
+    public void App_CaptureTabHelpers(
+        string? tab,
+        string expectedName,
+        int expectedIndex)
+    {
+        Assert.Equal(expectedName, App.ResolveCaptureTab(tab));
+        Assert.Equal(expectedIndex, App.ResolveCaptureTabIndex(tab));
+    }
+
+    [Fact]
+    public async Task ProtectionWorker_EmptyAndDisabledCategoriesAreSafe()
+    {
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            Guid.NewGuid().ToString("N"));
+        var options = Options.Create(new ProtectionOptions
+        {
+            BlockedDomains = [],
+            UpdateHostsFile = false,
+            UpdateFirewallRules = false,
+            CategoryLists = new Dictionary<string, CategoryListOptions>
+            {
+                ["adult"] = new CategoryListOptions
+                {
+                    Enabled = false,
+                    Urls = []
+                }
+            },
+            Tracking = new TrackingOptions
+            {
+                Enabled = false,
+                DatabasePath = Path.Combine(directory, "tracking.db")
+            }
+        });
+        var tracking = new TrackingWorker(
+            NullLogger<TrackingWorker>.Instance,
+            options);
+        var worker = new ProtectionWorker(
+            NullLogger<ProtectionWorker>.Instance,
+            options,
+            new HostsBlocker(NullLogger<HostsBlocker>.Instance),
+            new CategoryListDownloader(
+                NullLogger<CategoryListDownloader>.Instance),
+            tracking);
+
+        await worker.ApplyAsync(
+            options.Value,
+            CancellationToken.None);
+        await worker.ApplyAsync(
+            new ProtectionOptions
+            {
+                BlockedDomains = [".Example.COM.", "www.example.org"],
+                UpdateHostsFile = false,
+                UpdateFirewallRules = false,
+                CategoryLists = new Dictionary<string, CategoryListOptions>
+                {
+                    ["adult"] = new CategoryListOptions
+                    {
+                        Enabled = true,
+                        Urls = []
+                    }
+                }
+            },
+            CancellationToken.None);
+
+        Assert.True(worker is not null);
+        if (Directory.Exists(directory))
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
         }
     }
 

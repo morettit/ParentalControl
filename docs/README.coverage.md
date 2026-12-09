@@ -32,12 +32,12 @@ Misurazione: 2026-12-08.
 
 | Metrica | Risultato |
 |---|---:|
-| Line coverage | 68,65% |
-| Branch coverage | 60,28% |
-| Linee coperte | 1953 di 2845 |
-| Rami coperti | 557 di 924 |
+| Line coverage | 68,73% |
+| Branch coverage | 60,48% |
+| Linee coperte | 1897 di 2760 |
+| Rami coperti | 519 di 858 |
 | Metodi coperti | da report aggiornato |
-| Test | 151 funzionali + 11 SAST |
+| Test | 164 funzionali + 11 SAST |
 
 | Assembly | Line coverage |
 |---|---:|

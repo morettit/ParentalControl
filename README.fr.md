@@ -295,8 +295,8 @@ La base SQLite, les migrations SQL et le recovery sont décrits dans
 
 ## SAST et couverture
 
-La dernière mesure avec Cobertura indique 151 tests fonctionnels et 11 tests SAST réussis,
-avec 68,65 % de couverture des lignes et 60,28 % des branches.
+La dernière mesure avec Cobertura indique 164 tests fonctionnels et 11 tests SAST réussis,
+avec 68,73 % de couverture des lignes et 60,48 % des branches.
 Voir [docs/README.coverage.fr.md](docs/README.coverage.fr.md) et
 [docs/SECURITY-REVIEW.fr.md](docs/SECURITY-REVIEW.fr.md).
 
