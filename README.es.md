@@ -61,7 +61,6 @@ Modificar `appsettings.json`:
     },
     "RefreshIntervalMinutes": 60,
     "UpdateHostsFile": true,
-    "UpdateFirewallRules": false,
     "Tracking": {
       "Enabled": true,
       "DatabasePath": "C:\\ProgramData\\ParentalControl\\data\\tracking.db",
@@ -73,6 +72,9 @@ Modificar `appsettings.json`:
   }
 }
 ```
+
+El archivo `appsettings.json` junto al ejecutable siempre prevalece sobre los valores
+predeterminados incluidos en el ejecutable: las claves ausentes conservan su valor predeterminado.
 
 Cada categoría contiene únicamente:
 
@@ -176,14 +178,24 @@ PRIMARY KEY (month_utc, category)
 
 Durante la instalación del servicio o de la tarea:
 
-- se permiten puertos DNS UDP/TCP 53 en `127.0.0.1`;
+- se permiten puertos DNS UDP/TCP `Tracking.DnsPort` en `127.0.0.1` y el tráfico hacia
+  `Tracking.UpstreamDns`;
 - las tarjetas físicas activas usan `127.0.0.1` como DNS;
 - se inicia el proxy UDP/TCP incluido en el ejecutable;
 - se verifica la presencia de ambos listeners en `127.0.0.1:53`;
 - se configura inicio automático retrasado y reinicio del servicio;
 - la desinstalación restaura el DNS de las tarjetas a DHCP.
 
-Los dominios permitidos se reenvían a `Tracking.UpstreamDns`.
+Los dominios permitidos se reenvían a `Tracking.UpstreamDns`, que solo acepta una dirección IP
+con puerto opcional (`1.1.1.1` o `1.1.1.1:53`). Cada consulta se gestiona de forma independiente:
+si el upstream no responde en 5 segundos, el cliente recibe `SERVFAIL` sin retrasar las demás
+resoluciones. Las consultas bloqueadas reciben `0.0.0.0` (`A`), `::` (`AAAA`) o una respuesta
+vacía para los demás tipos.
+
+El proxy sigue activo con `Tracking.Enabled = false`, porque Windows resuelve todos los nombres
+a través de `127.0.0.1`; en ese caso los intentos bloqueados no se registran. Una fuente de
+categoría inaccesible y sin copia en caché se omite y se registra en el log: las demás categorías
+y los dominios configurados se siguen aplicando.
 
 ## Diagramas UML
 
@@ -234,7 +246,8 @@ classDiagram
     }
 
     ProtectionWorker --> HostsBlocker
-    ProtectionWorker --> CategoryListDownloader
+    ProtectionWorker --> BlocklistComposer
+    BlocklistComposer --> CategoryListDownloader
     ProtectionWorker --> TrackingWorker
     TrackingWorker --> SQLiteTrackingStore
 ```
@@ -273,20 +286,23 @@ flowchart TD
 src/
   Application/
   Blocklists/
-  Networking/
   Windows/
 src/Configuration/
+src/Management/
 src/Tracking/
+src/UI.WPF/
 src/Tests/
+src/Tests.SAST/
 ```
 
-- `Application`: entrada, comandos CLI y orquestación;
-- `Blocklists`: descarga, análisis y caché;
-- `Networking`: resolución DNS y red;
-- `Windows`: hosts, firewall, procesos y despliegue;
+- `Application`: entrada, configuración, comandos CLI y orquestación;
+- `Blocklists`: descarga, análisis, caché y composición de las listas;
+- `Windows`: hosts, limpieza de reglas de firewall heredadas, procesos y despliegue;
 - `Configuration`: opciones tipadas;
-- `Tracking`: proxy DNS local, SQLite y retención;
-- `Tests`: pruebas xUnit.
+- `Management`: servicios de la UI y resolución segura de las herramientas del sistema;
+- `Tracking`: proxy DNS local, mensajes DNS, SQLite y retención;
+- `UI.WPF`: interfaz gráfica y localizaciones;
+- `Tests` y `Tests.SAST`: pruebas xUnit que no modifican el sistema real.
 
 La base SQLite, las migraciones SQL y la recuperación están descritas en
 [docs/Database.es.md](docs/Database.es.md). Las dependencias están en
@@ -294,8 +310,10 @@ La base SQLite, las migraciones SQL y la recuperación están descritas en
 
 ## SAST y cobertura
 
-La última medición con Cobertura indica 165 pruebas funcionales y 11 SAST aprobadas,
-con 70,68 % de líneas cubiertas y 61,42 % de ramas cubiertas.
+La última medición con Cobertura indica 219 pruebas funcionales y 11 SAST aprobadas,
+con 79,3 % de líneas y 68,5 % de ramas cubiertas en todo el código de producción, y 86,3 % de
+líneas y 73,6 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
+`App.xaml.cs`, `WindowsRegistration.cs`), como en SonarCloud y Codecov.
 Consultar [docs/README.coverage.es.md](docs/README.coverage.es.md) y
 [docs/SECURITY-REVIEW.es.md](docs/SECURITY-REVIEW.es.md).
 
@@ -303,14 +321,16 @@ La cobertura efectiva requiere al menos 80 % de líneas y 80 % de ramas del cód
 
 Componentes principales:
 
-- `SQLiteTrackingStore`: 99,3% líneas;
-- `TrackingRecord`: 100% líneas;
-- `CategoryListDownloader`: 50,5% líneas;
-- `HostsBlocker`: 34,0% líneas;
-- `TrackingWorker`: 10,9% líneas.
+- `SQLiteTrackingStore`: 98,6% líneas;
+- `SQLiteRecoveryService`: 95,3% líneas;
+- `CategoryListDownloader`: 99,0% líneas;
+- `HostsBlocker`: 97,0% líneas;
+- `DnsMessage`: 93,2% líneas;
+- `TrackingWorker`: 75,9% líneas.
 
-El gate del 80 % no está alcanzado y requiere pruebas de integración Windows para
-instalador, firewall, hosts, DNS, tarea y elevación.
+El objetivo de líneas se alcanza en el código comprobable; las ramas siguen por debajo del 80 %
+y el resto requiere pruebas de integración Windows para instalador, firewall, servicio y ventana
+WPF.
 
 Informes de cobertura:
 [English](docs/README.coverage.en.md) |

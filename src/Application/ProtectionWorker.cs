@@ -12,7 +12,7 @@ public sealed class ProtectionWorker(
     ILogger<ProtectionWorker> logger,
     IOptions<ProtectionOptions> options,
     HostsBlocker hostsBlocker,
-    CategoryListDownloader categoryLists,
+    BlocklistComposer composer,
     TrackingWorker tracking) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -22,6 +22,10 @@ public sealed class ProtectionWorker(
             try
             {
                 await ApplyAsync(options.Value, stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
             }
             catch (Exception ex)
             {
@@ -42,72 +46,21 @@ public sealed class ProtectionWorker(
 
     public async Task ApplyAsync(ProtectionOptions config, CancellationToken cancellationToken)
     {
-        var domains = config.BlockedDomains
-            .Where(domain => !string.IsNullOrWhiteSpace(domain))
-            .Select(domain => domain.Trim().TrimStart('.', '*').Trim('.').ToLowerInvariant())
-            .Where(domain => domain.Length > 0)
-            .Distinct()
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var categoryByDomain = new Dictionary<string, string>(
-            StringComparer.OrdinalIgnoreCase);
-        foreach (var domain in domains)
+        var categoryByDomain = await composer.ComposeAsync(config, cancellationToken);
+        if (categoryByDomain.Count == 0)
         {
-            categoryByDomain[domain] = "configured";
-        }
-
-        foreach (var (name, source) in config.CategoryLists)
-        {
-            await AddCategoryAsync(
-                domains,
-                name,
-                source,
-                categoryLists,
-                categoryByDomain,
-                cancellationToken);
-        }
-
-        if (domains.Count == 0)
-        {
-            logger.LogWarning("No blocked domains are configured.");
+            // Keep the previous hosts entries and DNS map: an empty result usually means
+            // that every source is temporarily unreachable.
+            logger.LogWarning("No blocked domains are configured or available.");
             return;
         }
 
+        // The DNS proxy map is updated first: it also covers subdomains and keeps blocking
+        // even if the hosts file is temporarily locked (for example by an antivirus).
+        tracking.UpdateBlockedDomains(categoryByDomain);
         if (config.UpdateHostsFile)
         {
-            await hostsBlocker.ApplyAsync(domains);
-        }
-        tracking.UpdateBlockedDomains(categoryByDomain);
-    }
-
-    private static async Task AddCategoryAsync(
-        HashSet<string> domains,
-        string name,
-        CategoryListOptions source,
-        CategoryListDownloader categoryLists,
-        Dictionary<string, string> categoryByDomain,
-        CancellationToken cancellationToken)
-    {
-        if (!source.Enabled)
-        {
-            return;
-        }
-
-        if (source.Urls.Length == 0)
-        {
-            return;
-        }
-
-        foreach (var url in source.Urls.Where(url => !string.IsNullOrWhiteSpace(url)))
-        {
-            var categoryDomains = await categoryLists.DownloadAsync(
-                name,
-                url,
-                cancellationToken);
-            foreach (var domain in categoryDomains)
-            {
-                domains.Add(domain);
-                categoryByDomain[domain] = name;
-            }
+            await hostsBlocker.ApplyAsync(categoryByDomain.Keys.ToArray());
         }
     }
 }

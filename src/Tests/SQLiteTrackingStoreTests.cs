@@ -159,12 +159,10 @@ public sealed class SQLiteTrackingStoreTests
         ]);
 
         var blockedResult = await fixture.Store.QueryAttemptsAsync(
-            timestamp.AddMinutes(-1),
-            timestamp.AddHours(1),
-            "",
-            null,
-            null,
-            true,
+            new HistoryFilter(
+                timestamp.AddMinutes(-1),
+                timestamp.AddHours(1),
+                Blocked: true),
             25,
             0);
 
@@ -175,12 +173,9 @@ public sealed class SQLiteTrackingStoreTests
         Assert.Equal(2, blockedResult.Records.Count);
 
         var pagedResult = await fixture.Store.QueryAttemptsAsync(
-            timestamp.AddMinutes(-1),
-            timestamp.AddHours(1),
-            "",
-            null,
-            null,
-            null,
+            new HistoryFilter(
+                timestamp.AddMinutes(-1),
+                timestamp.AddHours(1)),
             1,
             1);
 
@@ -207,12 +202,13 @@ public sealed class SQLiteTrackingStoreTests
         ]);
 
         var result = await fixture.Store.QueryAttemptsAsync(
-            timestamp.AddMinutes(-1),
-            timestamp.AddHours(1),
-            "news",
-            "fakenews",
-            "hagezi",
-            true,
+            new HistoryFilter(
+                timestamp.AddMinutes(-1),
+                timestamp.AddHours(1),
+                "news",
+                "fakenews",
+                "hagezi",
+                true),
             25,
             0);
 
@@ -224,6 +220,29 @@ public sealed class SQLiteTrackingStoreTests
         var sources = await fixture.Store.ReadFilterOptionsAsync("source");
         Assert.Contains("fakenews", categories);
         Assert.Contains("hagezi", sources);
+    }
+
+    [Fact]
+    public async Task ExportAttempts_ReturnsEveryMatchingRecordBeyondThePageLimit()
+    {
+        await using var fixture = await TrackingFixture.CreateAsync();
+        var timestamp = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+        await fixture.Store.WriteAsync(Enumerable.Range(0, 750)
+            .Select(index => new TrackingRecord(
+                timestamp.AddSeconds(index),
+                $"site{index}.example",
+                "adult",
+                "oisd",
+                true))
+            .ToArray());
+        var filter = new HistoryFilter(timestamp.AddMinutes(-1), timestamp.AddHours(1));
+
+        var page = await fixture.Store.QueryAttemptsAsync(filter, 10_000, 0);
+        var export = await fixture.Store.ExportAttemptsAsync(filter);
+
+        Assert.Equal(500, page.Records.Count);
+        Assert.Equal(750, page.Summary.Total);
+        Assert.Equal(750, export.Count);
     }
 
     private static async Task<long> ScalarCountAsync(
@@ -317,11 +336,12 @@ public sealed class SQLiteTrackingStoreTests
         public async ValueTask DisposeAsync()
         {
             await Store.DisposeAsync();
+            SqliteConnection.ClearAllPools();
             try
             {
                 Directory.Delete(_directory, recursive: true);
             }
-            catch
+            catch (IOException)
             {
                 // The temporary directory may still be released by SQLite at disposal.
             }

@@ -63,7 +63,6 @@ Configure `appsettings.json`:
     },
     "RefreshIntervalMinutes": 60,
     "UpdateHostsFile": true,
-    "UpdateFirewallRules": false,
     "Tracking": {
       "Enabled": true,
       "DatabasePath": "C:\\ProgramData\\ParentalControl\\data\\tracking.db",
@@ -75,6 +74,9 @@ Configure `appsettings.json`:
   }
 }
 ```
+
+The `appsettings.json` file next to the executable always overrides the defaults embedded in the
+executable: keys missing from the file keep their default value.
 
 Each category has only:
 
@@ -178,12 +180,25 @@ Index: `ix_category_monthly_aggregates_month(month_utc)`.
 
 During service or startup-task installation, the application:
 
-- allows loopback inbound DNS traffic on TCP/UDP port 53;
-- allows loopback upstream DNS traffic to `Tracking.UpstreamDns`;
+- allows loopback inbound DNS traffic on TCP/UDP port `Tracking.DnsPort`;
+- allows upstream DNS traffic to `Tracking.UpstreamDns`;
 - configures active physical adapters to use `127.0.0.1`;
 - starts the service in delayed-automatic mode and enables automatic restart;
 - verifies that TCP and UDP listeners exist on `127.0.0.1:53`;
 - resets active adapters to DHCP DNS when uninstalling.
+
+At runtime the proxy:
+
+- forwards allowed queries to `Tracking.UpstreamDns`, which accepts only an IP address with an
+  optional port (`1.1.1.1` or `1.1.1.1:53`);
+- handles every query independently: when the upstream does not answer within 5 seconds the
+  client receives `SERVFAIL` and other resolutions are not delayed;
+- answers blocked queries with `0.0.0.0` (`A`), `::` (`AAAA`) or an empty answer for other types;
+- keeps running when `Tracking.Enabled` is `false`, because Windows resolves every name through
+  `127.0.0.1`; in that case blocked attempts are simply not recorded.
+
+A category source that cannot be downloaded and has no cached copy is skipped and logged: the other
+categories and the configured domains are still applied.
 
 The proxy and SQLite native library are published with the application. No external database server
 is required.
@@ -244,12 +259,16 @@ classDiagram
         +ApplyAsync()
         +RemoveAsync()
     }
+    class BlocklistComposer {
+        +ComposeAsync()
+    }
     class CategoryListDownloader {
         +DownloadAsync()
     }
 
     ProtectionWorker --> HostsBlocker
-    ProtectionWorker --> CategoryListDownloader
+    ProtectionWorker --> BlocklistComposer
+    BlocklistComposer --> CategoryListDownloader
     ProtectionWorker --> TrackingWorker
     TrackingWorker --> SQLiteTrackingStore
 ```
@@ -359,14 +378,17 @@ The UI includes a language selector for Italian, English, Spanish and French. Th
 
 The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The updated measurement reports:
 
-- 165 passing functional tests;
+- 219 passing functional tests;
 - 11 passing SAST tests;
-- 70.68% line coverage;
-- 61.42% branch coverage;
-- `SQLiteTrackingStore`: 99.3%;
-- `TrackingRecord`: 100%;
-- `CategoryListDownloader`: 48.2%;
-- `HostsBlocker`: 34.0%.
+- 79.3% line coverage and 68.5% branch coverage across all production code;
+- 86.3% line coverage and 73.6% branch coverage excluding non-testable integration code
+  (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`), as in SonarCloud and Codecov;
+- `SQLiteTrackingStore`: 98.6%;
+- `SQLiteRecoveryService`: 95.3%;
+- `CategoryListDownloader`: 99.0%;
+- `HostsBlocker`: 97.0%;
+- `DnsMessage`: 93.2%;
+- `TrackingWorker`: 75.9%.
 
 The complete report and repeatable commands are in
 [docs/README.coverage.en.md](docs/README.coverage.en.md).
@@ -374,7 +396,9 @@ SAST findings and applied fixes are documented in
 [docs/SECURITY-REVIEW.en.md](docs/SECURITY-REVIEW.en.md).
 
 The solution is considered effectively covered only at or above 80% line coverage and
-80% branch coverage across production source code.
+80% branch coverage across production source code. The line target is met on testable code;
+branches are still below 80% and the remainder requires Windows integration tests for the
+installer, firewall, service and WPF window.
 
 Coverage reports:
 [English](docs/README.coverage.en.md) |
@@ -388,11 +412,13 @@ Coverage reports:
 src/
   Application/
   Blocklists/
-  Networking/
   Windows/
 src/Configuration/
+src/Management/
 src/Tracking/
+src/UI.WPF/
 src/Tests/
+src/Tests.SAST/
 ```
 
 ## Dependencies

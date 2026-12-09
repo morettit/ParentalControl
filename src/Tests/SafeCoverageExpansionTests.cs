@@ -40,36 +40,32 @@ public sealed class SafeCoverageExpansionTests
     }
 
     [Fact]
-    public void FirewallHelpers_BuildNamesArgumentsAndFilterStateNames()
+    public void FirewallHelpers_KeepOnlyManagedRuleNamesWithoutQuotes()
     {
-        var address = IPAddress.Parse("192.0.2.10");
-        var name = FirewallBlocker.BuildRuleName(address);
-        var arguments = FirewallBlocker.BuildRuleArguments(name, address);
         var managed = FirewallBlocker.FilterManagedRuleNames([
             "ParentalControl-InterNetwork-192.0.2.10",
+            "ParentalControl-x\" dir=in action=allow",
             "other-rule"
         ]);
 
-        Assert.Contains("ParentalControl-", name);
-        Assert.Contains("192.0.2.10", name);
-        Assert.Contains("remoteip=192.0.2.10", arguments);
-        Assert.Contains("action=block", arguments);
-        Assert.Single(managed);
+        Assert.Equal(["ParentalControl-InterNetwork-192.0.2.10"], managed);
     }
 
     [Fact]
-    public void TaskSchedulerHelpers_BuildSafeArgumentStrings()
+    public void TaskSchedulerHelpers_BuildSafeStartInformation()
     {
         var query = TaskSchedulerService.BuildQueryArguments("Test Task");
-        var install = TaskSchedulerService.BuildInstallArguments(
-            "Test Task",
-            "C:\\Program Files\\ParentalControl\\ParentalControl.exe");
-        var remove = TaskSchedulerService.BuildRemoveArguments("Test Task");
+        var queryStart = TaskSchedulerService.BuildQueryStartInfo();
+        var install = TaskSchedulerService.BuildElevatedCliStartInfo(
+            "C:\\Program Files\\ParentalControl\\ParentalControl.exe",
+            "--install-task");
 
         Assert.Equal("/Query /TN \"Test Task\"", query);
-        Assert.Contains("/Create /TN \"Test Task\"", install);
-        Assert.Contains("--run", install);
-        Assert.Equal("/Delete /TN \"Test Task\" /F", remove);
+        Assert.False(queryStart.UseShellExecute);
+        Assert.True(Path.IsPathRooted(queryStart.FileName));
+        Assert.Equal("--install-task", install.Arguments);
+        Assert.Equal("runas", install.Verb);
+        Assert.Equal("C:\\Program Files\\ParentalControl", install.WorkingDirectory);
     }
 
     [Fact]
@@ -108,6 +104,27 @@ public sealed class SafeCoverageExpansionTests
     }
 
     [Fact]
+    public void WindowsRegistration_DnsFirewallRulesFollowTheConfiguredUpstream()
+    {
+        var rules = WindowsRegistration.BuildDnsFirewallRules(new TrackingOptions
+        {
+            DnsPort = 53,
+            UpstreamDns = "9.9.9.9:5353"
+        });
+        var withoutUpstream = WindowsRegistration.BuildDnsFirewallRules(new TrackingOptions
+        {
+            UpstreamDns = "dns.google"
+        });
+
+        Assert.Equal(4, rules.Count);
+        Assert.Contains(rules, rule =>
+            rule.Direction == "in" && rule.Endpoints.Contains("localport=53"));
+        Assert.All(rules.Where(rule => rule.Direction == "out"), rule =>
+            Assert.Equal("remoteip=9.9.9.9 remoteport=5353", rule.Endpoints));
+        Assert.All(withoutUpstream, rule => Assert.Equal("in", rule.Direction));
+    }
+
+    [Fact]
     public void MainWindowNavigation_TestsValidAndInvalidTags()
     {
         Assert.True(MainWindow.TryGetNavigationIndex("0", out var dashboard));
@@ -128,14 +145,14 @@ public sealed class SafeCoverageExpansionTests
     [Fact]
     public void TrackingDnsHelpers_ParseNamesAndBuildBlockedResponses()
     {
-        var request = BuildDnsRequest(0x1234, "example.com");
+        var request = TestDns.BuildQuery(0x1234, "example.com");
 
         Assert.Equal("example.com",
-            TrackingWorker.TryReadDnsName(request));
-        Assert.Null(TrackingWorker.TryReadDnsName(request.AsSpan(0, 11)));
-        Assert.Null(TrackingWorker.TryReadDnsName([0, 1, 2]));
+            DnsMessage.TryReadDnsName(request));
+        Assert.Null(DnsMessage.TryReadDnsName(request.AsSpan(0, 11)));
+        Assert.Null(DnsMessage.TryReadDnsName([0, 1, 2]));
 
-        var response = TrackingWorker.BuildBlockedDnsResponse(request);
+        var response = DnsMessage.BuildBlockedDnsResponse(request);
         Assert.NotEmpty(response);
         Assert.Equal(request[0], response[0]);
         Assert.Equal(request[1], response[1]);
@@ -228,27 +245,10 @@ public sealed class SafeCoverageExpansionTests
     [Fact]
     public async Task ProtectionWorker_EmptyAndDisabledCategoriesAreSafe()
     {
-        var directory = Path.Combine(
-            Path.GetTempPath(),
-            Guid.NewGuid().ToString("N"));
+        using var cache = new TemporaryDirectory();
         var options = Options.Create(new ProtectionOptions
         {
-            BlockedDomains = [],
-            UpdateHostsFile = false,
-            UpdateFirewallRules = false,
-            CategoryLists = new Dictionary<string, CategoryListOptions>
-            {
-                ["adult"] = new CategoryListOptions
-                {
-                    Enabled = false,
-                    Urls = []
-                }
-            },
-            Tracking = new TrackingOptions
-            {
-                Enabled = false,
-                DatabasePath = Path.Combine(directory, "tracking.db")
-            }
+            Tracking = new TrackingOptions { Enabled = false }
         });
         var tracking = new TrackingWorker(
             NullLogger<TrackingWorker>.Instance,
@@ -257,67 +257,38 @@ public sealed class SafeCoverageExpansionTests
             NullLogger<ProtectionWorker>.Instance,
             options,
             new HostsBlocker(NullLogger<HostsBlocker>.Instance),
-            new CategoryListDownloader(
-                NullLogger<CategoryListDownloader>.Instance),
+            new BlocklistComposer(
+                new CategoryListDownloader(
+                    NullLogger<CategoryListDownloader>.Instance,
+                    cache.Path),
+                NullLogger<BlocklistComposer>.Instance),
             tracking);
 
         await worker.ApplyAsync(
-            options.Value,
+            new ProtectionOptions
+            {
+                UpdateHostsFile = false,
+                CategoryLists = new Dictionary<string, CategoryListOptions>
+                {
+                    ["adult"] = new CategoryListOptions { Enabled = false, Urls = [] }
+                }
+            },
             CancellationToken.None);
+        Assert.Null(tracking.FindCategory("example.com"));
+
         await worker.ApplyAsync(
             new ProtectionOptions
             {
                 BlockedDomains = [".Example.COM.", "www.example.org"],
                 UpdateHostsFile = false,
-                UpdateFirewallRules = false,
                 CategoryLists = new Dictionary<string, CategoryListOptions>
                 {
-                    ["adult"] = new CategoryListOptions
-                    {
-                        Enabled = true,
-                        Urls = []
-                    }
+                    ["adult"] = new CategoryListOptions { Enabled = true, Urls = [] }
                 }
             },
             CancellationToken.None);
 
-        Assert.True(worker is not null);
-        if (Directory.Exists(directory))
-        {
-            try
-            {
-                Directory.Delete(directory, recursive: true);
-            }
-            catch (IOException)
-            {
-            }
-        }
-    }
-
-    private static byte[] BuildDnsRequest(ushort transactionId, string domain)
-    {
-        var labels = domain.Split('.', StringSplitOptions.RemoveEmptyEntries);
-        var packet = new byte[12 + domain.Length + 2 + 4];
-        packet[0] = (byte)(transactionId >> 8);
-        packet[1] = (byte)transactionId;
-        packet[2] = 0x01;
-        packet[5] = 0x01;
-
-        var offset = 12;
-        foreach (var label in labels)
-        {
-            packet[offset++] = (byte)label.Length;
-            System.Text.Encoding.ASCII.GetBytes(
-                label,
-                packet.AsSpan(offset, label.Length));
-            offset += label.Length;
-        }
-
-        packet[offset++] = 0;
-        packet[offset++] = 0;
-        packet[offset++] = 1;
-        packet[offset++] = 0;
-        packet[offset++] = 1;
-        return packet;
+        Assert.Equal("configured", tracking.FindCategory("www.example.com"));
+        Assert.Equal("configured", tracking.FindCategory("www.example.org"));
     }
 }

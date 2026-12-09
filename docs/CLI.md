@@ -36,8 +36,14 @@ ogni operazione viene eseguita dal terminale e termina con un codice di uscita.
 
 ## Comandi di protezione
 
-`--block-now` scarica o usa le blocklist cache, normalizza i domini e aggiorna il file hosts.
+`--block-now` scarica o usa le blocklist cache, normalizza i domini, aggiorna il file hosts e
+stampa il numero di domini bloccati. Una fonte non scaricabile e senza copia in cache viene
+saltata, quindi le altre categorie vengono comunque applicate. Senza elevazione termina con
+codice `5`.
 `--unblock-now` rimuove esclusivamente le righe inserite dal software.
+
+La CLI legge `appsettings.json` accanto all'eseguibile; le chiavi assenti mantengono i valori
+predefiniti incorporati nell'eseguibile.
 
 ## Comandi del task e del servizio
 
@@ -46,6 +52,10 @@ elevati. `--uninstall-task` elimina solo il task gestito dall'applicazione.
 
 `--install-service` registra il servizio automatico e aggiunge le regole DNS/firewall.
 `--uninstall-service` ferma e elimina il servizio.
+
+Entrambi i comandi di installazione copiano prima l'applicazione in
+`C:\Program Files\ParentalControl`. La UI installa e rimuove il task eseguendo
+`--install-task` e `--uninstall-task` con la richiesta di elevazione UAC.
 
 ## Comandi del database
 
@@ -57,11 +67,15 @@ da `Tracking.BackupDirectory`.
 `--repair-db`:
 
 1. verifica il database;
-2. prova il backup valido più recente;
-3. ricrea lo schema vuoto se nessun backup e recuperabile.
+2. prova il backup valido più recente e, se è danneggiato, quelli precedenti;
+3. ricrea lo schema vuoto se nessun backup è recuperabile;
+4. stampa quale recupero è stato applicato.
 
 `--reset-db --yes` richiede la conferma esplicita `--yes`, crea un backup se il database e valido
 e ricrea lo schema.
+
+Se il database è in uso o non accessibile (ad esempio con il servizio in esecuzione), il comando
+scrive il motivo su stderr e termina con codice `1` senza interrompersi con un'eccezione.
 
 ## Output, codici e privilegi
 

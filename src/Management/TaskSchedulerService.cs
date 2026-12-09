@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 
 namespace ParentalControl.Management;
@@ -5,44 +6,40 @@ namespace ParentalControl.Management;
 public sealed class TaskSchedulerService : ITaskSchedulerService
 {
     public const string TaskName = "ParentalControl Startup";
-    private readonly string _executablePath;
+    public const string CliExecutableName = "ParentalControl.exe";
+    private const int ErrorCancelled = 1223;
 
-    public TaskSchedulerService(string? executablePath = null)
+    private readonly Func<ProcessStartInfo, CancellationToken, Task<int>> _runProcess;
+
+    public TaskSchedulerService(
+        string cliExecutablePath,
+        Func<ProcessStartInfo, CancellationToken, Task<int>>? runProcess = null)
     {
-        _executablePath = executablePath
-            ?? Environment.ProcessPath
-            ?? throw new InvalidOperationException(
-                "Cannot determine executable path.");
+        CliExecutablePath = Path.GetFullPath(cliExecutablePath);
+        _runProcess = runProcess ?? RunProcessAsync;
     }
+
+    public string CliExecutablePath { get; }
 
     public async Task<bool> IsInstalledAsync(
         CancellationToken cancellationToken = default)
     {
-        var result = await RunAsync(
-            "schtasks.exe",
-            BuildQueryArguments(TaskName),
-            cancellationToken);
-        return result.ExitCode == 0;
+        return await _runProcess(BuildQueryStartInfo(), cancellationToken) == 0;
     }
 
-    public async Task<bool> InstallAsync(
+    // Installation and removal are delegated to the CLI: it deploys the application to the
+    // protected Program Files directory before creating the SYSTEM task, configures the
+    // local DNS proxy and, on removal, restores the network adapters' DNS settings.
+    public Task<bool> InstallAsync(
         CancellationToken cancellationToken = default)
     {
-        var result = await RunAsync(
-            "schtasks.exe",
-            BuildInstallArguments(TaskName, _executablePath),
-            cancellationToken);
-        return result.ExitCode == 0;
+        return RunCliAsync("--install-task", cancellationToken);
     }
 
-    public async Task<bool> RemoveAsync(
+    public Task<bool> RemoveAsync(
         CancellationToken cancellationToken = default)
     {
-        var result = await RunAsync(
-            "schtasks.exe",
-            BuildRemoveArguments(TaskName),
-            cancellationToken);
-        return result.ExitCode == 0;
+        return RunCliAsync("--uninstall-task", cancellationToken);
     }
 
     public static string BuildQueryArguments(string taskName)
@@ -50,39 +47,73 @@ public sealed class TaskSchedulerService : ITaskSchedulerService
         return $"/Query /TN \"{taskName}\"";
     }
 
-    public static string BuildInstallArguments(
-        string taskName,
-        string executablePath)
+    public static ProcessStartInfo BuildQueryStartInfo()
     {
-        return $"/Create /TN \"{taskName}\" /SC ONSTART /RU SYSTEM /RL HIGHEST " +
-               $"/TR \"\\\"{executablePath}\\\" --run\" /F";
-    }
-
-    public static string BuildRemoveArguments(string taskName)
-    {
-        return $"/Delete /TN \"{taskName}\" /F";
-    }
-
-    private static async Task<(int ExitCode, string Output)> RunAsync(
-        string fileName,
-        string arguments,
-        CancellationToken cancellationToken)
-    {
-        var startInfo = new ProcessStartInfo
+        return new ProcessStartInfo
         {
-            FileName = fileName,
-            Arguments = arguments,
+            FileName = SystemTools.Resolve("schtasks.exe"),
+            Arguments = BuildQueryArguments(TaskName),
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true
         };
+    }
 
-        using var process = new Process { StartInfo = startInfo };
-        process.Start();
-        var stdout = await process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var stderr = await process.StandardError.ReadToEndAsync(cancellationToken);
-        await process.WaitForExitAsync(cancellationToken);
-        return (process.ExitCode, stdout + stderr);
+    public static ProcessStartInfo BuildElevatedCliStartInfo(
+        string cliExecutablePath,
+        string command)
+    {
+        return new ProcessStartInfo
+        {
+            FileName = cliExecutablePath,
+            Arguments = command,
+            WorkingDirectory = Path.GetDirectoryName(cliExecutablePath) ?? "",
+            UseShellExecute = true,
+            Verb = "runas",
+            WindowStyle = ProcessWindowStyle.Hidden
+        };
+    }
+
+    private async Task<bool> RunCliAsync(
+        string command,
+        CancellationToken cancellationToken)
+    {
+        if (!File.Exists(CliExecutablePath))
+        {
+            throw new FileNotFoundException(
+                $"{CliExecutableName} was not found next to the user interface.",
+                CliExecutablePath);
+        }
+
+        var exitCode = await _runProcess(
+            BuildElevatedCliStartInfo(CliExecutablePath, command),
+            cancellationToken);
+        return exitCode == 0;
+    }
+
+    private static async Task<int> RunProcessAsync(
+        ProcessStartInfo startInfo,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var process = Process.Start(startInfo)
+                ?? throw new InvalidOperationException(
+                    $"Could not start {startInfo.FileName}.");
+            if (startInfo.RedirectStandardOutput)
+            {
+                await Task.WhenAll(
+                    process.StandardOutput.ReadToEndAsync(cancellationToken),
+                    process.StandardError.ReadToEndAsync(cancellationToken));
+            }
+            await process.WaitForExitAsync(cancellationToken);
+            return process.ExitCode;
+        }
+        catch (Win32Exception exception) when (exception.NativeErrorCode == ErrorCancelled)
+        {
+            // The user declined the UAC elevation prompt.
+            return ErrorCancelled;
+        }
     }
 }

@@ -1,24 +1,29 @@
-using Microsoft.Extensions.Configuration;
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
-using ParentalControl.Windows;
 using ParentalControl.Management;
-using System.Text.Json;
+using ParentalControl.Tracking;
+using ParentalControl.Windows;
 
 namespace ParentalControl.Application;
 
 public static class ProtectionRunner
 {
+    private const int FailureExitCode = 1;
+    private const int MissingInputExitCode = 2;
+    private const int AdministratorRequiredExitCode = 5;
+
     private static readonly JsonSerializerOptions StatusJsonOptions = new()
     {
         WriteIndented = true
     };
 
-    public static async Task<int> StatusAsync()
+    public static async Task<int> StatusAsync(ProtectionOptions? options = null)
     {
-        var options = LoadOptions();
+        options ??= LoadOptions();
         var databasePath = Path.GetFullPath(options.Tracking.DatabasePath);
         var status = BuildStatusSnapshot(options, databasePath);
         await Console.Out.WriteLineAsync(
@@ -38,117 +43,140 @@ public static class ProtectionRunner
             options.RefreshIntervalMinutes);
     }
 
-    public static async Task<int> IntegrityCheckAsync()
+    public static Task<int> IntegrityCheckAsync(ProtectionOptions? options = null)
     {
-        var options = LoadOptions();
-        var service = new TrackingMaintenanceService(options.Tracking);
-        var valid = await service.IntegrityCheckAsync();
-        await Console.Out.WriteLineAsync(
-            valid ? "Database integrity: OK" : "Database integrity: INVALID");
-        return valid ? 0 : 1;
+        return RunMaintenanceAsync(options, async service =>
+        {
+            var valid = await service.IntegrityCheckAsync();
+            await Console.Out.WriteLineAsync(
+                valid ? "Database integrity: OK" : "Database integrity: INVALID");
+            return valid ? 0 : FailureExitCode;
+        });
     }
 
-    public static async Task<int> BackupDatabaseAsync()
+    public static Task<int> BackupDatabaseAsync(ProtectionOptions? options = null)
     {
-        var options = LoadOptions();
-        var service = new TrackingMaintenanceService(options.Tracking);
-        var path = await service.BackupAsync();
-        await Console.Out.WriteLineAsync(path);
-        return 0;
+        return RunMaintenanceAsync(options, async service =>
+        {
+            await Console.Out.WriteLineAsync(await service.BackupAsync());
+            return 0;
+        });
     }
 
-    public static async Task<int> RepairDatabaseAsync()
+    public static Task<int> RepairDatabaseAsync(ProtectionOptions? options = null)
     {
-        var options = LoadOptions();
-        var service = new TrackingMaintenanceService(options.Tracking);
-        var repaired = await service.RepairAsync();
-        await Console.Out.WriteLineAsync(
-            repaired ? "Database repaired: OK" : "Database repair: FAILED");
-        return repaired ? 0 : 1;
+        return RunMaintenanceAsync(options, async service =>
+        {
+            var result = await service.RepairAsync();
+            await Console.Out.WriteLineAsync(DescribeRepair(result));
+            return 0;
+        });
     }
 
-    public static async Task<int> ResetDatabaseAsync(bool confirmed)
+    public static async Task<int> ResetDatabaseAsync(
+        bool confirmed,
+        ProtectionOptions? options = null)
     {
         if (!confirmed)
         {
             await Console.Error.WriteLineAsync(
                 "Use --reset-db --yes to confirm database reset.");
-            return 2;
+            return MissingInputExitCode;
         }
 
-        var options = LoadOptions();
-        var service = new TrackingMaintenanceService(options.Tracking);
-        await service.ResetAsync();
-        await Console.Out.WriteLineAsync("Database reset: OK");
-        return 0;
+        return await RunMaintenanceAsync(options, async service =>
+        {
+            await service.ResetAsync();
+            await Console.Out.WriteLineAsync("Database reset: OK");
+            return 0;
+        });
     }
 
-    public static async Task<int> ApplyNowAsync()
+    public static string DescribeRepair(SQLiteRecoveryResult result)
     {
-        var config = LoadConfiguration();
-        var options = config.GetSection(ProtectionOptions.SectionName).Get<ProtectionOptions>()
-                      ?? new ProtectionOptions();
+        return result switch
+        {
+            SQLiteRecoveryResult.Created => "Database repaired: OK (missing database created)",
+            SQLiteRecoveryResult.Restored => "Database repaired: OK (restored from the newest valid backup)",
+            SQLiteRecoveryResult.Recreated => "Database repaired: OK (no valid backup, empty database recreated)",
+            _ => "Database repaired: OK"
+        };
+    }
+
+    public static async Task<int> ApplyNowAsync(ProtectionOptions? options = null)
+    {
+        options ??= LoadOptions();
         await using var provider = BuildProvider();
 
-        var domains = NormalizeDomains(options.BlockedDomains);
-        var categoryLists = provider.GetRequiredService<CategoryListDownloader>();
-        foreach (var (name, source) in options.CategoryLists)
-        {
-            domains = await AddCategoryAsync(domains, name, source, categoryLists);
-        }
-
-        if (domains.Length == 0)
+        var categoryByDomain = await provider
+            .GetRequiredService<BlocklistComposer>()
+            .ComposeAsync(options, CancellationToken.None);
+        if (categoryByDomain.Count == 0)
         {
             await Console.Error.WriteLineAsync(
                 "No blocked domains or category lists are configured.");
-            return 2;
+            return MissingInputExitCode;
         }
 
         if (options.UpdateHostsFile)
         {
-            await provider.GetRequiredService<HostsBlocker>().ApplyAsync(domains);
+            try
+            {
+                await provider.GetRequiredService<HostsBlocker>()
+                    .ApplyAsync(categoryByDomain.Keys.ToArray());
+            }
+            catch (UnauthorizedAccessException)
+            {
+                await Console.Error.WriteLineAsync(
+                    "Run this command in an elevated terminal.");
+                return AdministratorRequiredExitCode;
+            }
         }
+
+        await Console.Out.WriteLineAsync(
+            $"Blocked domains: {categoryByDomain.Count}");
         return 0;
     }
 
     public static async Task<int> RemoveNowAsync()
     {
-        await HostsBlocker.RemoveAsync();
+        try
+        {
+            await HostsBlocker.RemoveAsync();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            await Console.Error.WriteLineAsync(
+                "Run this command in an elevated terminal.");
+            return AdministratorRequiredExitCode;
+        }
+
         await FirewallBlocker.RemoveAsync();
         return 0;
     }
 
-    private static IConfigurationRoot LoadConfiguration()
+    private static async Task<int> RunMaintenanceAsync(
+        ProtectionOptions? options,
+        Func<TrackingMaintenanceService, Task<int>> operation)
     {
-        var builder = new ConfigurationBuilder();
-        var appSettingsPath = Path.Combine(
-            AppContext.BaseDirectory,
-            "appsettings.json");
-
-        if (File.Exists(appSettingsPath))
+        options ??= LoadOptions();
+        try
         {
-            builder.SetBasePath(AppContext.BaseDirectory)
-                .AddJsonFile("appsettings.json", optional: false);
+            return await operation(new TrackingMaintenanceService(options.Tracking));
         }
-        else
+        catch (Exception ex) when (
+            ex is IOException or UnauthorizedAccessException or SqliteException)
         {
-            using var stream = typeof(ProtectionRunner).Assembly
-                .GetManifestResourceStream("ParentalControl.appsettings.json");
-            if (stream is not null)
-            {
-                builder.AddJsonStream(stream);
-            }
+            await Console.Error.WriteLineAsync(
+                $"Database operation failed: {ex.Message} " +
+                "If the service or startup task is running, stop it and retry from an elevated terminal.");
+            return FailureExitCode;
         }
-
-        return builder.Build();
     }
 
     private static ProtectionOptions LoadOptions()
     {
-        return LoadConfiguration()
-            .GetSection(ProtectionOptions.SectionName)
-            .Get<ProtectionOptions>()
-            ?? new ProtectionOptions();
+        return AppConfiguration.LoadOptions(AppContext.BaseDirectory);
     }
 
     private static ServiceProvider BuildProvider()
@@ -156,46 +184,8 @@ public static class ProtectionRunner
         var services = new ServiceCollection();
         services.AddLogging(builder => builder.AddSimpleConsole());
         services.AddSingleton<HostsBlocker>();
-        services.AddSingleton<FirewallBlocker>();
         services.AddSingleton<CategoryListDownloader>();
+        services.AddSingleton<BlocklistComposer>();
         return services.BuildServiceProvider();
-    }
-
-    public static string[] NormalizeDomains(IEnumerable<string> domains)
-    {
-        return domains
-            .Where(domain => !string.IsNullOrWhiteSpace(domain))
-            .Select(domain => domain.Trim().TrimStart('.', '*').Trim('.').ToLowerInvariant())
-            .Where(domain => domain.Length > 0)
-            .Distinct()
-            .ToArray();
-    }
-
-    public static async Task<string[]> AddCategoryAsync(
-        string[] domains,
-        string name,
-        CategoryListOptions source,
-        CategoryListDownloader categoryLists)
-    {
-        if (!source.Enabled || source.Urls.Length == 0)
-        {
-            return domains;
-        }
-
-        var categoryDomains = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var url in source.Urls.Where(url => !string.IsNullOrWhiteSpace(url)))
-        {
-            foreach (var domain in await categoryLists.DownloadAsync(
-                         name,
-                         url,
-                         CancellationToken.None))
-            {
-                categoryDomains.Add(domain);
-            }
-        }
-        return domains
-            .Concat(categoryDomains)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
     }
 }

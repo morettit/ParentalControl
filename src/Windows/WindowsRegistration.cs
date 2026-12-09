@@ -1,4 +1,6 @@
 using System.Security.Principal;
+using ParentalControl.Application;
+using ParentalControl.Configuration;
 
 namespace ParentalControl.Windows;
 
@@ -6,6 +8,19 @@ public static class WindowsRegistration
 {
     public const string ServiceName = "ParentalControl";
     private const string TaskName = "ParentalControl Startup";
+    private static readonly string[] DnsFirewallRuleNames =
+    [
+        "ParentalControl-DNS-Inbound-UDP",
+        "ParentalControl-DNS-Inbound-TCP",
+        "ParentalControl-DNS-Outbound",
+        "ParentalControl-DNS-Outbound-TCP"
+    ];
+
+    public sealed record DnsFirewallRule(
+        string Name,
+        string Direction,
+        string Protocol,
+        string Endpoints);
 
     public static async Task<int> InstallServiceAsync()
     {
@@ -27,7 +42,7 @@ public static class WindowsRegistration
             BuildServiceConfigArguments());
         await ProcessRunner.RunAsync("sc.exe",
             BuildServiceFailureArguments());
-        await ConfigureLocalDnsFirewallAsync();
+        await ConfigureLocalDnsFirewallAsync(LoadTrackingOptions(executable));
         await ConfigureLoopbackDnsAsync();
         await ProcessRunner.RunAsync("sc.exe", $"start \"{ServiceName}\"");
         await VerifyDnsProxyAsync();
@@ -45,9 +60,9 @@ public static class WindowsRegistration
             return 5;
         }
 
-        await TryRunAsync("sc.exe", $"stop \"{ServiceName}\"");
-        await TryRunAsync("sc.exe", $"delete \"{ServiceName}\"");
-        await TryRunAsync("schtasks.exe", $"/Delete /TN \"{TaskName}\" /F");
+        await ProcessRunner.TryRunAsync("sc.exe", $"stop \"{ServiceName}\"");
+        await ProcessRunner.TryRunAsync("sc.exe", $"delete \"{ServiceName}\"");
+        await ProcessRunner.TryRunAsync("schtasks.exe", $"/Delete /TN \"{TaskName}\" /F");
         await ResetLoopbackDnsAsync();
         await RemoveLocalDnsFirewallAsync();
         await Console.Out.WriteLineAsync("Windows service removed.");
@@ -68,9 +83,9 @@ public static class WindowsRegistration
         executable = await DeployToProtectedDirectoryAsync(executable);
         await ProcessRunner.RunAsync("schtasks.exe",
             BuildTaskCreateArguments(executable));
-        await ConfigureLocalDnsFirewallAsync();
+        await ConfigureLocalDnsFirewallAsync(LoadTrackingOptions(executable));
         await ConfigureLoopbackDnsAsync();
-        await TryRunAsync("schtasks.exe", $"/Run /TN \"{TaskName}\"");
+        await ProcessRunner.TryRunAsync("schtasks.exe", $"/Run /TN \"{TaskName}\"");
         await VerifyDnsProxyAsync();
         await Console.Out.WriteLineAsync("Startup task installed.");
         return 0;
@@ -85,63 +100,59 @@ public static class WindowsRegistration
             return 5;
         }
 
-        await TryRunAsync("schtasks.exe", $"/Delete /TN \"{TaskName}\" /F");
+        await ProcessRunner.TryRunAsync("schtasks.exe", $"/Delete /TN \"{TaskName}\" /F");
         await ResetLoopbackDnsAsync();
         await RemoveLocalDnsFirewallAsync();
         await Console.Out.WriteLineAsync("Startup task removed.");
         return 0;
     }
 
-    private static async Task ConfigureLocalDnsFirewallAsync()
+    private static TrackingOptions LoadTrackingOptions(string executable)
     {
-        await TryRunAsync("netsh.exe",
-            "advfirewall firewall delete rule name=\"ParentalControl-DNS-Inbound-UDP\"");
-        await TryRunAsync("netsh.exe",
-            "advfirewall firewall delete rule name=\"ParentalControl-DNS-Inbound-TCP\"");
-        await TryRunAsync("netsh.exe",
-            "advfirewall firewall delete rule name=\"ParentalControl-DNS-Outbound\"");
-        await TryRunAsync("netsh.exe",
-            "advfirewall firewall delete rule name=\"ParentalControl-DNS-Outbound-TCP\"");
+        return AppConfiguration.LoadOptions(
+            Path.GetDirectoryName(executable) ?? AppContext.BaseDirectory).Tracking;
+    }
 
-        await ProcessRunner.RunAsync("netsh.exe",
-            BuildDnsFirewallRuleArguments(
-                "ParentalControl-DNS-Inbound-UDP",
-                "in",
-                "UDP",
-                "localip=127.0.0.1 localport=53 remoteip=127.0.0.1"));
-        await ProcessRunner.RunAsync("netsh.exe",
-            BuildDnsFirewallRuleArguments(
-                "ParentalControl-DNS-Inbound-TCP",
-                "in",
-                "TCP",
-                "localip=127.0.0.1 localport=53 remoteip=127.0.0.1"));
-        await ProcessRunner.RunAsync("netsh.exe",
-            BuildDnsFirewallRuleArguments(
-                "ParentalControl-DNS-Outbound",
-                "out",
-                "UDP",
-                "remoteip=1.1.1.1 remoteport=53"));
-        await ProcessRunner.RunAsync("netsh.exe",
-            BuildDnsFirewallRuleArguments(
-                "ParentalControl-DNS-Outbound-TCP",
-                "out",
-                "TCP",
-                "remoteip=1.1.1.1 remoteport=53"));
+    private static async Task ConfigureLocalDnsFirewallAsync(TrackingOptions tracking)
+    {
+        await RemoveLocalDnsFirewallAsync();
+        foreach (var rule in BuildDnsFirewallRules(tracking))
+        {
+            await ProcessRunner.RunAsync("netsh.exe",
+                BuildDnsFirewallRuleArguments(
+                    rule.Name,
+                    rule.Direction,
+                    rule.Protocol,
+                    rule.Endpoints));
+        }
     }
 
     private static async Task RemoveLocalDnsFirewallAsync()
     {
-        foreach (var name in new[]
+        foreach (var name in DnsFirewallRuleNames)
         {
-            "ParentalControl-DNS-Inbound-UDP",
-            "ParentalControl-DNS-Inbound-TCP",
-            "ParentalControl-DNS-Outbound",
-            "ParentalControl-DNS-Outbound-TCP"
-        })
-        {
-            await TryRunAsync("netsh.exe",
+            await ProcessRunner.TryRunAsync("netsh.exe",
                 $"advfirewall firewall delete rule name=\"{name}\"");
         }
+    }
+
+    public static IReadOnlyList<DnsFirewallRule> BuildDnsFirewallRules(
+        TrackingOptions tracking)
+    {
+        var local = $"localip=127.0.0.1 localport={tracking.DnsPort} remoteip=127.0.0.1";
+        var rules = new List<DnsFirewallRule>
+        {
+            new(DnsFirewallRuleNames[0], "in", "UDP", local),
+            new(DnsFirewallRuleNames[1], "in", "TCP", local)
+        };
+
+        if (DnsEndpointParser.TryParse(tracking.UpstreamDns, out var upstream))
+        {
+            var remote = $"remoteip={upstream.Address} remoteport={upstream.Port}";
+            rules.Add(new(DnsFirewallRuleNames[2], "out", "UDP", remote));
+            rules.Add(new(DnsFirewallRuleNames[3], "out", "TCP", remote));
+        }
+        return rules;
     }
 
     private static async Task ConfigureLoopbackDnsAsync()
@@ -237,18 +248,6 @@ public static class WindowsRegistration
         using var identity = WindowsIdentity.GetCurrent();
         return new WindowsPrincipal(identity)
             .IsInRole(WindowsBuiltInRole.Administrator);
-    }
-
-    private static async Task TryRunAsync(string fileName, string arguments)
-    {
-        try
-        {
-            await ProcessRunner.RunAsync(fileName, arguments);
-        }
-        catch (InvalidOperationException)
-        {
-            // The resource may already be absent.
-        }
     }
 
     public static string BuildServiceCreateArguments(string executable)

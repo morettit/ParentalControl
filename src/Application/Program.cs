@@ -1,12 +1,6 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ParentalControl.Application;
-using ParentalControl.Blocklists;
-using ParentalControl.Configuration;
-using ParentalControl.Tracking;
 using ParentalControl.Windows;
-using ParentalControl.Management;
 
 if (CliCommandDispatcher.TryResolve(args, out var command))
 {
@@ -41,26 +35,7 @@ if (CliCommandDispatcher.TryResolve(args, out var command))
     }
 }
 
-var builder = Host.CreateApplicationBuilder(args);
-var embeddedAppSettings = typeof(Program).Assembly
-    .GetManifestResourceStream("ParentalControl.appsettings.json");
-if (embeddedAppSettings is not null)
-{
-    builder.Configuration.AddJsonStream(embeddedAppSettings);
-}
-builder.Services.Configure<ProtectionOptions>(
-    builder.Configuration.GetSection(ProtectionOptions.SectionName));
-builder.Services.AddSingleton<HostsBlocker>();
-builder.Services.AddSingleton<CategoryListDownloader>();
-builder.Services.AddSingleton<TrackingWorker>();
-builder.Services.AddHostedService(provider =>
-    provider.GetRequiredService<TrackingWorker>());
-builder.Services.AddHostedService<ProtectionWorker>();
-builder.Services.AddWindowsService(options =>
-{
-    options.ServiceName = WindowsRegistration.ServiceName;
-});
-
+var builder = AppConfiguration.CreateHostBuilder(args, AppContext.BaseDirectory);
 await builder.Build().RunAsync();
 return 0;
 

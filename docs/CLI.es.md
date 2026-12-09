@@ -35,18 +35,31 @@ La CLI usa el mismo núcleo que el paquete completo con UI WPF.
 
 ## Protección
 
-`--block-now` carga listas y actualiza hosts.
+`--block-now` carga listas, actualiza hosts e imprime el número de dominios bloqueados. Una fuente
+que no se puede descargar y no tiene copia en caché se omite, así que las demás categorías se
+siguen aplicando. Sin elevación termina con código `5`.
 `--unblock-now` elimina solo entradas gestionadas.
+
+La CLI lee `appsettings.json` junto al ejecutable; las claves ausentes conservan los valores
+predeterminados incluidos en el ejecutable.
 
 ## Tarea y servicio
 
 La tarea inicia como SYSTEM.
 Los comandos de servicio instalan o eliminan el servicio Windows.
+Ambos comandos de instalación copian primero la aplicación en `C:\Program Files\ParentalControl`.
+La UI instala y elimina la tarea ejecutando `--install-task` y `--uninstall-task` con la solicitud
+de elevación UAC.
 
 ## Base de datos
 
 `--integrity-check`, `--backup-db`, `--repair-db` y `--reset-db --yes` usan el servicio
-SQLite compartido con la UI.
+SQLite compartido con la UI. `--repair-db` prueba la copia más reciente que supera la
+comprobación de integridad (y las anteriores si está dañada), recrea la base vacía si ninguna es
+válida e imprime qué recuperación se aplicó.
+
+Si la base está en uso o no es accesible (por ejemplo con el servicio en ejecución), el comando
+escribe el motivo en stderr y termina con código `1` sin interrumpirse por una excepción.
 
 ## Salida y códigos
 

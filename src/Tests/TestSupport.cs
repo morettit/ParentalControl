@@ -1,0 +1,221 @@
+using System.Buffers.Binary;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+
+namespace ParentalControl.Tests;
+
+internal static class TestDns
+{
+    public const ushort TypeA = 1;
+    public const ushort TypeAaaa = 28;
+    public const ushort TypeHttps = 65;
+
+    public static byte[] BuildQuery(
+        ushort transactionId,
+        string domain,
+        ushort type = TypeA,
+        bool withEdns = false)
+    {
+        var packet = new List<byte>
+        {
+            (byte)(transactionId >> 8),
+            (byte)transactionId,
+            0x01,
+            0x00,
+            0x00,
+            0x01,
+            0x00,
+            0x00,
+            0x00,
+            0x00,
+            0x00,
+            withEdns ? (byte)1 : (byte)0
+        };
+        foreach (var label in domain.Split('.', StringSplitOptions.RemoveEmptyEntries))
+        {
+            packet.Add((byte)label.Length);
+            packet.AddRange(Encoding.ASCII.GetBytes(label));
+        }
+        packet.Add(0);
+        packet.AddRange([(byte)(type >> 8), (byte)type, 0x00, 0x01]);
+
+        if (withEdns)
+        {
+            // OPT pseudo-record: root owner, TYPE 41, 1232-byte UDP payload, no options.
+            packet.AddRange([0x00, 0x00, 0x29, 0x04, 0xd0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+        }
+        return packet.ToArray();
+    }
+
+    // Builds the kind of answer a real resolver returns: the query with QR/RA set and one
+    // A record pointing to a documentation address (192.0.2.1).
+    public static byte[] BuildUpstreamAnswer(ReadOnlySpan<byte> query)
+    {
+        var questionEnd = QuestionEnd(query);
+        var answer = new byte[questionEnd + 16];
+        query[..questionEnd].CopyTo(answer);
+        answer[2] = (byte)(0x80 | query[2]);
+        answer[3] = 0x80;
+        BinaryPrimitives.WriteUInt16BigEndian(answer.AsSpan(6), 1);
+        BinaryPrimitives.WriteUInt16BigEndian(answer.AsSpan(10), 0);
+        var record = answer.AsSpan(questionEnd);
+        record[0] = 0xc0;
+        record[1] = 0x0c;
+        BinaryPrimitives.WriteUInt16BigEndian(record[2..], TypeA);
+        BinaryPrimitives.WriteUInt16BigEndian(record[4..], 1);
+        BinaryPrimitives.WriteUInt32BigEndian(record[6..], 300);
+        BinaryPrimitives.WriteUInt16BigEndian(record[10..], 4);
+        record[12] = 192;
+        record[13] = 0;
+        record[14] = 2;
+        record[15] = 1;
+        return answer;
+    }
+
+    public static ushort ReadUInt16(byte[] packet, int offset)
+    {
+        return BinaryPrimitives.ReadUInt16BigEndian(packet.AsSpan(offset));
+    }
+
+    public static int ResponseCode(byte[] packet)
+    {
+        return packet[3] & 0x0f;
+    }
+
+    public static int QuestionEnd(ReadOnlySpan<byte> packet)
+    {
+        var offset = 12;
+        while (packet[offset] != 0)
+        {
+            offset += packet[offset] + 1;
+        }
+        return offset + 5;
+    }
+
+    public static async Task<byte[]> QueryUdpAsync(
+        IPEndPoint server,
+        byte[] query,
+        TimeSpan timeout)
+    {
+        using var client = new UdpClient(AddressFamily.InterNetwork);
+        await client.SendAsync(query, server);
+        return await ReceiveUdpAsync(client, timeout);
+    }
+
+    public static async Task<byte[]> ReceiveUdpAsync(UdpClient client, TimeSpan timeout)
+    {
+        using var cancellation = new CancellationTokenSource(timeout);
+        var result = await client.ReceiveAsync(cancellation.Token);
+        return result.Buffer;
+    }
+
+    public static async Task<byte[]> QueryTcpAsync(
+        IPEndPoint server,
+        byte[] query,
+        TimeSpan timeout)
+    {
+        using var cancellation = new CancellationTokenSource(timeout);
+        using var client = new TcpClient(AddressFamily.InterNetwork);
+        await client.ConnectAsync(server, cancellation.Token);
+        await using var stream = client.GetStream();
+        var framed = new byte[query.Length + 2];
+        BinaryPrimitives.WriteUInt16BigEndian(framed, (ushort)query.Length);
+        query.CopyTo(framed, 2);
+        await stream.WriteAsync(framed, cancellation.Token);
+
+        var length = new byte[2];
+        await stream.ReadExactlyAsync(length, cancellation.Token);
+        var response = new byte[BinaryPrimitives.ReadUInt16BigEndian(length)];
+        await stream.ReadExactlyAsync(response, cancellation.Token);
+        return response;
+    }
+}
+
+internal static class TestNetwork
+{
+    public static int FindClosedTcpPort()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
+    }
+
+    // Answers exactly one HTTP request with a 200 response and the given body.
+    public static async Task ServeHttpOnceAsync(TcpListener listener, string content)
+    {
+        using var client = await listener.AcceptTcpClientAsync();
+        await using var stream = client.GetStream();
+        var buffer = new byte[4096];
+        var requestLength = 0;
+        while (requestLength < buffer.Length)
+        {
+            var read = await stream.ReadAsync(
+                buffer.AsMemory(requestLength, buffer.Length - requestLength));
+            if (read == 0)
+            {
+                break;
+            }
+            requestLength += read;
+            if (Encoding.ASCII.GetString(buffer, 0, requestLength)
+                .Contains("\r\n\r\n", StringComparison.Ordinal))
+            {
+                break;
+            }
+        }
+
+        var bytes = Encoding.UTF8.GetBytes(content);
+        var headers = Encoding.ASCII.GetBytes(
+            "HTTP/1.1 200 OK\r\n" +
+            "Content-Type: text/plain\r\n" +
+            $"Content-Length: {bytes.Length}\r\n" +
+            "Connection: close\r\n\r\n");
+        await stream.WriteAsync(headers);
+        await stream.WriteAsync(bytes);
+    }
+}
+
+internal sealed class TemporaryDirectory : IDisposable
+{
+    public TemporaryDirectory()
+    {
+        Path = System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(),
+            "ParentalControl.Tests",
+            Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path);
+    }
+
+    public string Path { get; }
+
+    public string Combine(string relativePath)
+    {
+        return System.IO.Path.Combine(Path, relativePath);
+    }
+
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try
+        {
+            Directory.Delete(Path, recursive: true);
+        }
+        catch (IOException)
+        {
+            // SQLite may release its file handles shortly after disposal.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Same as above for read-only WAL side files.
+        }
+    }
+}
+
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class ConsoleCollection
+{
+    // Tests that redirect the process-wide Console run alone to avoid interleaved output.
+    public const string Name = "Console";
+}

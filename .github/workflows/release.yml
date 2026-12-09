@@ -23,6 +23,18 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Restore
+        run: dotnet restore ParentalControl.slnx
+
+      - name: Build
+        run: dotnet build ParentalControl.slnx --configuration Release --no-restore
+
+      - name: Functional tests
+        run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release --no-build
+
+      - name: SAST tests
+        run: dotnet test src/Tests.SAST/ParentalControl.Tests.SAST.csproj --configuration Release --no-build
+
       - name: Publish Full package
         shell: pwsh
         run: |

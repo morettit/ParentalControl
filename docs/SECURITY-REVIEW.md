@@ -13,6 +13,11 @@ fixture sotto `src/Tests/` sono esclusi dai risultati, dalla severità e dal con
 |---|----------|------|-------|---------------|------------|
 | 1 | 🟠 ALTA | src/Windows/WindowsRegistration.cs | 18-21, 62-67, 174-217 | Il binario veniva avviato come SYSTEM o task SYSTEM da una directory modificabile dall'utente. | 8/10 |
 | 2 | 🟡 MEDIA | src/Tracking/TrackingWorker.cs | 288-312, 206-285 | La risposta DNS UDP/TCP non era correlata con ID transazione e domanda o validata prima dell'inoltro. | 9/10 |
+| 3 | 🟠 ALTA | src/Management/TaskSchedulerService.cs | 33-116 | La UI creava il task SYSTEM direttamente con `schtasks`, puntando all'eseguibile nella cartella di avvio (o alla UI stessa) e aggirando il deploy protetto del rilievo 1. | 8/10 |
+| 4 | 🟡 MEDIA | src/Windows/ProcessRunner.cs, src/Management/SystemTools.cs | 20-48, 7-21 | `netsh`, `sc`, `schtasks`, `powershell`, `icacls` e `ipconfig` venivano avviati per nome: Windows cerca anche nella cartella dell'applicazione e in quella di lavoro (CWE-427), quindi un'esecuzione elevata da una cartella di download poteva avviare un binario malevolo. | 7/10 |
+| 5 | 🟡 MEDIA | src/Tracking/TrackingWorker.cs | 90-107, 308-560 | Denial of service del proxy DNS locale: un client TCP che chiudeva a metà messaggio causava un ciclo infinito sulla CPU; le query UDP erano servite una alla volta senza timeout verso l'upstream, quindi una sola risposta persa bloccava tutte le risoluzioni del PC. | 9/10 |
+| 6 | 🟢 BASSA | src/UI.WPF/MainViewModel.cs | 957-966 | L'esportazione CSV scriveva nomi di dominio provenienti dalle query DNS senza neutralizzare le formule dei fogli di calcolo (CSV injection, CWE-1236). | 8/10 |
+| 7 | 🟢 BASSA | src/Windows/FirewallBlocker.cs | 13-43 | I nomi delle regole letti dal file di stato legacy in ProgramData arrivavano a `netsh` senza filtrare le virgolette (argument injection). | 6/10 |
 
 ## Correzioni applicate
 
@@ -23,6 +28,18 @@ fixture sotto `src/Tests/` sono esclusi dai risultati, dalla severità e dal con
 3. Il forwarding TCP valida l'identità della risposta prima di restituirla al client locale.
 4. Sono presenti test DNS per ID corrispondente/diverso, domanda diversa e SERVFAIL.
    I test non costituiscono una vulnerabilità SAST e non sostituiscono la revisione manuale.
+5. La UI installa e rimuove il task eseguendo `ParentalControl.exe --install-task` e
+   `--uninstall-task` con elevazione UAC: il deploy protetto viene sempre applicato e la UI non
+   pianifica mai il proprio eseguibile.
+6. Gli strumenti di sistema vengono sempre avviati da `%SystemRoot%\System32` tramite
+   `SystemTools.Resolve`; standard output ed error vengono letti in parallelo.
+7. Le letture TCP usano `ReceiveExactlyAsync` e un timeout per connessione; ogni query UDP viene
+   gestita in modo indipendente con un timeout verso l'upstream che restituisce SERVFAIL; gli
+   errori imprevisti non fermano più il listener.
+8. I valori CSV che iniziano con `=`, `+`, `-`, `@`, tabulazione o ritorno a capo vengono
+   preceduti da `'`.
+9. Solo i nomi di regola con il prefisso dell'applicazione e senza virgolette vengono passati a
+   `netsh`.
 
 ## Raccomandazioni residue
 

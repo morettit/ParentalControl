@@ -75,6 +75,8 @@ public static class UiStrings
         AddDefaultLanguages();
         LoadAppSettings();
         LoadLocaleFiles();
+        // Guarantees a usable dictionary even when the Locales folder was not deployed.
+        Translations.TryAdd("it-IT", CreateItalianFallback());
     }
 
     private static void AddDefaultLanguages()
@@ -200,11 +202,6 @@ public static class UiStrings
             {
                 // Invalid optional locale: fall back to the Italian locale.
             }
-        }
-
-        if (!Translations.ContainsKey("it-IT"))
-        {
-            Translations["it-IT"] = CreateItalianFallback();
         }
     }
 

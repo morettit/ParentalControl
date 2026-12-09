@@ -69,7 +69,9 @@ and then from `Assets/Flags`; missing images fall back to the default globe.
 The page shows an event summary, distinct domains and top categories.
 Filters are available for period, domain, category, source and outcome.
 Results are paginated, and selecting a row shows the event details.
-The filtered history can be exported to CSV.
+The filtered history can be exported to CSV: the export contains every matching row and values
+that a spreadsheet would interpret as formulas are neutralized. The history is read through a
+read-only connection, so browsing it never creates backups or modifies the database.
 
 ## Screens
 
@@ -83,14 +85,24 @@ Fields show inline errors and block save until values are valid:
 - integer within configured ranges;
 - DNS port from 1 to 65535;
 - absolute database and backup paths;
-- valid IP or DNS hostname upstream.
+- upstream DNS written as an IP address with an optional port (`1.1.1.1` or `1.1.1.1:53`),
+  different from the local proxy itself.
+
+Validation messages are localized in every supported language.
 
 - Status: protection, task, database and tracking state.
 - Integrity: runs `PRAGMA integrity_check`.
 - Backup: creates a consistent SQLite backup.
-- Repair: migrates, restores the latest valid backup or recreates an empty database.
+- Repair: migrates, restores the newest valid backup or recreates an empty database, and tells
+  which of these actions was performed.
 - Reset: requires explicit confirmation.
-- Task: status, install and remove.
+- Task: status, install and remove. Install and remove run `ParentalControl.exe --install-task`
+  and `--uninstall-task` (UAC prompt): the CLI must be in the same folder as the UI and copies the
+  application to `C:\Program Files\ParentalControl` before creating the SYSTEM task.
+
+While a command runs its button is disabled; any error is shown in the status bar.
+Settings are saved by atomically replacing `appsettings.json`; the previous file is kept as
+`appsettings.json.backup-<timestamp>` (last 10 copies).
 
 ## Operational flow
 
@@ -119,10 +131,12 @@ flowchart LR
     Window["MainWindow"] --> ViewModel["MainViewModel"]
     ViewModel --> Relay["RelayCommand"]
     ViewModel --> Maintenance["TrackingMaintenanceService"]
+    ViewModel --> Query["TrackingQueryService"]
     ViewModel --> TaskService["TaskSchedulerService"]
     Maintenance --> Recovery["SQLiteRecoveryService"]
-    TaskService --> Windows["Windows task integration"]
-    Recovery --> SQLite["SQLite store"]
+    Query -->|read-only| Store["SQLite store"]
+    TaskService --> Windows["ParentalControl.exe --install-task (UAC)"]
+    Recovery --> Store
 ```
 
 ## UML class diagram
@@ -133,12 +147,14 @@ classDiagram
     class MainViewModel
     class RelayCommand
     class TrackingMaintenanceService
+    class TrackingQueryService
     class TaskSchedulerService
     class SQLiteRecoveryService
 
     MainWindow --> MainViewModel
     MainViewModel --> RelayCommand
     MainViewModel --> TrackingMaintenanceService
+    MainViewModel --> TrackingQueryService
     MainViewModel --> TaskSchedulerService
     TrackingMaintenanceService --> SQLiteRecoveryService
 ```

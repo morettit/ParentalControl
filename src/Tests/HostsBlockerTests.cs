@@ -1,4 +1,5 @@
 using Xunit;
+using Microsoft.Extensions.Logging.Abstractions;
 using ParentalControl.Windows;
 
 namespace ParentalControl.Tests;
@@ -52,5 +53,36 @@ public sealed class HostsBlockerTests
         var entries = HostsBlocker.BuildHostEntries(InvalidDomains);
 
         Assert.Empty(entries);
+    }
+
+    [Fact]
+    public async Task ApplyAndRemove_RewriteTheFileAndFlushDnsOnlyWhenSomethingChanges()
+    {
+        using var directory = new TemporaryDirectory();
+        var hostsPath = directory.Combine("hosts");
+        var original = "127.0.0.1 localhost" + Environment.NewLine;
+        await File.WriteAllTextAsync(hostsPath, original);
+        var flushes = 0;
+        Task Flush()
+        {
+            flushes++;
+            return Task.CompletedTask;
+        }
+        var blocker = new HostsBlocker(NullLogger<HostsBlocker>.Instance)
+        {
+            HostsPath = hostsPath,
+            FlushDnsCache = Flush
+        };
+
+        Assert.True(await blocker.ApplyAsync(["example.com"]));
+        Assert.False(await blocker.ApplyAsync(["Example.com"]));
+        Assert.Contains("0.0.0.0 www.example.com", await File.ReadAllTextAsync(hostsPath));
+        Assert.Equal(1, flushes);
+
+        Assert.True(await HostsBlocker.RemoveAsync(hostsPath, Flush));
+        Assert.False(await HostsBlocker.RemoveAsync(hostsPath, Flush));
+        Assert.False(await HostsBlocker.RemoveAsync(directory.Combine("missing"), Flush));
+        Assert.Equal(original, await File.ReadAllTextAsync(hostsPath));
+        Assert.Equal(2, flushes);
     }
 }

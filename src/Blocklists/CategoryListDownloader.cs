@@ -5,7 +5,9 @@ using Microsoft.Extensions.Logging;
 
 namespace ParentalControl.Blocklists;
 
-public sealed class CategoryListDownloader(ILogger<CategoryListDownloader> logger)
+public sealed class CategoryListDownloader(
+    ILogger<CategoryListDownloader> logger,
+    string? cacheDirectory = null)
 {
     private static readonly Action<ILogger, string, int, Exception?> DownloadedLog =
         LoggerMessage.Define<string, int>(
@@ -22,45 +24,52 @@ public sealed class CategoryListDownloader(ILogger<CategoryListDownloader> logge
             LogLevel.Information,
             new EventId(3, "LoadedCachedCategory"),
             "Loaded cached category {Category}: {Count} domains.");
+    private static readonly Action<ILogger, string, Exception?> CacheWriteWarningLog =
+        LoggerMessage.Define<string>(
+            LogLevel.Warning,
+            new EventId(4, "CategoryCacheWriteFailed"),
+            "Could not refresh the cached copy of category {Category}.");
 
     private static readonly HttpClient Http = new()
     {
-        Timeout = TimeSpan.FromMinutes(3)
+        Timeout = TimeSpan.FromMinutes(3),
+        MaxResponseContentBufferSize = 128 * 1024 * 1024
     };
 
-    private static readonly string CacheDirectory = Path.Combine(
+    public static readonly string DefaultCacheDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
         "ParentalControl",
         "lists");
+
+    private readonly string _cacheDirectory = cacheDirectory ?? DefaultCacheDirectory;
 
     public async Task<IReadOnlyCollection<string>> DownloadAsync(
         string category,
         string url,
         CancellationToken cancellationToken)
     {
-        Directory.CreateDirectory(CacheDirectory);
+        Directory.CreateDirectory(_cacheDirectory);
         var urlHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..12];
         var safeCategory = string.Concat(category.Select(
             character => char.IsLetterOrDigit(character) ? character : '-'));
-        var cachePath = Path.Combine(CacheDirectory, safeCategory + "-" + urlHash + ".txt");
+        var cachePath = Path.Combine(_cacheDirectory, safeCategory + "-" + urlHash + ".txt");
 
+        IReadOnlyCollection<string> domains;
         try
         {
             using var response = await Http.GetAsync(url, cancellationToken);
             response.EnsureSuccessStatusCode();
             var content = await response.Content.ReadAsStringAsync(cancellationToken);
-            var domains = ParseDomains(content);
+            domains = ParseDomains(content);
             if (domains.Count == 0)
             {
                 throw new InvalidDataException("The category list did not contain any valid domains.");
             }
-
-            await File.WriteAllLinesAsync(cachePath, domains, cancellationToken);
-            DownloadedLog(logger, category, domains.Count, null);
-            return domains;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidDataException)
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
+            // Any download failure (network, malformed URL, unsupported content) falls back to
+            // the last good copy; without one the caller decides how to continue.
             DownloadWarningLog(logger, category, ex);
 
             if (!File.Exists(cachePath))
@@ -76,6 +85,18 @@ public sealed class CategoryListDownloader(ILogger<CategoryListDownloader> logge
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
         }
+
+        try
+        {
+            await File.WriteAllLinesAsync(cachePath, domains, cancellationToken);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The fresh list is still used when the cache cannot be refreshed.
+            CacheWriteWarningLog(logger, category, ex);
+        }
+        DownloadedLog(logger, category, domains.Count, null);
+        return domains;
     }
 
     public static IReadOnlyCollection<string> ParseDomains(string content)

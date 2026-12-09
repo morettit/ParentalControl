@@ -67,11 +67,13 @@ Modificare `appsettings.json`:
       }
     },
     "RefreshIntervalMinutes": 60,
-    "UpdateHostsFile": true,
-    "UpdateFirewallRules": false
+    "UpdateHostsFile": true
   }
 }
 ```
+
+Il file `appsettings.json` accanto all'eseguibile prevale sempre sui valori predefiniti
+incorporati nell'eseguibile: le chiavi assenti dal file mantengono il valore predefinito.
 
 La configurazione può scaricare blocklist mantenute da StevenBlack/hosts o da fonti mirror,
 convertirle in domini validi e aggiornare il file `hosts`. La copia scaricata
@@ -175,14 +177,17 @@ La scelta viene salvata in `ParentalControl.Ui.Language` nell'`appsettings.json`
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione aggiornata registra:
 
-- 165 test funzionali superati;
+- 219 test funzionali superati;
 - 11 test SAST superati;
-- 70,68% line coverage;
-- 61,42% branch coverage;
-- `SQLiteTrackingStore`: 99,3%;
-- `TrackingRecord`: 100%;
-- `CategoryListDownloader`: 48,2%;
-- `HostsBlocker`: 34,0%.
+- 79,3% line coverage e 68,5% branch coverage su tutto il codice di produzione;
+- 86,3% line coverage e 73,6% branch coverage escludendo il codice di integrazione non
+  testabile (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`), come in SonarCloud e Codecov;
+- `SQLiteTrackingStore`: 98,6%;
+- `SQLiteRecoveryService`: 95,3%;
+- `CategoryListDownloader`: 99,0%;
+- `HostsBlocker`: 97,0%;
+- `DnsMessage`: 93,2%;
+- `TrackingWorker`: 75,9%.
 
 Il report completo e i comandi ripetibili sono descritti in
 [docs/README.coverage.md](docs/README.coverage.md).
@@ -190,8 +195,9 @@ La verifica SAST e le relative correzioni sono documentate in
 [docs/SECURITY-REVIEW.md](docs/SECURITY-REVIEW.md).
 
 La soluzione è considerata efficacemente coperta solo a partire da almeno l'80% delle linee
-e dell'80% dei rami del codice di produzione. Attualmente la copertura è inferiore al target
-e richiede integrazione Windows per installer, firewall, host e socket live.
+e dell'80% dei rami del codice di produzione. Il target delle linee è raggiunto sul codice
+testabile; i rami restano sotto l'80% e il residuo richiede integrazione Windows per installer,
+firewall, servizio e finestra WPF.
 
 Report coverage tradotti:
 [English](docs/README.coverage.en.md) |
@@ -199,12 +205,15 @@ Report coverage tradotti:
 [Français](docs/README.coverage.fr.md) |
 Italiano
 
-La soluzione è organizzata in quattro progetti .NET 10:
+La soluzione è organizzata in sette progetti .NET 10:
 
-- `ParentalControl`: applicazione Windows, hosting e integrazione con Windows;
-- `ParentalControl.Configuration`: modello tipizzato delle opzioni e delle categorie;
-- `ParentalControl.Tracking`: database SQLite embedded e retention dei dati;
-- `ParentalControl.Tests`: suite xUnit indipendente dall'esecuzione come servizio.
+- `ParentalControl`: servizio/task Windows, CLI, hosting e integrazione con Windows;
+- `ParentalControl.Configuration`: modello tipizzato delle opzioni e validazione del DNS upstream;
+- `ParentalControl.Tracking`: proxy DNS locale, database SQLite embedded, migrazioni e retention;
+- `ParentalControl.Management`: servizi usati dalla UI (manutenzione, cronologia in sola lettura, task);
+- `ParentalControl.UI.WPF`: interfaccia grafica WPF;
+- `ParentalControl.Tests`: suite xUnit che non modifica il sistema reale;
+- `ParentalControl.Tests.SAST`: controlli statici sul sorgente di produzione.
 
 ## Dipendenze
 
@@ -219,30 +228,35 @@ Schema SQLite, migrazioni versionate e recovery sono documentati in
 ```text
 src/
   Application/
+    AppConfiguration.cs
+    CliCommandDispatcher.cs
     Program.cs
     ProtectionRunner.cs
     ProtectionWorker.cs
   Blocklists/
+    BlocklistComposer.cs
     CategoryListDownloader.cs
-  Networking/
-    DomainResolver.cs
   Windows/
     FirewallBlocker.cs
     HostsBlocker.cs
     ProcessRunner.cs
     WindowsRegistration.cs
 src/Configuration/
+src/Management/
 src/Tracking/
+src/UI.WPF/
 src/Tests/
+src/Tests.SAST/
 ```
 
-- `Application`: entry point, comandi CLI e orchestrazione dei worker.
-- `Blocklists`: download, parsing e cache delle liste per categoria.
-- `Networking`: risoluzione DNS e operazioni di rete.
-- `Windows`: file `hosts`, firewall, processi e installazione servizio/task.
+- `Application`: entry point, configurazione, comandi CLI e orchestrazione dei worker.
+- `Blocklists`: download, parsing, cache e composizione delle liste per categoria.
+- `Windows`: file `hosts`, pulizia delle regole firewall legacy, processi e installazione servizio/task.
 - `Configuration`: modelli tipizzati delle opzioni.
-- `Tracking`: DNS proxy locale, SQLite e retention.
-- `Tests`: test xUnit indipendenti dalla macchina reale.
+- `Management`: servizi per la UI e risoluzione sicura degli strumenti di sistema.
+- `Tracking`: proxy DNS locale, messaggi DNS, SQLite e retention.
+- `UI.WPF`: interfaccia grafica e localizzazioni.
+- `Tests` e `Tests.SAST`: test xUnit indipendenti dalla macchina reale.
 
 ## Schema SQLite del tracking
 
@@ -378,12 +392,16 @@ classDiagram
         +ApplyAsync()
         +RemoveAsync()
     }
+    class BlocklistComposer {
+        +ComposeAsync()
+    }
     class CategoryListDownloader {
         +DownloadAsync()
     }
 
     ProtectionWorker --> HostsBlocker
-    ProtectionWorker --> CategoryListDownloader
+    ProtectionWorker --> BlocklistComposer
+    BlocklistComposer --> CategoryListDownloader
     ProtectionWorker --> TrackingWorker
     TrackingWorker --> SQLiteTrackingStore
 ```
@@ -422,10 +440,19 @@ flowchart TD
 ## Deploy del proxy DNS locale
 
 - Il servizio registra in Windows Firewall quattro regole dedicate:
-  ingresso UDP/TCP sulla porta 53 verso `127.0.0.1`;
-  uscita UDP/TCP verso l'upstream configurato (`1.1.1.1` per impostazione predefinita).
+  ingresso UDP/TCP sulla porta `Tracking.DnsPort` verso `127.0.0.1`;
+  uscita UDP/TCP verso `Tracking.UpstreamDns` (`1.1.1.1` per impostazione predefinita).
 - Le schede di rete fisiche attive vengono configurate per usare `127.0.0.1` come DNS.
 - Il proxy è incluso nell'eseguibile pubblicato; non sono necessari pacchetti aggiuntivi.
 - Dopo l'avvio del servizio viene verificata la presenza del listener TCP e UDP sulla porta 53.
 - Disinstallazione e rimozione del task ripristinano i DNS delle schede attive a DHCP.
-- Il listener inoltra i domini non bloccati a `Tracking.UpstreamDns`.
+- Il listener inoltra i domini non bloccati a `Tracking.UpstreamDns`, che accetta solo un
+  indirizzo IP con porta facoltativa (`1.1.1.1` oppure `1.1.1.1:53`). Ogni query viene gestita
+  in modo indipendente: se l'upstream non risponde entro 5 secondi il client riceve `SERVFAIL`,
+  senza rallentare le altre risoluzioni.
+- Le query bloccate ricevono `0.0.0.0` (record `A`), `::` (record `AAAA`) oppure una risposta
+  vuota per gli altri tipi di record.
+- Il proxy resta attivo anche con `Tracking.Enabled = false`, perché Windows risolve tutti i nomi
+  tramite `127.0.0.1`: in questo caso i tentativi bloccati non vengono registrati.
+- Una fonte di categoria irraggiungibile e senza copia in cache viene saltata e registrata nel log:
+  le altre categorie e i domini configurati restano applicati.

@@ -1,6 +1,6 @@
-using Xunit;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using ParentalControl.Blocklists;
@@ -12,8 +12,10 @@ public sealed class CategoryListDownloaderTests
     [Theory]
     [InlineData("example.com", true)]
     [InlineData("sub.example.co.uk", true)]
+    [InlineData("bad_label.example", true)]
     [InlineData("localhost", false)]
     [InlineData("127.0.0.1", false)]
+    [InlineData("0.0.0.0", false)]
     [InlineData("*.example.com", false)]
     [InlineData("example.com/path", false)]
     [InlineData("", false)]
@@ -95,99 +97,90 @@ public sealed class CategoryListDownloaderTests
     [Fact]
     public async Task DownloadAsync_SuccessAndCachedFallback()
     {
+        using var cache = new TemporaryDirectory();
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        var url = $"http://127.0.0.1:{port}/list.txt";
-        var category = $"test-{Guid.NewGuid():N}";
+        var url = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/list.txt";
         var downloader = new CategoryListDownloader(
-            NullLogger<CategoryListDownloader>.Instance);
+            NullLogger<CategoryListDownloader>.Instance,
+            cache.Path);
 
-        var serverTask = ServeResponseAsync(
+        var serverTask = TestNetwork.ServeHttpOnceAsync(
             listener,
             "||example.com^\n||www.other.example^");
-        var domains = await downloader.DownloadAsync(
-            category,
-            url,
-            CancellationToken.None);
+        var domains = await downloader.DownloadAsync("adult", url, CancellationToken.None);
         await serverTask;
+        listener.Stop();
+
+        var cached = await downloader.DownloadAsync("adult", url, CancellationToken.None);
 
         Assert.Contains("example.com", domains);
         Assert.Contains("www.other.example", domains);
-
-        listener.Stop();
-        var cached = await downloader.DownloadAsync(
-            category,
-            url,
-            CancellationToken.None);
-
-        Assert.Contains("example.com", cached);
-        Assert.Contains("www.other.example", cached);
-
-        var cacheDirectory = Path.Combine(
-            Environment.GetFolderPath(
-                Environment.SpecialFolder.CommonApplicationData),
-            "ParentalControl",
-            "lists");
-        if (Directory.Exists(cacheDirectory))
-        {
-            foreach (var file in Directory.GetFiles(cacheDirectory,
-                         category + "-*.txt"))
-            {
-                File.Delete(file);
-            }
-        }
+        Assert.Equal(domains.Order(), cached.Order());
+        Assert.Single(Directory.GetFiles(cache.Path, "adult-*.txt"));
     }
 
     [Fact]
-    public async Task DownloadAsync_InvalidContentThrowsAndMissingCacheRethrows()
+    public async Task DownloadAsync_InvalidContentWithoutCacheThrows()
     {
+        using var cache = new TemporaryDirectory();
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        var serverTask = ServeResponseAsync(listener, "# no domains");
+        var serverTask = TestNetwork.ServeHttpOnceAsync(listener, "# no domains");
         var downloader = new CategoryListDownloader(
-            NullLogger<CategoryListDownloader>.Instance);
+            NullLogger<CategoryListDownloader>.Instance,
+            cache.Path);
 
         await Assert.ThrowsAsync<InvalidDataException>(() =>
             downloader.DownloadAsync(
-                $"invalid-{Guid.NewGuid():N}",
+                "invalid",
                 $"http://127.0.0.1:{port}/invalid.txt",
                 CancellationToken.None));
         await serverTask;
         listener.Stop();
     }
 
-    private static async Task ServeResponseAsync(
-        TcpListener listener,
-        string content)
+    [Fact]
+    public async Task DownloadAsync_ReturnsTheFreshListWhenTheCacheCannotBeWritten()
     {
-        using var client = await listener.AcceptTcpClientAsync();
-        await using var stream = client.GetStream();
-        var buffer = new byte[4096];
-        var requestLength = 0;
-        while (requestLength < buffer.Length)
+        using var cache = new TemporaryDirectory();
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var url = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/list.txt";
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..12];
+        var cachePath = cache.Combine($"adult-{hash}.txt");
+        await File.WriteAllTextAsync(cachePath, "stale.example");
+        var downloader = new CategoryListDownloader(
+            NullLogger<CategoryListDownloader>.Instance,
+            cache.Path);
+
+        IReadOnlyCollection<string> domains;
+        await using (new FileStream(cachePath, FileMode.Open, FileAccess.Read, FileShare.None))
         {
-            var read = await stream.ReadAsync(
-                buffer.AsMemory(requestLength, buffer.Length - requestLength));
-            if (read == 0)
-            {
-                break;
-            }
-            requestLength += read;
-            if (Encoding.ASCII.GetString(buffer, 0, requestLength)
-                .Contains("\r\n\r\n", StringComparison.Ordinal))
-            {
-                break;
-            }
+            var server = TestNetwork.ServeHttpOnceAsync(listener, "fresh.example");
+            domains = await downloader.DownloadAsync("adult", url, CancellationToken.None);
+            await server;
         }
-        var bytes = Encoding.UTF8.GetBytes(content);
-        var headers = Encoding.ASCII.GetBytes(
-            "HTTP/1.1 200 OK\r\n" +
-            "Content-Type: text/plain\r\n" +
-            $"Content-Length: {bytes.Length}\r\n" +
-            "Connection: close\r\n\r\n");
-        await stream.WriteAsync(headers);
-        await stream.WriteAsync(bytes);
+        listener.Stop();
+
+        Assert.Equal(["fresh.example"], domains);
+    }
+
+    [Fact]
+    public async Task DownloadAsync_CancellationIsNotHiddenByTheCache()
+    {
+        using var cache = new TemporaryDirectory();
+        var downloader = new CategoryListDownloader(
+            NullLogger<CategoryListDownloader>.Instance,
+            cache.Path);
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            downloader.DownloadAsync(
+                "adult",
+                $"http://127.0.0.1:{TestNetwork.FindClosedTcpPort()}/list.txt",
+                cancelled.Token));
     }
 }

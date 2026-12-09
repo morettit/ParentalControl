@@ -6,7 +6,6 @@
 
 - [Panoramica](#panoramica)
 - [Lingua](#lingua)
-- [Lingua](#lingua)
 - [Schermate](#schermate)
 - [Flusso operativo](#flusso-operativo)
 - [Diagramma UML dei componenti](#diagramma-uml-dei-componenti)
@@ -90,7 +89,10 @@ MainWindow
 La pagina mostra un riepilogo degli eventi, i domini distinti e le categorie principali.
 Sono disponibili filtri per periodo, dominio, categoria, sorgente ed esito.
 I risultati sono impaginati e la selezione di una riga mostra i dettagli dell'evento.
-La cronologia filtrata può essere esportata in CSV.
+La cronologia filtrata può essere esportata in CSV: l'esportazione contiene tutte le righe che
+corrispondono ai filtri e neutralizza i valori che un foglio di calcolo interpreterebbe come
+formule. La cronologia viene letta con una connessione in sola lettura, quindi la consultazione
+non crea backup e non modifica il database.
 
 
 ## Schermate
@@ -105,7 +107,13 @@ I campi mostrano errori in linea e impediscono il salvataggio finché i valori n
 - numero intero entro i range configurati;
 - porta DNS tra 1 e 65535;
 - percorso database e backup assoluti;
-- DNS upstream valido come IP o hostname.
+- DNS upstream indicato come indirizzo IP con porta facoltativa (`1.1.1.1` oppure
+  `1.1.1.1:53`), diverso dal proxy locale stesso.
+
+I messaggi di validazione sono tradotti in tutte le lingue disponibili. Durante l'esecuzione di
+un comando il relativo pulsante è disabilitato e qualsiasi errore viene mostrato nella barra di
+stato. Il salvataggio sostituisce `appsettings.json` in modo atomico e conserva la versione
+precedente come `appsettings.json.backup-<timestamp>` (ultime 10 copie).
 
 ### Stato
 
@@ -130,8 +138,10 @@ Crea un backup consistente e mostra il percorso completo.
 Verifica il database e tenta:
 
 1. schema e migrazione;
-2. ripristino ultimo backup valido;
+2. ripristino del backup valido più recente (e dei precedenti se è danneggiato);
 3. ricreazione vuota.
+
+Il messaggio finale indica quale di queste azioni è stata eseguita.
 
 ### Reset
 
@@ -144,6 +154,11 @@ I pulsanti consentono:
 - stato;
 - installazione;
 - rimozione.
+
+Installazione e rimozione eseguono `ParentalControl.exe --install-task` e `--uninstall-task`
+con la richiesta di elevazione UAC: la CLI deve trovarsi nella stessa cartella della UI e copia
+l'applicazione in `C:\Program Files\ParentalControl` prima di creare il task SYSTEM. La rimozione
+ripristina anche i DNS delle schede di rete.
 
 ## Flusso operativo
 
@@ -178,22 +193,25 @@ flowchart LR
 
     subgraph Management["Management"]
         Maintenance["TrackingMaintenanceService"]
+        Query["TrackingQueryService"]
         TaskService["TaskSchedulerService"]
-        Interfaces["ITrackingMaintenanceService / ITaskSchedulerService"]
+        Interfaces["ITrackingMaintenanceService / ITrackingQueryService / ITaskSchedulerService"]
     end
 
     subgraph Core["Core"]
         Recovery["SQLiteRecoveryService"]
         Store["SQLiteTrackingStore"]
-        Windows["Task/Windows integration"]
+        Windows["ParentalControl.exe --install-task (UAC)"]
     end
 
     Window --> ViewModel
     ViewModel --> Relay
     ViewModel --> Interfaces
     Interfaces --> Maintenance
+    Interfaces --> Query
     Interfaces --> TaskService
     Maintenance --> Recovery
+    Query -->|sola lettura| Store
     TaskService --> Windows
     Recovery --> Store
 ```
@@ -217,13 +235,20 @@ classDiagram
     }
     class RelayCommand {
         +Execute()
+        +ExecuteAsync()
         +CanExecute()
+        +IsExecuting
     }
     class TrackingMaintenanceService {
         +IntegrityCheckAsync()
         +BackupAsync()
         +RepairAsync()
         +ResetAsync()
+    }
+    class TrackingQueryService {
+        +QueryAsync()
+        +ReadFilterOptionsAsync()
+        +ExportAsync()
     }
     class TaskSchedulerService {
         +IsInstalledAsync()
@@ -241,6 +266,7 @@ classDiagram
     MainWindow --> MainViewModel
     MainViewModel --> RelayCommand
     MainViewModel --> TrackingMaintenanceService
+    MainViewModel --> TrackingQueryService
     MainViewModel --> TaskSchedulerService
     TrackingMaintenanceService --> SQLiteRecoveryService
 ```

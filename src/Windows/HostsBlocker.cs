@@ -13,41 +13,58 @@ public sealed class HostsBlocker(ILogger<HostsBlocker> logger)
 
     private const string StartMarker = "# BEGIN PARENTAL-CONTROL";
     private const string EndMarker = "# END PARENTAL-CONTROL";
-    private static readonly string HostsPath =
+    public static readonly string DefaultHostsPath =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),
             @"drivers\etc\hosts");
 
-    public async Task ApplyAsync(IReadOnlyCollection<string> domains)
+    public string HostsPath { get; init; } = DefaultHostsPath;
+    public Func<Task> FlushDnsCache { get; init; } = ClearDnsCacheAsync;
+
+    // Returns true when the hosts file changed; an unchanged block list is not rewritten
+    // and does not flush the DNS cache at every refresh cycle.
+    public async Task<bool> ApplyAsync(IReadOnlyCollection<string> domains)
     {
-        var contents = await File.ReadAllTextAsync(HostsPath);
+        var original = await File.ReadAllTextAsync(HostsPath);
         var blockedHosts = BuildHostEntries(domains);
-        contents = MergeManagedHostsContent(contents, blockedHosts);
+        var contents = MergeManagedHostsContent(original, blockedHosts);
+        var changed = !string.Equals(original, contents, StringComparison.Ordinal);
 
-        await File.WriteAllTextAsync(HostsPath, contents);
-        await ClearDnsCacheAsync();
-        HostsUpdatedLog(logger, blockedHosts.Count, null);
-    }
-
-    public static async Task RemoveAsync()
-    {
-        if (!File.Exists(HostsPath))
+        if (changed)
         {
-            return;
-        }
-
-        var contents = await File.ReadAllTextAsync(HostsPath);
-        var updated = RemoveManagedHostsContent(contents);
-        if (!string.Equals(contents, updated, StringComparison.Ordinal))
-        {
-            contents = updated;
             await File.WriteAllTextAsync(HostsPath, contents);
-            await ClearDnsCacheAsync();
+            await FlushDnsCache();
         }
+        HostsUpdatedLog(logger, blockedHosts.Count, null);
+        return changed;
     }
 
-    private static async Task<string> ClearDnsCacheAsync()
+    public static Task<bool> RemoveAsync()
     {
-        return await ProcessRunner.RunAsync("ipconfig", "/flushdns");
+        return RemoveAsync(DefaultHostsPath, ClearDnsCacheAsync);
+    }
+
+    public static async Task<bool> RemoveAsync(string hostsPath, Func<Task> flushDnsCache)
+    {
+        if (!File.Exists(hostsPath))
+        {
+            return false;
+        }
+
+        var contents = await File.ReadAllTextAsync(hostsPath);
+        var updated = RemoveManagedHostsContent(contents);
+        if (string.Equals(contents, updated, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        await File.WriteAllTextAsync(hostsPath, updated);
+        await flushDnsCache();
+        return true;
+    }
+
+    private static Task ClearDnsCacheAsync()
+    {
+        return ProcessRunner.RunAsync("ipconfig", "/flushdns");
     }
 
     public static IReadOnlyCollection<string> BuildHostEntries(

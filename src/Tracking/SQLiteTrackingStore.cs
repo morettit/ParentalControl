@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 using ParentalControl.Configuration;
 
@@ -5,42 +6,64 @@ namespace ParentalControl.Tracking;
 
 public sealed class SQLiteTrackingStore : IAsyncDisposable
 {
-    private readonly SqliteConnection _connection;
+    private const int MaxPageSize = 500;
+    private const int TopValuesLimit = 8;
+
     private readonly TrackingOptions _options;
+    private readonly string _databasePath;
+    private SqliteConnection? _connection;
 
     public SQLiteTrackingStore(TrackingOptions options)
     {
         _options = options;
-        var fullPath = Path.GetFullPath(options.DatabasePath);
-        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
-        _connection = new SqliteConnection($"Data Source={fullPath};Pooling=true");
+        _databasePath = Path.GetFullPath(options.DatabasePath);
     }
+
+    private SqliteConnection Connection =>
+        _connection ?? throw new InvalidOperationException(
+            "The tracking store has not been opened.");
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         var recovery = new SQLiteRecoveryService(_options);
         await recovery.InitializeAsync(cancellationToken);
+
+        _connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = _databasePath,
+            Pooling = true
+        }.ToString());
         await _connection.OpenAsync(cancellationToken);
-        var statements = new[]
+        foreach (var pragma in new[]
         {
             "PRAGMA journal_mode=WAL;",
             "PRAGMA synchronous=NORMAL;",
-            "PRAGMA foreign_keys=ON;",
-            "CREATE TABLE IF NOT EXISTS blocked_attempts (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp_utc TEXT NOT NULL, domain TEXT NOT NULL, category TEXT NOT NULL, source TEXT NOT NULL, blocked INTEGER NOT NULL CHECK (blocked IN (0, 1)))",
-            "CREATE TABLE IF NOT EXISTS domain_daily_aggregates (day_utc TEXT NOT NULL, domain TEXT NOT NULL, category TEXT NOT NULL, access_count INTEGER NOT NULL, PRIMARY KEY (day_utc, domain, category))",
-            "CREATE TABLE IF NOT EXISTS category_monthly_aggregates (month_utc TEXT NOT NULL, category TEXT NOT NULL, access_count INTEGER NOT NULL, PRIMARY KEY (month_utc, category))",
-            "CREATE INDEX IF NOT EXISTS ix_blocked_attempts_timestamp ON blocked_attempts(timestamp_utc)",
-            "CREATE INDEX IF NOT EXISTS ix_blocked_attempts_domain ON blocked_attempts(domain)",
-            "CREATE INDEX IF NOT EXISTS ix_domain_daily_aggregates_day ON domain_daily_aggregates(day_utc)",
-            "CREATE INDEX IF NOT EXISTS ix_category_monthly_aggregates_month ON category_monthly_aggregates(month_utc)"
-        };
-
-        foreach (var sql in statements)
+            "PRAGMA foreign_keys=ON;"
+        })
         {
             await using var command = _connection.CreateCommand();
-            command.CommandText = sql;
+            command.CommandText = pragma;
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
+    }
+
+    // Opens an existing database for history queries only: unlike InitializeAsync it never
+    // creates, migrates or backs up the database.
+    public async Task<bool> OpenReadOnlyAsync(CancellationToken cancellationToken = default)
+    {
+        if (!File.Exists(_databasePath))
+        {
+            return false;
+        }
+
+        _connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = _databasePath,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false
+        }.ToString());
+        await _connection.OpenAsync(cancellationToken);
+        return true;
     }
 
     public async Task WriteAsync(
@@ -52,21 +75,28 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
             return;
         }
 
-        await using var transaction = await _connection.BeginTransactionAsync(cancellationToken);
+        await using var transaction = (SqliteTransaction)await Connection
+            .BeginTransactionAsync(cancellationToken);
+        await using var command = Connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            INSERT INTO blocked_attempts
+                (timestamp_utc, domain, category, source, blocked)
+            VALUES ($timestamp, $domain, $category, $source, $blocked);
+            """;
+        var timestamp = command.Parameters.Add("$timestamp", SqliteType.Text);
+        var domain = command.Parameters.Add("$domain", SqliteType.Text);
+        var category = command.Parameters.Add("$category", SqliteType.Text);
+        var source = command.Parameters.Add("$source", SqliteType.Text);
+        var blocked = command.Parameters.Add("$blocked", SqliteType.Integer);
+
         foreach (var record in records)
         {
-            await using var command = _connection.CreateCommand();
-            command.Transaction = (SqliteTransaction)transaction;
-            command.CommandText = """
-                INSERT INTO blocked_attempts
-                    (timestamp_utc, domain, category, source, blocked)
-                VALUES ($timestamp, $domain, $category, $source, $blocked);
-                """;
-            command.Parameters.AddWithValue("$timestamp", record.Timestamp.UtcDateTime.ToString("O"));
-            command.Parameters.AddWithValue("$domain", NormalizeDomain(record.Domain));
-            command.Parameters.AddWithValue("$category", record.Category);
-            command.Parameters.AddWithValue("$source", record.Source);
-            command.Parameters.AddWithValue("$blocked", record.Blocked ? 1 : 0);
+            timestamp.Value = FormatTimestamp(record.Timestamp);
+            domain.Value = NormalizeDomain(record.Domain);
+            category.Value = record.Category;
+            source.Value = record.Source;
+            blocked.Value = record.Blocked ? 1 : 0;
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);
@@ -76,36 +106,62 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
         DateTimeOffset utcNow,
         CancellationToken cancellationToken = default)
     {
-        var attemptCutoff = utcNow.AddDays(-30);
-        var domainCutoff = utcNow.AddDays(-90);
-        var categoryCutoff = utcNow.AddDays(-365);
+        var attemptCutoff = FormatTimestamp(utcNow.AddDays(-30));
+        var domainCutoff = utcNow.AddDays(-90).UtcDateTime
+            .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var categoryCutoff = utcNow.AddDays(-365).UtcDateTime
+            .ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
-        await using var transaction = await _connection.BeginTransactionAsync(cancellationToken);
+        await using var transaction = (SqliteTransaction)await Connection
+            .BeginTransactionAsync(cancellationToken);
 
-        await AggregateDomainAttemptsAsync(
-            attemptCutoff.UtcDateTime,
-            (SqliteTransaction)transaction,
+        await ExecuteRetentionStepAsync(
+            """
+            INSERT INTO domain_daily_aggregates
+                (day_utc, domain, category, access_count)
+            SELECT substr(timestamp_utc, 1, 10),
+                   domain,
+                   category,
+                   COUNT(*)
+            FROM blocked_attempts
+            WHERE timestamp_utc < $cutoff
+            GROUP BY substr(timestamp_utc, 1, 10), domain, category
+            ON CONFLICT(day_utc, domain, category) DO UPDATE
+            SET access_count = access_count + excluded.access_count;
+            """,
+            attemptCutoff,
+            transaction,
             cancellationToken);
-        await AggregateCategoryAttemptsAsync(
-            attemptCutoff.UtcDateTime,
-            (SqliteTransaction)transaction,
+        await ExecuteRetentionStepAsync(
+            """
+            INSERT INTO category_monthly_aggregates
+                (month_utc, category, access_count)
+            SELECT substr(timestamp_utc, 1, 7),
+                   category,
+                   COUNT(*)
+            FROM blocked_attempts
+            WHERE timestamp_utc < $cutoff
+            GROUP BY substr(timestamp_utc, 1, 7), category
+            ON CONFLICT(month_utc, category) DO UPDATE
+            SET access_count = access_count + excluded.access_count;
+            """,
+            attemptCutoff,
+            transaction,
             cancellationToken);
-        await DeleteAttemptsAsync(
-            attemptCutoff.UtcDateTime,
-            (SqliteTransaction)transaction,
+        await ExecuteRetentionStepAsync(
+            "DELETE FROM blocked_attempts WHERE timestamp_utc < $cutoff;",
+            attemptCutoff,
+            transaction,
             cancellationToken);
-
-        await DeleteOlderThanAsync(
-            "domain_daily_aggregates",
-            "day_utc",
-            domainCutoff.UtcDateTime.ToString("yyyy-MM-dd"),
-            (SqliteTransaction)transaction,
+        await ExecuteRetentionStepAsync(
+            "DELETE FROM domain_daily_aggregates WHERE day_utc < $cutoff;",
+            domainCutoff,
+            transaction,
             cancellationToken);
-        await DeleteOlderThanAsync(
-            "category_monthly_aggregates",
-            "month_utc",
-            categoryCutoff.UtcDateTime.ToString("yyyy-MM"),
-            (SqliteTransaction)transaction,
+        await ExecuteRetentionStepAsync(
+            "DELETE FROM category_monthly_aggregates WHERE month_utc < $cutoff;",
+            categoryCutoff,
+            transaction,
             cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
@@ -115,131 +171,47 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
         DateTimeOffset sinceUtc,
         CancellationToken cancellationToken = default)
     {
-        var records = new List<TrackingRecord>();
-        await using var command = _connection.CreateCommand();
+        await using var command = Connection.CreateCommand();
         command.CommandText = """
             SELECT timestamp_utc, domain, category, source, blocked
             FROM blocked_attempts
             WHERE timestamp_utc >= $since
             ORDER BY timestamp_utc DESC;
             """;
-        command.Parameters.AddWithValue("$since", sinceUtc.UtcDateTime.ToString("O"));
-
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            records.Add(new TrackingRecord(
-                DateTimeOffset.Parse(reader.GetString(0)),
-                reader.GetString(1),
-                reader.GetString(2),
-                reader.GetString(3),
-                reader.GetInt32(4) == 1));
-        }
-        return records;
+        command.Parameters.AddWithValue("$since", FormatTimestamp(sinceUtc));
+        return await ReadRecordsAsync(command, cancellationToken);
     }
 
     public async Task<HistoryQueryResult> QueryAttemptsAsync(
-        DateTimeOffset sinceUtc,
-        DateTimeOffset untilUtc,
-        string? domain,
-        string? category,
-        string? source,
-        bool? blocked,
+        HistoryFilter filter,
         int limit,
         int offset,
         CancellationToken cancellationToken = default)
     {
-        limit = Math.Clamp(limit, 1, 500);
-        offset = Math.Max(offset, 0);
-        var domainFilter = NormalizeOptionalFilter(domain);
-        var categoryFilter = NormalizeOptionalFilter(category);
-        var sourceFilter = NormalizeOptionalFilter(source);
-
-        var records = new List<TrackingRecord>();
-        var summary = new HistorySummary(0, 0, 0, 0);
-
-        await using (var countCommand = _connection.CreateCommand())
-        {
-            countCommand.CommandText = """
-                SELECT COUNT(*),
-                       COALESCE(SUM(CASE WHEN blocked = 1 THEN 1 ELSE 0 END), 0),
-                       COALESCE(SUM(CASE WHEN blocked = 0 THEN 1 ELSE 0 END), 0),
-                       COUNT(DISTINCT domain)
-                FROM blocked_attempts
-                WHERE timestamp_utc >= $since
-                  AND timestamp_utc <= $until
-                  AND ($domain = '' OR instr(lower(domain), lower($domain)) > 0)
-                  AND ($category = '' OR category = $category)
-                  AND ($source = '' OR source = $source)
-                  AND ($blocked = -1 OR blocked = $blocked);
-                """;
-            countCommand.Parameters.AddWithValue("$since", sinceUtc.UtcDateTime.ToString("O"));
-            countCommand.Parameters.AddWithValue("$until", untilUtc.UtcDateTime.ToString("O"));
-            countCommand.Parameters.AddWithValue("$domain", domainFilter);
-            countCommand.Parameters.AddWithValue("$category", categoryFilter);
-            countCommand.Parameters.AddWithValue("$source", sourceFilter);
-            countCommand.Parameters.AddWithValue("$blocked", blocked.HasValue ? (blocked.Value ? 1 : 0) : -1);
-
-            await using var reader = await countCommand.ExecuteReaderAsync(cancellationToken);
-            if (await reader.ReadAsync(cancellationToken))
-            {
-                summary = new HistorySummary(
-                    reader.GetInt32(0),
-                    reader.GetInt32(1),
-                    reader.GetInt32(2),
-                    reader.GetInt32(3));
-            }
-        }
-
-        await using (var pageCommand = _connection.CreateCommand())
-        {
-            pageCommand.CommandText = """
-                SELECT timestamp_utc, domain, category, source, blocked
-                FROM blocked_attempts
-                WHERE timestamp_utc >= $since
-                  AND timestamp_utc <= $until
-                  AND ($domain = '' OR instr(lower(domain), lower($domain)) > 0)
-                  AND ($category = '' OR category = $category)
-                  AND ($source = '' OR source = $source)
-                  AND ($blocked = -1 OR blocked = $blocked)
-                ORDER BY timestamp_utc DESC
-                LIMIT $limit OFFSET $offset;
-                """;
-            pageCommand.Parameters.AddWithValue("$since", sinceUtc.UtcDateTime.ToString("O"));
-            pageCommand.Parameters.AddWithValue("$until", untilUtc.UtcDateTime.ToString("O"));
-            pageCommand.Parameters.AddWithValue("$domain", domainFilter);
-            pageCommand.Parameters.AddWithValue("$category", categoryFilter);
-            pageCommand.Parameters.AddWithValue("$source", sourceFilter);
-            pageCommand.Parameters.AddWithValue("$blocked", blocked.HasValue ? (blocked.Value ? 1 : 0) : -1);
-            pageCommand.Parameters.AddWithValue("$limit", limit);
-            pageCommand.Parameters.AddWithValue("$offset", offset);
-
-            await using var reader = await pageCommand.ExecuteReaderAsync(cancellationToken);
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                records.Add(new TrackingRecord(
-                    DateTimeOffset.Parse(reader.GetString(0)),
-                    reader.GetString(1),
-                    reader.GetString(2),
-                    reader.GetString(3),
-                    reader.GetInt32(4) == 1));
-            }
-        }
-
+        var summary = await ReadSummaryAsync(filter, cancellationToken);
+        var records = await ReadAttemptsAsync(
+            filter,
+            Math.Clamp(limit, 1, MaxPageSize),
+            Math.Max(offset, 0),
+            cancellationToken);
         var categories = await ReadTopValuesAsync(
             "category",
-            sinceUtc,
-            untilUtc,
-            8,
+            filter,
             cancellationToken);
         var domains = await ReadTopValuesAsync(
             "domain",
-            sinceUtc,
-            untilUtc,
-            8,
+            filter,
             cancellationToken);
 
         return new HistoryQueryResult(summary, records, categories, domains);
+    }
+
+    public Task<IReadOnlyCollection<TrackingRecord>> ExportAttemptsAsync(
+        HistoryFilter filter,
+        CancellationToken cancellationToken = default)
+    {
+        // A negative LIMIT means "no limit" in SQLite: the export contains every matching row.
+        return ReadAttemptsAsync(filter, -1, 0, cancellationToken);
     }
 
     public async Task<IReadOnlyCollection<string>> ReadFilterOptionsAsync(
@@ -252,7 +224,7 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
         }
 
         var values = new List<string>();
-        await using var command = _connection.CreateCommand();
+        await using var command = Connection.CreateCommand();
         command.CommandText = column switch
         {
             "category" => """
@@ -261,13 +233,12 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
                 WHERE category <> ''
                 ORDER BY category;
                 """,
-            "source" => """
+            _ => """
                 SELECT DISTINCT source
                 FROM blocked_attempts
                 WHERE source <> ''
                 ORDER BY source;
-                """,
-            _ => throw new ArgumentOutOfRangeException(nameof(column))
+                """
         };
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
@@ -277,20 +248,68 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
         return values;
     }
 
-    private async Task<IReadOnlyCollection<HistoryAggregate>> ReadTopValuesAsync(
-        string column,
-        DateTimeOffset sinceUtc,
-        DateTimeOffset untilUtc,
-        int limit,
+    private async Task<HistorySummary> ReadSummaryAsync(
+        HistoryFilter filter,
         CancellationToken cancellationToken)
     {
-        if (column is not ("category" or "domain"))
-        {
-            return Array.Empty<HistoryAggregate>();
-        }
+        await using var command = Connection.CreateCommand();
+        command.CommandText = """
+            SELECT COUNT(*),
+                   COALESCE(SUM(CASE WHEN blocked = 1 THEN 1 ELSE 0 END), 0),
+                   COALESCE(SUM(CASE WHEN blocked = 0 THEN 1 ELSE 0 END), 0),
+                   COUNT(DISTINCT domain)
+            FROM blocked_attempts
+            WHERE timestamp_utc >= $since
+              AND timestamp_utc <= $until
+              AND ($domain = '' OR instr(lower(domain), lower($domain)) > 0)
+              AND ($category = '' OR category = $category)
+              AND ($source = '' OR source = $source)
+              AND ($blocked = -1 OR blocked = $blocked);
+            """;
+        AddFilterParameters(command, filter);
 
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken)
+            ? new HistorySummary(
+                reader.GetInt32(0),
+                reader.GetInt32(1),
+                reader.GetInt32(2),
+                reader.GetInt32(3))
+            : new HistorySummary(0, 0, 0, 0);
+    }
+
+    private async Task<IReadOnlyCollection<TrackingRecord>> ReadAttemptsAsync(
+        HistoryFilter filter,
+        int limit,
+        int offset,
+        CancellationToken cancellationToken)
+    {
+        await using var command = Connection.CreateCommand();
+        command.CommandText = """
+            SELECT timestamp_utc, domain, category, source, blocked
+            FROM blocked_attempts
+            WHERE timestamp_utc >= $since
+              AND timestamp_utc <= $until
+              AND ($domain = '' OR instr(lower(domain), lower($domain)) > 0)
+              AND ($category = '' OR category = $category)
+              AND ($source = '' OR source = $source)
+              AND ($blocked = -1 OR blocked = $blocked)
+            ORDER BY timestamp_utc DESC
+            LIMIT $limit OFFSET $offset;
+            """;
+        AddFilterParameters(command, filter);
+        command.Parameters.AddWithValue("$limit", limit);
+        command.Parameters.AddWithValue("$offset", offset);
+        return await ReadRecordsAsync(command, cancellationToken);
+    }
+
+    private async Task<IReadOnlyCollection<HistoryAggregate>> ReadTopValuesAsync(
+        string column,
+        HistoryFilter filter,
+        CancellationToken cancellationToken)
+    {
         var values = new List<HistoryAggregate>();
-        await using var command = _connection.CreateCommand();
+        await using var command = Connection.CreateCommand();
         command.CommandText = column switch
         {
             "category" => """
@@ -313,9 +332,9 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
                 """,
             _ => throw new ArgumentOutOfRangeException(nameof(column))
         };
-        command.Parameters.AddWithValue("$since", sinceUtc.UtcDateTime.ToString("O"));
-        command.Parameters.AddWithValue("$until", untilUtc.UtcDateTime.ToString("O"));
-        command.Parameters.AddWithValue("$limit", limit);
+        command.Parameters.AddWithValue("$since", FormatTimestamp(filter.SinceUtc));
+        command.Parameters.AddWithValue("$until", FormatTimestamp(filter.UntilUtc));
+        command.Parameters.AddWithValue("$limit", TopValuesLimit);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
@@ -326,92 +345,65 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
         return values;
     }
 
+    private static async Task<IReadOnlyCollection<TrackingRecord>> ReadRecordsAsync(
+        SqliteCommand command,
+        CancellationToken cancellationToken)
+    {
+        var records = new List<TrackingRecord>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            records.Add(new TrackingRecord(
+                DateTimeOffset.Parse(
+                    reader.GetString(0),
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal),
+                reader.GetString(1),
+                reader.GetString(2),
+                reader.GetString(3),
+                reader.GetInt32(4) == 1));
+        }
+        return records;
+    }
+
+    private async Task ExecuteRetentionStepAsync(
+        string sql,
+        string cutoff,
+        SqliteTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        await using var command = Connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        command.Parameters.AddWithValue("$cutoff", cutoff);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static void AddFilterParameters(SqliteCommand command, HistoryFilter filter)
+    {
+        command.Parameters.AddWithValue("$since", FormatTimestamp(filter.SinceUtc));
+        command.Parameters.AddWithValue("$until", FormatTimestamp(filter.UntilUtc));
+        command.Parameters.AddWithValue("$domain", NormalizeOptionalFilter(filter.Domain));
+        command.Parameters.AddWithValue("$category", NormalizeOptionalFilter(filter.Category));
+        command.Parameters.AddWithValue("$source", NormalizeOptionalFilter(filter.Source));
+        command.Parameters.AddWithValue("$blocked", filter.Blocked switch
+        {
+            true => 1,
+            false => 0,
+            null => -1
+        });
+    }
+
+    private static string FormatTimestamp(DateTimeOffset value)
+    {
+        return value.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);
+    }
+
     private static string NormalizeOptionalFilter(string? value)
     {
         return string.IsNullOrWhiteSpace(value)
             ? ""
             : value.Trim();
-    }
-
-    private async Task AggregateDomainAttemptsAsync(
-        DateTime cutoffUtc,
-        SqliteTransaction transaction,
-        CancellationToken cancellationToken)
-    {
-        await using var command = _connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = """
-            INSERT INTO domain_daily_aggregates
-                (day_utc, domain, category, access_count)
-            SELECT substr(timestamp_utc, 1, 10),
-                   domain,
-                   category,
-                   COUNT(*)
-            FROM blocked_attempts
-            WHERE timestamp_utc < $cutoff
-            GROUP BY substr(timestamp_utc, 1, 10), domain, category
-            ON CONFLICT(day_utc, domain, category) DO UPDATE
-            SET access_count = access_count + excluded.access_count;
-            """;
-        command.Parameters.AddWithValue("$cutoff", cutoffUtc.ToString("O"));
-        await command.ExecuteNonQueryAsync(cancellationToken);
-    }
-
-    private async Task AggregateCategoryAttemptsAsync(
-        DateTime cutoffUtc,
-        SqliteTransaction transaction,
-        CancellationToken cancellationToken)
-    {
-        await using var command = _connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = """
-            INSERT INTO category_monthly_aggregates
-                (month_utc, category, access_count)
-            SELECT substr(timestamp_utc, 1, 7),
-                   category,
-                   COUNT(*)
-            FROM blocked_attempts
-            WHERE timestamp_utc < $cutoff
-            GROUP BY substr(timestamp_utc, 1, 7), category
-            ON CONFLICT(month_utc, category) DO UPDATE
-            SET access_count = access_count + excluded.access_count;
-            """;
-        command.Parameters.AddWithValue("$cutoff", cutoffUtc.ToString("O"));
-        await command.ExecuteNonQueryAsync(cancellationToken);
-    }
-
-    private async Task DeleteAttemptsAsync(
-        DateTime cutoffUtc,
-        SqliteTransaction transaction,
-        CancellationToken cancellationToken)
-    {
-        await using var command = _connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText =
-            "DELETE FROM blocked_attempts WHERE timestamp_utc < $cutoff;";
-        command.Parameters.AddWithValue("$cutoff", cutoffUtc.ToString("O"));
-        await command.ExecuteNonQueryAsync(cancellationToken);
-    }
-
-    private async Task DeleteOlderThanAsync(
-        string table,
-        string column,
-        string cutoff,
-        SqliteTransaction transaction,
-        CancellationToken cancellationToken)
-    {
-        await using var command = _connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = (table, column) switch
-        {
-            ("domain_daily_aggregates", "day_utc") =>
-                "DELETE FROM domain_daily_aggregates WHERE day_utc < $cutoff;",
-            ("category_monthly_aggregates", "month_utc") =>
-                "DELETE FROM category_monthly_aggregates WHERE month_utc < $cutoff;",
-            _ => throw new ArgumentException("Unsupported retention table or column.")
-        };
-        command.Parameters.AddWithValue("$cutoff", cutoff);
-        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     public static string NormalizeDomain(string domain)
@@ -421,6 +413,10 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await _connection.DisposeAsync();
+        if (_connection is not null)
+        {
+            await _connection.DisposeAsync();
+            _connection = null;
+        }
     }
 }

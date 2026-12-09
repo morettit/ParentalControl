@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using ParentalControl.Management;
 
 namespace ParentalControl.Windows;
 
@@ -20,7 +21,7 @@ public static class ProcessRunner
     {
         var startInfo = new ProcessStartInfo
         {
-            FileName = fileName,
+            FileName = SystemTools.Resolve(fileName),
             Arguments = arguments,
             UseShellExecute = false,
             RedirectStandardOutput = true,
@@ -31,16 +32,19 @@ public static class ProcessRunner
         using var process = new Process { StartInfo = startInfo };
         process.Start();
 
-        var stdout = await process.StandardOutput.ReadToEndAsync();
-        var stderr = await process.StandardError.ReadToEndAsync();
+        // Both pipes are drained concurrently: reading them one after the other can deadlock
+        // when the child fills the buffer of the pipe that is not being read.
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+        await Task.WhenAll(stdout, stderr);
         await process.WaitForExitAsync();
 
         if (process.ExitCode != 0)
         {
             throw new InvalidOperationException(
-                $"{fileName} exited with code {process.ExitCode}: {stderr.Trim()}");
+                $"{fileName} exited with code {process.ExitCode}: {(await stderr).Trim()}");
         }
 
-        return stdout;
+        return await stdout;
     }
 }

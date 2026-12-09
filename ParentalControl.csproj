@@ -19,8 +19,6 @@
     </None>
     <EmbeddedResource Include="appsettings.json"
                       LogicalName="ParentalControl.appsettings.json" />
-    <EmbeddedResource Include="database\migrations\*.sql"
-                      LogicalName="ParentalControl.Database.Migrations.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="src/Configuration/**/*.cs" />

@@ -21,9 +21,18 @@ namespace ParentalControl.UI.WPF;
 
 public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorInfo
 {
-    private readonly TrackingMaintenanceService _maintenance;
-    private readonly TaskSchedulerService _taskScheduler;
+    private const string SettingsFileName = "appsettings.json";
+    private const int MaxSettingsBackups = 10;
+    private static readonly JsonSerializerOptions IndentedJson = new()
+    {
+        WriteIndented = true
+    };
+
+    private readonly ITrackingMaintenanceService _maintenance;
+    private readonly ITaskSchedulerService _taskScheduler;
+    private readonly ITrackingQueryService _history;
     private readonly ProtectionOptions _options;
+    private readonly string _settingsPath;
     private string _statusText = UiStrings.Get("Ready");
     private CategorySettingViewModel? _selectedCategory;
     private string _blockedDomain = "";
@@ -50,19 +59,26 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public MainViewModel()
+        : this(Path.Combine(AppContext.BaseDirectory, SettingsFileName))
     {
-        _options = LoadOptions();
+    }
+
+    public MainViewModel(
+        string settingsPath,
+        ITaskSchedulerService? taskScheduler = null)
+    {
+        _settingsPath = Path.GetFullPath(settingsPath);
+        _options = LoadOptions(_settingsPath);
         _selectedLanguage = UiStrings.NormalizeCulture(
             _options.Ui.Language);
         UiStrings.Apply(_selectedLanguage);
         _maintenance = new TrackingMaintenanceService(_options.Tracking);
-        var cliExecutable = Path.Combine(
-            AppContext.BaseDirectory,
-            "ParentalControl.exe");
-        _taskScheduler = new TaskSchedulerService(
-            File.Exists(cliExecutable)
-                ? cliExecutable
-                : Environment.ProcessPath);
+        _history = new TrackingQueryService(_options.Tracking);
+        // Only the CLI may be scheduled: never fall back to the UI executable itself.
+        _taskScheduler = taskScheduler ?? new TaskSchedulerService(
+            Path.Combine(
+                AppContext.BaseDirectory,
+                TaskSchedulerService.CliExecutableName));
 
         RefreshIntervalText = _options.RefreshIntervalMinutes.ToString(
             CultureInfo.InvariantCulture);
@@ -103,24 +119,26 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
         _historyCategoryFilter = UiStrings.Get("AllCategories");
         _historySourceFilter = UiStrings.Get("AllSources");
 
-        RefreshStatusCommand = new RelayCommand(RefreshStatusAsync);
-        IntegrityCommand = new RelayCommand(IntegrityAsync);
-        BackupCommand = new RelayCommand(BackupAsync);
-        RepairCommand = new RelayCommand(RepairAsync);
-        ResetCommand = new RelayCommand(ResetAsync);
-        InstallTaskCommand = new RelayCommand(InstallTaskAsync);
-        RemoveTaskCommand = new RelayCommand(RemoveTaskAsync);
-        SaveSettingsCommand = new RelayCommand(SaveSettingsAsync);
-        RefreshHistoryCommand = new RelayCommand(RefreshHistoryAsync);
-        ApplyHistoryFiltersCommand = new RelayCommand(RefreshHistoryAsync);
-        ResetHistoryFiltersCommand = new RelayCommand(ResetHistoryFiltersAsync);
-        PreviousHistoryPageCommand = new RelayCommand(PreviousHistoryPageAsync);
-        NextHistoryPageCommand = new RelayCommand(NextHistoryPageAsync);
-        ExportHistoryCommand = new RelayCommand(ExportHistoryAsync);
-        AddCategoryCommand = new RelayCommand(AddCategoryAsync);
-        RemoveCategoryCommand = new RelayCommand(RemoveCategoryAsync);
-        AddBlockedDomainCommand = new RelayCommand(AddBlockedDomainAsync);
+        RefreshStatusCommand = CreateCommand(RefreshStatusAsync);
+        IntegrityCommand = CreateCommand(IntegrityAsync);
+        BackupCommand = CreateCommand(BackupAsync);
+        RepairCommand = CreateCommand(RepairAsync);
+        ResetCommand = CreateCommand(ResetAsync);
+        InstallTaskCommand = CreateCommand(InstallTaskAsync);
+        RemoveTaskCommand = CreateCommand(RemoveTaskAsync);
+        SaveSettingsCommand = CreateCommand(SaveSettingsAsync);
+        RefreshHistoryCommand = CreateCommand(RefreshHistoryAsync);
+        ApplyHistoryFiltersCommand = CreateCommand(RefreshHistoryAsync);
+        ResetHistoryFiltersCommand = CreateCommand(ResetHistoryFiltersAsync);
+        PreviousHistoryPageCommand = CreateCommand(PreviousHistoryPageAsync);
+        NextHistoryPageCommand = CreateCommand(NextHistoryPageAsync);
+        ExportHistoryCommand = CreateCommand(ExportHistoryAsync);
+        AddCategoryCommand = CreateCommand(AddCategoryAsync);
+        RemoveCategoryCommand = CreateCommand(RemoveCategoryAsync);
+        AddBlockedDomainCommand = CreateCommand(AddBlockedDomainAsync);
     }
+
+    public string SettingsPath => _settingsPath;
 
     public string StatusText
     {
@@ -310,6 +328,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
         {
             _dnsPortText = value;
             OnPropertyChanged();
+            // The upstream validation depends on the local port (self-forwarding loop check).
+            OnPropertyChanged(nameof(UpstreamDns));
         }
     }
 
@@ -353,23 +373,23 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
         }
     }
 
-    public ICommand RefreshStatusCommand { get; }
-    public ICommand IntegrityCommand { get; }
-    public ICommand BackupCommand { get; }
-    public ICommand RepairCommand { get; }
-    public ICommand ResetCommand { get; }
-    public ICommand InstallTaskCommand { get; }
-    public ICommand RemoveTaskCommand { get; }
-    public ICommand SaveSettingsCommand { get; }
-    public ICommand RefreshHistoryCommand { get; }
-    public ICommand ApplyHistoryFiltersCommand { get; }
-    public ICommand ResetHistoryFiltersCommand { get; }
-    public ICommand PreviousHistoryPageCommand { get; }
-    public ICommand NextHistoryPageCommand { get; }
-    public ICommand ExportHistoryCommand { get; }
-    public ICommand AddCategoryCommand { get; }
-    public ICommand RemoveCategoryCommand { get; }
-    public ICommand AddBlockedDomainCommand { get; }
+    public RelayCommand RefreshStatusCommand { get; }
+    public RelayCommand IntegrityCommand { get; }
+    public RelayCommand BackupCommand { get; }
+    public RelayCommand RepairCommand { get; }
+    public RelayCommand ResetCommand { get; }
+    public RelayCommand InstallTaskCommand { get; }
+    public RelayCommand RemoveTaskCommand { get; }
+    public RelayCommand SaveSettingsCommand { get; }
+    public RelayCommand RefreshHistoryCommand { get; }
+    public RelayCommand ApplyHistoryFiltersCommand { get; }
+    public RelayCommand ResetHistoryFiltersCommand { get; }
+    public RelayCommand PreviousHistoryPageCommand { get; }
+    public RelayCommand NextHistoryPageCommand { get; }
+    public RelayCommand ExportHistoryCommand { get; }
+    public RelayCommand AddCategoryCommand { get; }
+    public RelayCommand RemoveCategoryCommand { get; }
+    public RelayCommand AddBlockedDomainCommand { get; }
 
     public static IReadOnlyCollection<string> AvailableLanguages =>
         UiStrings.SupportedCultures;
@@ -387,7 +407,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
             _selectedLanguage = normalized;
             UiStrings.Apply(normalized);
             TaskStatus = UiStrings.Get("ToVerify");
-            _ = SaveLanguagePreferenceAsync(normalized);
+            SaveLanguagePreference(normalized);
             OnPropertyChanged();
         }
     }
@@ -408,9 +428,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
                 1,
                 65535,
                 UiStrings.Get("ValidationDnsPort")),
-            nameof(UpstreamDns) => IsValidDnsAddress(UpstreamDns)
-                ? ""
-                : UiStrings.Get("ValidationDnsAddress"),
+            nameof(UpstreamDns) => ValidateUpstreamDns(),
             nameof(DatabasePath) => IsValidAbsolutePath(DatabasePath)
                 ? ""
                 : UiStrings.Get("ValidationDatabasePath"),
@@ -526,10 +544,13 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
 
     private async Task RepairAsync()
     {
-        var repaired = await _maintenance.RepairAsync();
-        StatusText = repaired
-            ? UiStrings.Get("RepairOk")
-            : UiStrings.Get("RepairFailed");
+        var result = await _maintenance.RepairAsync();
+        StatusText = result switch
+        {
+            SQLiteRecoveryResult.Restored => UiStrings.Get("RepairRestored"),
+            SQLiteRecoveryResult.Recreated => UiStrings.Get("RepairRecreated"),
+            _ => UiStrings.Get("RepairOk")
+        };
     }
 
     private async Task ResetAsync()
@@ -550,80 +571,63 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
 
     private async Task InstallTaskAsync()
     {
-        var installed = await _taskScheduler.InstallAsync();
-        StatusText = installed
-            ? UiStrings.Get("TaskInstalledOk")
-            : UiStrings.Get("TaskInstallFailed");
+        try
+        {
+            var installed = await _taskScheduler.InstallAsync();
+            StatusText = installed
+                ? UiStrings.Get("TaskInstalledOk")
+                : UiStrings.Get("TaskInstallFailed");
+        }
+        catch (FileNotFoundException)
+        {
+            StatusText = UiStrings.Get("CliNotFound");
+        }
     }
 
     private async Task RemoveTaskAsync()
     {
-        var removed = await _taskScheduler.RemoveAsync();
-        StatusText = removed
-            ? UiStrings.Get("TaskRemovedOk")
-            : UiStrings.Get("TaskRemoveFailed");
+        try
+        {
+            var removed = await _taskScheduler.RemoveAsync();
+            StatusText = removed
+                ? UiStrings.Get("TaskRemovedOk")
+                : UiStrings.Get("TaskRemoveFailed");
+        }
+        catch (FileNotFoundException)
+        {
+            StatusText = UiStrings.Get("CliNotFound");
+        }
     }
 
-    private async Task SaveLanguagePreferenceAsync(string culture)
+    private void SaveLanguagePreference(string culture)
     {
-        var path = Path.Combine(
-            AppContext.BaseDirectory,
-            "appsettings.json");
-        JsonObject root;
-        if (File.Exists(path))
+        try
         {
-            root = JsonNode.Parse(await File.ReadAllTextAsync(path))
-                   as JsonObject
-                   ?? new JsonObject();
+            var root = ReadSettings();
+            var parental = GetOrCreateObject(root, "ParentalControl");
+            GetOrCreateObject(parental, "Ui")["Language"] = culture;
+            WriteSettings(root, keepBackup: false);
+            _options.Ui.Language = culture;
+            StatusText = UiStrings.Get("NoErrors");
         }
-        else
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or JsonException)
         {
-            root = new JsonObject();
+            ReportError(exception);
         }
-
-        var parental = root["ParentalControl"] as JsonObject
-                       ?? new JsonObject();
-        var ui = parental["Ui"] as JsonObject
-                 ?? new JsonObject();
-        ui["Language"] = culture;
-        parental["Ui"] = ui;
-        root["ParentalControl"] = parental;
-        await File.WriteAllTextAsync(
-            path,
-            root.ToJsonString(new JsonSerializerOptions
-            {
-                WriteIndented = true
-            }));
-        _options.Ui.Language = culture;
-        StatusText = UiStrings.Get("NoErrors");
     }
 
-    private async Task SaveSettingsAsync()
+    private Task SaveSettingsAsync()
     {
         var error = ValidateAll();
         if (!string.IsNullOrEmpty(error))
         {
             StatusText = error;
-            return;
+            return Task.CompletedTask;
         }
 
-        var path = Path.Combine(
-            AppContext.BaseDirectory,
-            "appsettings.json");
-        JsonObject root;
-        if (File.Exists(path))
-        {
-            root = JsonNode.Parse(await File.ReadAllTextAsync(path))
-                   as JsonObject
-                   ?? new JsonObject();
-        }
-        else
-        {
-            root = new JsonObject();
-        }
-
-        var parental = root["ParentalControl"] as JsonObject
-                       ?? new JsonObject();
+        var root = ReadSettings();
+        var parental = GetOrCreateObject(root, "ParentalControl");
         parental["RefreshIntervalMinutes"] =
             int.Parse(RefreshIntervalText, CultureInfo.InvariantCulture);
         parental["UpdateHostsFile"] = true;
@@ -632,8 +636,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
                 .Select(domain => JsonValue.Create(domain))
                 .ToArray());
 
-        var tracking = parental["Tracking"] as JsonObject
-                       ?? new JsonObject();
+        var tracking = GetOrCreateObject(parental, "Tracking");
         tracking["DnsPort"] =
             int.Parse(DnsPortText, CultureInfo.InvariantCulture);
         tracking[nameof(UpstreamDns)] = UpstreamDns.Trim();
@@ -641,13 +644,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
         tracking[nameof(BackupDirectory)] = BackupDirectory.Trim();
         tracking["BackupCount"] =
             int.Parse(BackupCountText, CultureInfo.InvariantCulture);
-        tracking["SchemaVersion"] = _options.Tracking.SchemaVersion;
-        parental["Tracking"] = tracking;
+        tracking.Remove("SchemaVersion");
 
-        var ui = parental["Ui"] as JsonObject
-                 ?? new JsonObject();
-        ui["Language"] = SelectedLanguage;
-        parental["Ui"] = ui;
+        GetOrCreateObject(parental, "Ui")["Language"] = SelectedLanguage;
 
         var categoryLists = new JsonObject();
         foreach (var category in Categories)
@@ -670,39 +669,74 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
             };
         }
         parental["CategoryLists"] = categoryLists;
-        root["ParentalControl"] = parental;
 
-        var backup = path + ".backup-" +
-                     DateTime.UtcNow.ToString(
-                         "yyyyMMdd-HHmmss",
-                         CultureInfo.InvariantCulture);
-        if (File.Exists(path))
+        WriteSettings(root, keepBackup: true);
+        StatusText = $"{UiStrings.Get("SettingsSaved")}:\n{_settingsPath}";
+        return Task.CompletedTask;
+    }
+
+    private JsonObject ReadSettings()
+    {
+        return File.Exists(_settingsPath)
+            ? JsonNode.Parse(File.ReadAllText(_settingsPath)) as JsonObject
+              ?? new JsonObject()
+            : new JsonObject();
+    }
+
+    // The file is replaced atomically, so the service never reads a half-written
+    // configuration; the previous version is kept as a timestamped backup.
+    private void WriteSettings(JsonObject root, bool keepBackup)
+    {
+        if (keepBackup && File.Exists(_settingsPath))
         {
-            File.Copy(path, backup, overwrite: false);
+            var stamp = DateTime.UtcNow.ToString(
+                "yyyyMMdd-HHmmss-fff",
+                CultureInfo.InvariantCulture);
+            File.Copy(_settingsPath, $"{_settingsPath}.backup-{stamp}", overwrite: true);
+            PruneSettingsBackups();
         }
-        await File.WriteAllTextAsync(
-            path,
-            root.ToJsonString(new JsonSerializerOptions
-            {
-                WriteIndented = true
-            }));
-        StatusText = $"{UiStrings.Get("SettingsSaved")}:\n{path}";
+
+        var temporaryPath = _settingsPath + ".tmp";
+        File.WriteAllText(temporaryPath, root.ToJsonString(IndentedJson));
+        File.Move(temporaryPath, _settingsPath, overwrite: true);
+    }
+
+    private void PruneSettingsBackups()
+    {
+        var directory = Path.GetDirectoryName(_settingsPath);
+        if (directory is null)
+        {
+            return;
+        }
+
+        foreach (var backup in Directory
+                     .GetFiles(directory, Path.GetFileName(_settingsPath) + ".backup-*")
+                     .OrderByDescending(path => path, StringComparer.Ordinal)
+                     .Skip(MaxSettingsBackups))
+        {
+            File.Delete(backup);
+        }
+    }
+
+    private static JsonObject GetOrCreateObject(JsonObject parent, string name)
+    {
+        if (parent[name] is JsonObject existing)
+        {
+            return existing;
+        }
+
+        var created = new JsonObject();
+        parent[name] = created;
+        return created;
     }
 
     private async Task RefreshHistoryAsync()
     {
         try
         {
-            var now = DateTimeOffset.UtcNow;
-            var (since, until) = ResolveHistoryPeriod(now);
-            var blocked = ResolveHistoryStatus();
-
-            await using var store = new SQLiteTrackingStore(_options.Tracking);
-            await store.InitializeAsync();
-
             if (HistoryCategories.Count == 1)
             {
-                foreach (var category in await store.ReadFilterOptionsAsync("category"))
+                foreach (var category in await _history.ReadFilterOptionsAsync("category"))
                 {
                     if (!HistoryCategories.Contains(category))
                     {
@@ -712,7 +746,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
             }
             if (HistorySources.Count == 1)
             {
-                foreach (var source in await store.ReadFilterOptionsAsync("source"))
+                foreach (var source in await _history.ReadFilterOptionsAsync("source"))
                 {
                     if (!HistorySources.Contains(source))
                     {
@@ -721,40 +755,15 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
                 }
             }
 
-            var categoryFilter = string.Equals(
-                HistoryCategoryFilter,
-                UiStrings.Get("AllCategories"),
-                StringComparison.Ordinal)
-                ? null
-                : HistoryCategoryFilter;
-            var sourceFilter = string.Equals(
-                HistorySourceFilter,
-                UiStrings.Get("AllSources"),
-                StringComparison.Ordinal)
-                ? null
-                : HistorySourceFilter;
-
-            var result = await store.QueryAttemptsAsync(
-                since,
-                until,
-                HistoryDomainFilter,
-                categoryFilter,
-                sourceFilter,
-                blocked,
+            var result = await _history.QueryAsync(
+                BuildHistoryFilter(DateTimeOffset.UtcNow),
                 HistoryPageSize,
                 (HistoryPage - 1) * HistoryPageSize);
 
             History.Clear();
             foreach (var record in result.Records)
             {
-                History.Add(new TrackingHistoryItem
-                {
-                    Timestamp = record.Timestamp,
-                    Domain = record.Domain,
-                    Category = record.Category,
-                    Source = record.Source,
-                    Blocked = record.Blocked
-                });
+                History.Add(ToHistoryItem(record));
             }
 
             HistoryTotal = result.Summary.Total;
@@ -875,56 +884,56 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
         {
             Title = UiStrings.Get("ExportHistory"),
             Filter = "CSV (*.csv)|*.csv",
-            FileName = $"parentalcontrol-history-{DateTime.Now:yyyyMMdd-HHmmss}.csv"
+            FileName = string.Create(
+                CultureInfo.InvariantCulture,
+                $"parentalcontrol-history-{DateTime.Now:yyyyMMdd-HHmmss}.csv")
         };
         if (dialog.ShowDialog() != true)
         {
             return;
         }
 
-        var now = DateTimeOffset.UtcNow;
-        var (since, until) = ResolveHistoryPeriod(now);
-        var blocked = ResolveHistoryStatus();
-        var categoryFilter = string.Equals(
-            HistoryCategoryFilter,
-            UiStrings.Get("AllCategories"),
-            StringComparison.Ordinal)
-            ? null
-            : HistoryCategoryFilter;
-        var sourceFilter = string.Equals(
-            HistorySourceFilter,
-            UiStrings.Get("AllSources"),
-            StringComparison.Ordinal)
-            ? null
-            : HistorySourceFilter;
+        var records = await _history.ExportAsync(
+            BuildHistoryFilter(DateTimeOffset.UtcNow));
+        await File.WriteAllTextAsync(
+            dialog.FileName,
+            BuildHistoryCsv(records.Select(ToHistoryItem)),
+            Encoding.UTF8);
+        StatusText = $"{UiStrings.Get("HistoryExported")}: {dialog.FileName} ({records.Count})";
+    }
 
-        await using var store = new SQLiteTrackingStore(_options.Tracking);
-        await store.InitializeAsync();
-        var result = await store.QueryAttemptsAsync(
+    public HistoryFilter BuildHistoryFilter(DateTimeOffset now)
+    {
+        var (since, until) = ResolveHistoryPeriod(now);
+        return new HistoryFilter(
             since,
             until,
             HistoryDomainFilter,
-            categoryFilter,
-            sourceFilter,
-            blocked,
-            500,
-            0);
+            string.Equals(
+                HistoryCategoryFilter,
+                UiStrings.Get("AllCategories"),
+                StringComparison.Ordinal)
+                ? null
+                : HistoryCategoryFilter,
+            string.Equals(
+                HistorySourceFilter,
+                UiStrings.Get("AllSources"),
+                StringComparison.Ordinal)
+                ? null
+                : HistorySourceFilter,
+            ResolveHistoryStatus());
+    }
 
-        var csv = BuildHistoryCsv(result.Records.Select(record =>
-            new TrackingHistoryItem
-            {
-                Timestamp = record.Timestamp,
-                Domain = record.Domain,
-                Category = record.Category,
-                Source = record.Source,
-                Blocked = record.Blocked
-            }));
-
-        await File.WriteAllTextAsync(
-            dialog.FileName,
-            csv,
-            Encoding.UTF8);
-        StatusText = $"{UiStrings.Get("HistoryExported")}: {dialog.FileName}";
+    private static TrackingHistoryItem ToHistoryItem(TrackingRecord record)
+    {
+        return new TrackingHistoryItem
+        {
+            Timestamp = record.Timestamp,
+            Domain = record.Domain,
+            Category = record.Category,
+            Source = record.Source,
+            Blocked = record.Blocked
+        };
     }
 
     public static string BuildHistoryCsv(
@@ -936,7 +945,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
         foreach (var item in items)
         {
             builder.AppendLine(
-                $"\"{EscapeCsv(item.Timestamp.ToString("O"))}\"," +
+                $"\"{EscapeCsv(item.Timestamp.ToString("O", CultureInfo.InvariantCulture))}\"," +
                 $"\"{EscapeCsv(item.Domain)}\"," +
                 $"\"{EscapeCsv(item.Category)}\"," +
                 $"\"{EscapeCsv(item.Source)}\"," +
@@ -947,6 +956,12 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
 
     private static string EscapeCsv(string value)
     {
+        // Domains come from DNS queries: neutralize values that spreadsheet applications
+        // would otherwise evaluate as formulas (CSV injection).
+        if (value.Length > 0 && value[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
+        {
+            value = "'" + value;
+        }
         return value.Replace("\"", "\"\"");
     }
 
@@ -1022,24 +1037,48 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
                 CultureInfo.InvariantCulture,
                 out var result))
         {
-            return $"{label} must be a whole number.";
+            return string.Format(
+                CultureInfo.CurrentCulture,
+                UiStrings.Get("ValidationWholeNumber"),
+                label);
         }
         return result < minimum || result > maximum
-            ? $"{label} must be between {minimum} and {maximum}."
+            ? string.Format(
+                CultureInfo.CurrentCulture,
+                UiStrings.Get("ValidationRange"),
+                label,
+                minimum,
+                maximum)
             : "";
     }
 
+    private string ValidateUpstreamDns()
+    {
+        if (!IsValidDnsAddress(UpstreamDns))
+        {
+            return UiStrings.Get("ValidationDnsAddress");
+        }
+        return IsLocalProxyAddress(UpstreamDns, DnsPortText)
+            ? UiStrings.Get("ValidationDnsLoop")
+            : "";
+    }
+
+    // Only IP addresses are accepted: the proxy cannot resolve the name of its own upstream.
     public static bool IsValidDnsAddress(string value)
     {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return false;
-        }
-        if (IPAddress.TryParse(value.Trim(), out _))
-        {
-            return true;
-        }
-        return IsValidDomainName(value.Trim());
+        return DnsEndpointParser.TryParse(value, out _);
+    }
+
+    public static bool IsLocalProxyAddress(string upstream, string dnsPortText)
+    {
+        return DnsEndpointParser.TryParse(upstream, out var endpoint) &&
+               IPAddress.IsLoopback(endpoint.Address) &&
+               int.TryParse(
+                   dnsPortText,
+                   NumberStyles.Integer,
+                   CultureInfo.InvariantCulture,
+                   out var port) &&
+               endpoint.Port == port;
     }
 
     public static bool IsValidAbsolutePath(string value)
@@ -1073,21 +1112,27 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
         "1000")]
     private static partial Regex DomainNameRegex();
 
-    private static ProtectionOptions LoadOptions()
+    private static ProtectionOptions LoadOptions(string settingsPath)
     {
-        var path = Path.Combine(
-            AppContext.BaseDirectory,
-            "appsettings.json");
         var builder = new ConfigurationBuilder();
-        if (File.Exists(path))
+        if (File.Exists(settingsPath))
         {
-            builder.SetBasePath(AppContext.BaseDirectory)
-                .AddJsonFile("appsettings.json", optional: false);
+            builder.AddJsonFile(settingsPath, optional: false);
         }
         return builder.Build()
             .GetSection(ProtectionOptions.SectionName)
             .Get<ProtectionOptions>()
             ?? new ProtectionOptions();
+    }
+
+    private RelayCommand CreateCommand(Func<Task> execute)
+    {
+        return new RelayCommand(execute, ReportError);
+    }
+
+    private void ReportError(Exception exception)
+    {
+        StatusText = $"{UiStrings.Get("OperationFailed")}: {exception.Message}";
     }
 
     private void OnPropertyChanged(
@@ -1143,17 +1188,11 @@ public sealed class CategorySettingViewModel : INotifyPropertyChanged, IDataErro
         {
             if (string.IsNullOrWhiteSpace(Name))
             {
-                yield return "Category name is required.";
+                yield return UiStrings.Get("ValidationCategoryName");
             }
-            foreach (var url in UrlsText.Split(
-                         ['\r', '\n'],
-                         StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            foreach (var url in InvalidUrls(UrlsText))
             {
-                if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
-                    uri.Scheme is not ("http" or "https"))
-                {
-                    yield return $"Invalid category URL: {url}";
-                }
+                yield return FormatInvalidUrl(url);
             }
         }
     }
@@ -1167,24 +1206,30 @@ public sealed class CategorySettingViewModel : INotifyPropertyChanged, IDataErro
         columnName switch
         {
             nameof(Name) when string.IsNullOrWhiteSpace(Name)
-                => "Category name is required.",
-            nameof(UrlsText) => ValidateUrls(UrlsText),
+                => UiStrings.Get("ValidationCategoryName"),
+            nameof(UrlsText) => InvalidUrls(UrlsText)
+                .Select(FormatInvalidUrl)
+                .FirstOrDefault() ?? "",
             _ => ""
         };
 
-    private static string ValidateUrls(string value)
+    private static IEnumerable<string> InvalidUrls(string value)
     {
-        foreach (var url in value.Split(
-                     ['\r', '\n'],
-                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
-                uri.Scheme is not ("http" or "https"))
-            {
-                return $"Invalid category URL: {url}";
-            }
-        }
-        return "";
+        return value
+            .Split(
+                ['\r', '\n'],
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(url =>
+                !Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                uri.Scheme is not ("http" or "https"));
+    }
+
+    private static string FormatInvalidUrl(string url)
+    {
+        return string.Format(
+            CultureInfo.CurrentCulture,
+            UiStrings.Get("ValidationCategoryUrl"),
+            url);
     }
 
     private void OnPropertyChanged(
@@ -1205,15 +1250,50 @@ public sealed class TrackingHistoryItem
     public bool Blocked { get; init; }
 }
 
-public sealed class RelayCommand(Func<Task> execute) : ICommand
+// Executes an asynchronous action without overlapping runs: the command is disabled while it
+// runs and failures are reported through onError instead of being lost in a discarded Task.
+public sealed class RelayCommand(
+    Func<Task> execute,
+    Action<Exception>? onError = null) : ICommand
 {
+    private bool _isExecuting;
+
     public event EventHandler? CanExecuteChanged;
 
-    public bool CanExecute(object? parameter) => true;
+    public bool IsExecuting => _isExecuting;
+
+    public bool CanExecute(object? parameter) => !_isExecuting;
 
     public void Execute(object? parameter)
     {
-        _ = execute();
+        _ = ExecuteAsync();
+    }
+
+    public async Task ExecuteAsync()
+    {
+        if (_isExecuting)
+        {
+            return;
+        }
+
+        SetExecuting(true);
+        try
+        {
+            await execute();
+        }
+        catch (Exception exception) when (onError is not null)
+        {
+            onError(exception);
+        }
+        finally
+        {
+            SetExecuting(false);
+        }
+    }
+
+    private void SetExecuting(bool value)
+    {
+        _isExecuting = value;
         CanExecuteChanged?.Invoke(this, EventArgs.Empty);
     }
 }

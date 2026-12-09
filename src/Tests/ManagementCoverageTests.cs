@@ -1,8 +1,6 @@
-using System.IO;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using ParentalControl.Application;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 using ParentalControl.UI.WPF;
@@ -15,13 +13,11 @@ public sealed class ManagementCoverageTests
     [Fact]
     public async Task MaintenanceService_BackupAndIntegrity()
     {
-        var directory = Path.Combine(
-            Path.GetTempPath(),
-            Guid.NewGuid().ToString("N"));
+        using var directory = new TemporaryDirectory();
         var options = new TrackingOptions
         {
-            DatabasePath = Path.Combine(directory, "tracking.db"),
-            BackupDirectory = Path.Combine(directory, "backups"),
+            DatabasePath = directory.Combine("tracking.db"),
+            BackupDirectory = directory.Combine("backups"),
             BackupCount = 2
         };
         var maintenance = new TrackingMaintenanceService(options);
@@ -50,38 +46,39 @@ public sealed class ManagementCoverageTests
         Assert.True(completed);
     }
 
-    [Theory]
-    [InlineData("example.com", true)]
-    [InlineData("sub.example.org", true)]
-    [InlineData("example", false)]
-    [InlineData("https://example.com", false)]
-    [InlineData("", false)]
-    public void DomainValidation_RejectsInvalidValues(
-        string domain,
-        bool expected)
+    [Fact]
+    public async Task RelayCommand_ReportsFailuresToTheErrorHandler()
     {
-        Assert.Equal(
-            expected,
-            MainViewModel.IsValidDomainName(domain));
+        Exception? reported = null;
+        var command = new RelayCommand(
+            () => throw new IOException("disk full"),
+            exception => reported = exception);
+
+        await command.ExecuteAsync();
+
+        Assert.IsType<IOException>(reported);
+        Assert.False(command.IsExecuting);
     }
 
-    [Theory]
-    [InlineData("5", 5, 1440, true)]
-    [InlineData("1440", 5, 1440, true)]
-    [InlineData("4", 5, 1440, false)]
-    [InlineData("abc", 5, 1440, false)]
-    public void IntegerValidation_AppliesRange(
-        string value,
-        int minimum,
-        int maximum,
-        bool expected)
+    [Fact]
+    public async Task RelayCommand_DoesNotOverlapRuns()
     {
-        var error = MainViewModel.ValidateInteger(
-            value,
-            minimum,
-            maximum,
-            "Value");
-        Assert.Equal(expected, string.IsNullOrEmpty(error));
+        var gate = new TaskCompletionSource();
+        var runs = 0;
+        var command = new RelayCommand(async () =>
+        {
+            runs++;
+            await gate.Task;
+        });
+
+        var first = command.ExecuteAsync();
+        Assert.False(command.CanExecute(null));
+        await command.ExecuteAsync();
+        gate.SetResult();
+        await first;
+
+        Assert.Equal(1, runs);
+        Assert.True(command.CanExecute(null));
     }
 
     [Theory]
@@ -288,34 +285,56 @@ public sealed class ManagementCoverageTests
 
         category.Name = "adult";
         category.UrlsText = "ftp://example.com/list\nhttps://example.com/list";
-        Assert.Contains(category.ValidationErrors,
-            error => error.Contains("Invalid category URL"));
+        var error = Assert.Single(category.ValidationErrors);
+        Assert.Contains("ftp://example.com/list", error);
     }
 
     [Fact]
     public async Task MainViewModel_StatusCategoryAndBlockedDomainCommands()
     {
-        var viewModel = new MainViewModel();
+        using var directory = new TemporaryDirectory();
+        var viewModel = new MainViewModel(
+            WriteSettings(directory),
+            new FakeTaskScheduler { Installed = true });
 
-        viewModel.RefreshStatusCommand.Execute(null);
-        await Task.Delay(100);
-        Assert.False(string.IsNullOrWhiteSpace(viewModel.StatusText));
+        await viewModel.RefreshStatusCommand.ExecuteAsync();
+        Assert.Equal(UiStrings.Get("Installed"), viewModel.TaskStatus);
+        Assert.Contains(UiStrings.Get("Installed"), viewModel.StatusText);
 
         var initialCount = viewModel.Categories.Count;
-        viewModel.AddCategoryCommand.Execute(null);
+        await viewModel.AddCategoryCommand.ExecuteAsync();
         Assert.Equal(initialCount + 1, viewModel.Categories.Count);
         Assert.NotNull(viewModel.SelectedCategory);
 
-        viewModel.RemoveCategoryCommand.Execute(null);
+        await viewModel.RemoveCategoryCommand.ExecuteAsync();
         Assert.Equal(initialCount, viewModel.Categories.Count);
 
         viewModel.BlockedDomain = "invalid";
-        viewModel.AddBlockedDomainCommand.Execute(null);
+        await viewModel.AddBlockedDomainCommand.ExecuteAsync();
         Assert.Equal("invalid", viewModel.BlockedDomain);
 
         viewModel.BlockedDomain = "extra.example";
-        viewModel.AddBlockedDomainCommand.Execute(null);
+        await viewModel.AddBlockedDomainCommand.ExecuteAsync();
         Assert.Equal("", viewModel.BlockedDomain);
+    }
+
+    [Fact]
+    public async Task MainViewModel_ReportsMissingCliAndCommandFailures()
+    {
+        using var directory = new TemporaryDirectory();
+        var scheduler = new FakeTaskScheduler
+        {
+            Failure = new FileNotFoundException("missing", "ParentalControl.exe")
+        };
+        var viewModel = new MainViewModel(WriteSettings(directory), scheduler);
+
+        await viewModel.InstallTaskCommand.ExecuteAsync();
+        Assert.Equal(UiStrings.Get("CliNotFound"), viewModel.StatusText);
+
+        scheduler.Failure = new InvalidOperationException("schtasks unavailable");
+        await viewModel.RefreshStatusCommand.ExecuteAsync();
+        Assert.StartsWith(UiStrings.Get("OperationFailed"), viewModel.StatusText);
+        Assert.Contains("schtasks unavailable", viewModel.StatusText);
     }
 
     [Theory]
@@ -362,14 +381,33 @@ public sealed class ManagementCoverageTests
     [Theory]
     [InlineData("", false)]
     [InlineData("127.0.0.1", true)]
+    [InlineData("1.1.1.1:5353", true)]
     [InlineData("::1", true)]
-    [InlineData("example.com", true)]
+    [InlineData("[2606:4700::1111]:53", true)]
+    [InlineData("example.com", false)]
+    [InlineData("1", false)]
+    [InlineData("0.0.0.0", false)]
+    [InlineData("1.1.1.1:0", false)]
     [InlineData("invalid/domain", false)]
     public void MainViewModel_DnsAddressValidation(
         string value,
         bool expected)
     {
         Assert.Equal(expected, MainViewModel.IsValidDnsAddress(value));
+    }
+
+    [Theory]
+    [InlineData("127.0.0.1", "53", true)]
+    [InlineData("[::1]", "53", true)]
+    [InlineData("127.0.0.1:5353", "53", false)]
+    [InlineData("[::1]:5353", "53", false)]
+    [InlineData("1.1.1.1", "53", false)]
+    public void MainViewModel_DetectsUpstreamPointingToTheLocalProxy(
+        string upstream,
+        string dnsPort,
+        bool expected)
+    {
+        Assert.Equal(expected, MainViewModel.IsLocalProxyAddress(upstream, dnsPort));
     }
 
     [Theory]
@@ -425,10 +463,9 @@ public sealed class ManagementCoverageTests
 
         Assert.NotEmpty(category[nameof(CategorySettingViewModel.Name)]);
         Assert.NotEmpty(category[nameof(CategorySettingViewModel.UrlsText)]);
+        Assert.Equal(2, category.ValidationErrors.Count());
         Assert.Contains(category.ValidationErrors,
-            error => error.Contains("Category name is required"));
-        Assert.Contains(category.ValidationErrors,
-            error => error.Contains("Invalid category URL"));
+            error => error.Contains("bad://example.com/list"));
 
         category.Name = "adult";
         category.UrlsText = "https://example.com/list\nhttp://example.org/list";
@@ -514,23 +551,107 @@ public sealed class ManagementCoverageTests
     }
 
     [Fact]
-    public async Task MainViewModel_TemporaryDatabaseCommandsAndCsv()
+    public async Task MainViewModel_DatabaseCommandsWorkOnATemporaryDatabase()
     {
-        var tempDirectory = Path.Combine(
-            Path.GetTempPath(),
-            Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDirectory);
-        var appSettingsPath = Path.Combine(
-            AppContext.BaseDirectory,
-            "appsettings.json");
-        var originalAppSettings = File.Exists(appSettingsPath)
-            ? await File.ReadAllTextAsync(appSettingsPath)
-            : null;
+        using var directory = new TemporaryDirectory();
+        var viewModel = new MainViewModel(WriteSettings(directory), new FakeTaskScheduler());
 
-        var databasePath = Path.Combine(tempDirectory, "tracking.db");
-        var backupDirectory = Path.Combine(tempDirectory, "backups");
+        await viewModel.IntegrityCommand.ExecuteAsync();
+        Assert.Equal(UiStrings.Get("IntegrityOk"), viewModel.StatusText);
+
+        await viewModel.BackupCommand.ExecuteAsync();
+        Assert.StartsWith(UiStrings.Get("BackupCreated"), viewModel.StatusText);
+        var backups = Directory.GetFiles(directory.Combine("backups"), "tracking-*.db").Length;
+
+        await viewModel.RepairCommand.ExecuteAsync();
+        Assert.Equal(UiStrings.Get("RepairOk"), viewModel.StatusText);
+
+        await viewModel.RefreshHistoryCommand.ExecuteAsync();
+        Assert.StartsWith(UiStrings.Get("HistoryLoaded"), viewModel.StatusText);
+        Assert.Equal(backups, Directory.GetFiles(directory.Combine("backups"), "tracking-*.db").Length);
+    }
+
+    [Fact]
+    public async Task MainViewModel_SaveSettingsReplacesTheFileAndKeepsABackup()
+    {
+        using var directory = new TemporaryDirectory();
+        var settingsPath = WriteSettings(directory);
+        var viewModel = new MainViewModel(settingsPath, new FakeTaskScheduler())
+        {
+            RefreshIntervalText = "45",
+            UpstreamDns = "9.9.9.9:5353",
+            BackupCountText = "4"
+        };
+
+        await viewModel.SaveSettingsCommand.ExecuteAsync();
+
+        var saved = JsonNode.Parse(await File.ReadAllTextAsync(settingsPath))!;
+        Assert.Equal(45, saved["ParentalControl"]!["RefreshIntervalMinutes"]!.GetValue<int>());
+        Assert.Equal("9.9.9.9:5353", saved["ParentalControl"]!["Tracking"]!["UpstreamDns"]!.GetValue<string>());
+        Assert.Null(saved["ParentalControl"]!["Tracking"]!["SchemaVersion"]);
+        Assert.Equal("kept", saved["Custom"]!.GetValue<string>());
+        Assert.Single(Directory.GetFiles(directory.Path, "appsettings.json.backup-*"));
+        Assert.False(File.Exists(settingsPath + ".tmp"));
+    }
+
+    [Fact]
+    public void MainViewModel_RejectsInvalidSettingsWithoutWriting()
+    {
+        using var directory = new TemporaryDirectory();
+        var settingsPath = WriteSettings(directory);
+        var original = File.ReadAllText(settingsPath);
+        var viewModel = new MainViewModel(settingsPath, new FakeTaskScheduler())
+        {
+            DnsPortText = "53",
+            UpstreamDns = "127.0.0.1"
+        };
+
+        Assert.Equal(UiStrings.Get("ValidationDnsLoop"), viewModel[nameof(MainViewModel.UpstreamDns)]);
+        viewModel.SaveSettingsCommand.Execute(null);
+
+        Assert.Contains(UiStrings.Get("ValidationDnsLoop"), viewModel.StatusText);
+        Assert.Equal(original, File.ReadAllText(settingsPath));
+    }
+
+    [Fact]
+    public void MainViewModel_PersistsTheLanguageImmediately()
+    {
+        using var directory = new TemporaryDirectory();
+        var settingsPath = WriteSettings(directory);
+        var viewModel = new MainViewModel(settingsPath, new FakeTaskScheduler());
+
+        viewModel.SelectedLanguage = "en-US";
+
+        var saved = JsonNode.Parse(File.ReadAllText(settingsPath))!;
+        Assert.Equal("en-US", saved["ParentalControl"]!["Ui"]!["Language"]!.GetValue<string>());
+        Assert.Equal("en-US", viewModel.SelectedLanguage);
+        UiStrings.Apply("it-IT");
+    }
+
+    [Fact]
+    public void BuildHistoryCsv_QuotesValuesAndNeutralizesFormulas()
+    {
+        var csv = MainViewModel.BuildHistoryCsv([
+            new TrackingHistoryItem
+            {
+                Timestamp = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero),
+                Domain = "=HYPERLINK(\"http://evil\").blocked.example",
+                Category = "adult",
+                Source = "test",
+                Blocked = true
+            }
+        ]);
+
+        Assert.Contains("\"'=HYPERLINK(\"\"http://evil\"\").blocked.example\"", csv);
+        Assert.Contains("\"adult\"", csv);
+        Assert.Contains("\"2026-12-08T12:00:00.0000000+00:00\"", csv);
+    }
+
+    private static string WriteSettings(TemporaryDirectory directory)
+    {
         var root = new JsonObject
         {
+            ["Custom"] = "kept",
             ["ParentalControl"] = new JsonObject
             {
                 ["BlockedDomains"] = new JsonArray(),
@@ -540,8 +661,8 @@ public sealed class ManagementCoverageTests
                 ["Tracking"] = new JsonObject
                 {
                     ["Enabled"] = true,
-                    ["DatabasePath"] = databasePath,
-                    ["BackupDirectory"] = backupDirectory,
+                    ["DatabasePath"] = directory.Combine("tracking.db"),
+                    ["BackupDirectory"] = directory.Combine("backups"),
                     ["BackupCount"] = 3,
                     ["SchemaVersion"] = 2,
                     ["DnsPort"] = 53,
@@ -553,169 +674,38 @@ public sealed class ManagementCoverageTests
                 }
             }
         };
-        await File.WriteAllTextAsync(
-            appSettingsPath,
-            root.ToJsonString(new JsonSerializerOptions
-            {
-                WriteIndented = true
-            }));
-
-        try
+        var path = directory.Combine("appsettings.json");
+        File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions
         {
-            var viewModel = new MainViewModel();
-
-            viewModel.RefreshHistoryCommand.Execute(null);
-            await Task.Delay(300);
-            Assert.False(string.IsNullOrWhiteSpace(viewModel.StatusText));
-
-            viewModel.IntegrityCommand.Execute(null);
-            await Task.Delay(300);
-
-            viewModel.BackupCommand.Execute(null);
-            await Task.Delay(300);
-            Assert.Contains("Backup", viewModel.StatusText);
-
-            viewModel.RepairCommand.Execute(null);
-            await Task.Delay(300);
-
-            viewModel.SelectedLanguage = "en-US";
-            await Task.Delay(300);
-            Assert.Equal("en-US", viewModel.SelectedLanguage);
-
-            viewModel.RefreshIntervalText = "60";
-            viewModel.DnsPortText = "53";
-            viewModel.UpstreamDns = "1.1.1.1";
-            viewModel.DatabasePath = databasePath;
-            viewModel.BackupDirectory = backupDirectory;
-            viewModel.BackupCountText = "3";
-            viewModel.SaveSettingsCommand.Execute(null);
-            await Task.Delay(300);
-
-            var csv = MainViewModel.BuildHistoryCsv([
-                new TrackingHistoryItem
-                {
-                    Timestamp = new DateTimeOffset(
-                        2026,
-                        12,
-                        8,
-                        12,
-                        0,
-                        0,
-                        TimeSpan.Zero),
-                    Domain = "example.com",
-                    Category = "adult",
-                    Source = "test",
-                    Blocked = true
-                }
-            ]);
-            Assert.Contains("\"example.com\"", csv);
-            Assert.Contains("\"adult\"", csv);
-        }
-        finally
-        {
-            if (originalAppSettings is null)
-            {
-                File.Delete(appSettingsPath);
-            }
-            else
-            {
-                await File.WriteAllTextAsync(
-                    appSettingsPath,
-                    originalAppSettings);
-            }
-
-            try
-            {
-                Directory.Delete(tempDirectory, recursive: true);
-            }
-            catch (IOException)
-            {
-            }
-        }
+            WriteIndented = true
+        }));
+        return path;
     }
 
-    [Fact]
-    public async Task ProtectionRunner_CLIStatusIntegrityBackupRepairAndReset()
+    private sealed class FakeTaskScheduler : ITaskSchedulerService
     {
-        var tempDirectory = Path.Combine(
-            Path.GetTempPath(),
-            Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDirectory);
-        var appSettingsPath = Path.Combine(
-            AppContext.BaseDirectory,
-            "appsettings.json");
-        var originalAppSettings = File.Exists(appSettingsPath)
-            ? await File.ReadAllTextAsync(appSettingsPath)
-            : null;
+        public bool Installed { get; set; }
+        public Exception? Failure { get; set; }
 
-        var databasePath = Path.Combine(tempDirectory, "tracking.db");
-        var backupDirectory = Path.Combine(tempDirectory, "backups");
-        var root = new JsonObject
+        public Task<bool> IsInstalledAsync(CancellationToken cancellationToken = default)
         {
-            ["ParentalControl"] = new JsonObject
-            {
-                ["BlockedDomains"] = new JsonArray("example.com"),
-                ["CategoryLists"] = new JsonObject(),
-                ["RefreshIntervalMinutes"] = 60,
-                ["UpdateHostsFile"] = false,
-                ["Tracking"] = new JsonObject
-                {
-                    ["Enabled"] = true,
-                    ["DatabasePath"] = databasePath,
-                    ["BackupDirectory"] = backupDirectory,
-                    ["BackupCount"] = 3,
-                    ["SchemaVersion"] = 2,
-                    ["DnsPort"] = 53,
-                    ["UpstreamDns"] = "1.1.1.1"
-                }
-            }
-        };
-        await File.WriteAllTextAsync(
-            appSettingsPath,
-            root.ToJsonString(new JsonSerializerOptions
-            {
-                WriteIndented = true
-            }));
-
-        var originalOut = Console.Out;
-        var originalError = Console.Error;
-        await using var output = new StringWriter();
-        await using var error = new StringWriter();
-        Console.SetOut(output);
-        Console.SetError(error);
-
-        try
-        {
-            Assert.Equal(0, await ProtectionRunner.StatusAsync());
-            Assert.Contains("\"TrackingEnabled\": true", output.ToString());
-
-            Assert.Equal(0, await ProtectionRunner.IntegrityCheckAsync());
-            Assert.Equal(0, await ProtectionRunner.BackupDatabaseAsync());
-            Assert.Equal(0, await ProtectionRunner.RepairDatabaseAsync());
-            Assert.Equal(2, await ProtectionRunner.ResetDatabaseAsync(false));
-            Assert.Equal(0, await ProtectionRunner.ResetDatabaseAsync(true));
-
-            Assert.Equal(0, await ProtectionRunner.ApplyNowAsync());
+            return Failure is null
+                ? Task.FromResult(Installed)
+                : Task.FromException<bool>(Failure);
         }
-        finally
+
+        public Task<bool> InstallAsync(CancellationToken cancellationToken = default)
         {
-            Console.SetOut(originalOut);
-            Console.SetError(originalError);
-            if (originalAppSettings is null)
-            {
-                File.Delete(appSettingsPath);
-            }
-            else
-            {
-                await File.WriteAllTextAsync(appSettingsPath, originalAppSettings);
-            }
-            try
-            {
-                Directory.Delete(tempDirectory, recursive: true);
-            }
-            catch (IOException)
-            {
-            }
+            return Failure is null
+                ? Task.FromResult(true)
+                : Task.FromException<bool>(Failure);
+        }
+
+        public Task<bool> RemoveAsync(CancellationToken cancellationToken = default)
+        {
+            return Failure is null
+                ? Task.FromResult(true)
+                : Task.FromException<bool>(Failure);
         }
     }
 }

@@ -52,14 +52,25 @@ Les champs affichent les erreurs en ligne et bloquent la sauvegarde jusqu'à val
 - nombre entier dans les limites;
 - port DNS 1-65535;
 - chemins absolus;
-- DNS upstream valide.
+- DNS upstream saisi comme adresse IP avec un port facultatif (`1.1.1.1` ou `1.1.1.1:53`),
+  différent du proxy local lui-même.
+
+Les messages de validation sont traduits dans toutes les langues disponibles.
 
 - état protection/tâche;
 - integrity check;
 - backup;
-- repair;
+- repair : restaure la sauvegarde valide la plus récente ou recrée une base vide et indique
+  l'action effectuée;
 - reset;
-- installer/supprimer la tâche.
+- installer/supprimer la tâche : l'interface exécute `ParentalControl.exe --install-task` et
+  `--uninstall-task` avec une demande UAC ; la CLI doit se trouver dans le même dossier que
+  l'interface et copie l'application dans `C:\Program Files\ParentalControl` avant de créer la
+  tâche SYSTEM.
+
+Pendant l'exécution d'une commande, son bouton est désactivé ; toute erreur s'affiche dans la
+barre d'état. Les paramètres sont enregistrés en remplaçant `appsettings.json` de façon atomique ;
+l'ancien fichier est conservé sous `appsettings.json.backup-<horodatage>` (10 dernières copies).
 
 
 ## Captures d'écran
@@ -82,7 +93,10 @@ Les champs affichent les erreurs en ligne et bloquent la sauvegarde jusqu'à val
 La page affiche un résumé des événements, les domaines distincts et les catégories principales.
 Des filtres permettent de choisir la période, le domaine, la catégorie, la source et le résultat.
 Les résultats sont paginés et la sélection d'une ligne affiche les détails.
-L'historique filtré peut être exporté en CSV.
+L'historique filtré peut être exporté en CSV : l'export contient toutes les lignes correspondant
+aux filtres et neutralise les valeurs qu'un tableur interpréterait comme des formules.
+L'historique est lu via une connexion en lecture seule : sa consultation ne crée aucune
+sauvegarde et ne modifie pas la base.
 
 ## Flux opérationnel
 
@@ -108,9 +122,11 @@ sequenceDiagram
 flowchart LR
     Window["MainWindow"] --> ViewModel["MainViewModel"]
     ViewModel --> Maintenance["TrackingMaintenanceService"]
+    ViewModel --> Query["TrackingQueryService"]
     ViewModel --> TaskService["TaskSchedulerService"]
     Maintenance --> Recovery["SQLiteRecoveryService"]
-    TaskService --> Windows["Tâche Windows"]
+    Query -->|lecture seule| Store["SQLite"]
+    TaskService --> Windows["ParentalControl.exe --install-task (UAC)"]
 ```
 
 ## Classes UML
@@ -120,11 +136,13 @@ classDiagram
     class MainWindow
     class MainViewModel
     class TrackingMaintenanceService
+    class TrackingQueryService
     class TaskSchedulerService
     class SQLiteRecoveryService
 
     MainWindow --> MainViewModel
     MainViewModel --> TrackingMaintenanceService
+    MainViewModel --> TrackingQueryService
     MainViewModel --> TaskSchedulerService
     TrackingMaintenanceService --> SQLiteRecoveryService
 ```

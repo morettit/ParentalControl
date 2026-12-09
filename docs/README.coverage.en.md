@@ -28,34 +28,41 @@ The 80% target applies to production source code and is not a test-count target.
 
 ## Current baseline
 
-Measurement date: 2026-12-08.
+Measurement date: 2026-12-09.
 
 | Metric | Result |
 |---|---:|
-| Line coverage | 70.68% |
-| Branch coverage | 61.42% |
-| Covered lines | 1951 of 2760 |
-| Covered branches | 519 of 858 |
-| Covered methods | from updated Cobertura |
-| Test count | 165 functional + 11 SAST |
+| Line coverage | 79.3% |
+| Branch coverage | 68.5% |
+| Covered lines | 2453 of 3091 |
+| Covered branches | 736 of 1073 |
+| Covered methods | 379 of 439 (86.3%) |
+| Line coverage without integration code | 86.3% |
+| Branch coverage without integration code | 73.6% |
+| Test count | 219 functional + 11 SAST |
+
+The excluded integration code, as in SonarCloud and Codecov, is `Program.cs`, `App.xaml.cs`
+and `WindowsRegistration.cs`.
 
 | Assembly | Line coverage |
 |---|---:|
-| ParentalControl | 39.0% |
+| ParentalControl | 67.8% |
 | ParentalControl.Configuration | 100.0% |
-| ParentalControl.Management | 76.5% |
-| ParentalControl.Tracking | 83.0% |
-| ParentalControl.UI.WPF | 71.2% |
+| ParentalControl.Management | 97.6% |
+| ParentalControl.Tracking | 89.9% |
+| ParentalControl.UI.WPF | 76.0% |
 
 | Component | Line coverage |
 |---|---:|
-| SQLiteTrackingStore | 100.0% |
-| TrackingRecord | 100.0% |
-| CategoryListDownloader | 98.1% |
-| HostsBlocker | 81.0% |
-| TrackingWorker | 88.2% |
+| SQLiteTrackingStore | 98.6% |
+| SQLiteRecoveryService | 95.3% |
+| BlocklistComposer | 100.0% |
+| CategoryListDownloader | 99.0% |
+| HostsBlocker | 97.0% |
+| DnsMessage | 93.2% |
+| TrackingWorker | 75.9% |
 
-The baseline is below the 80% acceptance gate.
+The 80% gate is met for lines of testable code, not yet for branches.
 
 ## Reports
 

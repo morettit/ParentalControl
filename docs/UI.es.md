@@ -51,14 +51,23 @@ Los campos muestran errores en línea y bloquean el guardado hasta que sean vál
 - número entero dentro del rango;
 - puerto DNS 1-65535;
 - rutas absolutas;
-- DNS upstream válido.
+- DNS upstream escrito como dirección IP con puerto opcional (`1.1.1.1` o `1.1.1.1:53`),
+  distinto del propio proxy local.
+
+Los mensajes de validación están traducidos en todos los idiomas disponibles.
 
 - estado protección/tarea;
 - integrity check;
 - backup;
-- repair;
+- repair: restaura la copia válida más reciente o recrea una base vacía e indica qué hizo;
 - reset;
-- instalar/eliminar tarea.
+- instalar/eliminar tarea: se ejecutan `ParentalControl.exe --install-task` y
+  `--uninstall-task` con la solicitud UAC; la CLI debe estar en la misma carpeta que la UI y
+  copia la aplicación en `C:\Program Files\ParentalControl` antes de crear la tarea SYSTEM.
+
+Mientras un comando se ejecuta, su botón queda deshabilitado; cualquier error se muestra en la
+barra de estado. La configuración se guarda reemplazando `appsettings.json` de forma atómica; el
+archivo anterior se conserva como `appsettings.json.backup-<fecha>` (últimas 10 copias).
 
 ## Capturas de pantalla
 
@@ -80,7 +89,10 @@ Los campos muestran errores en línea y bloquean el guardado hasta que sean vál
 La página muestra un resumen de eventos, dominios distintos y categorías principales.
 Hay filtros por periodo, dominio, categoría, origen y resultado.
 Los resultados están paginados y al seleccionar una fila se muestran los detalles.
-El historial filtrado se puede exportar a CSV.
+El historial filtrado se puede exportar a CSV: la exportación contiene todas las filas que cumplen
+los filtros y neutraliza los valores que una hoja de cálculo interpretaría como fórmulas. El
+historial se lee con una conexión de solo lectura, por lo que consultarlo no crea copias ni
+modifica la base.
 
 ## Flujo operativo
 
@@ -106,9 +118,11 @@ sequenceDiagram
 flowchart LR
     Window["MainWindow"] --> ViewModel["MainViewModel"]
     ViewModel --> Maintenance["TrackingMaintenanceService"]
+    ViewModel --> Query["TrackingQueryService"]
     ViewModel --> TaskService["TaskSchedulerService"]
     Maintenance --> Recovery["SQLiteRecoveryService"]
-    TaskService --> Windows["Tarea Windows"]
+    Query -->|solo lectura| Store["SQLite"]
+    TaskService --> Windows["ParentalControl.exe --install-task (UAC)"]
 ```
 
 ## Clases UML
@@ -118,11 +132,13 @@ classDiagram
     class MainWindow
     class MainViewModel
     class TrackingMaintenanceService
+    class TrackingQueryService
     class TaskSchedulerService
     class SQLiteRecoveryService
 
     MainWindow --> MainViewModel
     MainViewModel --> TrackingMaintenanceService
+    MainViewModel --> TrackingQueryService
     MainViewModel --> TaskSchedulerService
     TrackingMaintenanceService --> SQLiteRecoveryService
 ```

@@ -4,7 +4,17 @@ namespace ParentalControl.Management;
 
 public interface ITrackingQueryService
 {
-    Task<IReadOnlyCollection<TrackingRecord>> ReadRecentAsync(
-        int days,
+    Task<HistoryQueryResult> QueryAsync(
+        HistoryFilter filter,
+        int limit,
+        int offset,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyCollection<string>> ReadFilterOptionsAsync(
+        string column,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyCollection<TrackingRecord>> ExportAsync(
+        HistoryFilter filter,
         CancellationToken cancellationToken = default);
 }

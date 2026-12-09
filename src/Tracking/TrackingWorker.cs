@@ -1,6 +1,8 @@
+using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.Channels;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -12,6 +14,12 @@ public sealed class TrackingWorker(
     ILogger<TrackingWorker> logger,
     IOptions<ProtectionOptions> options) : BackgroundService
 {
+    public const string BlockedSource = "hosts-blocklist";
+    private const int MaxBatchSize = 1_000;
+    private const int MaxDnsMessageSize = 4_096;
+    private const int MaxConcurrentQueries = 256;
+
+    private readonly TrackingOptions _tracking = options.Value.Tracking;
     private readonly Channel<TrackingRecord> _channel =
         Channel.CreateBounded<TrackingRecord>(new BoundedChannelOptions(100_000)
         {
@@ -19,21 +27,30 @@ public sealed class TrackingWorker(
             SingleReader = true,
             SingleWriter = false
         });
-    private readonly SQLiteTrackingStore _store =
-        new(options.Value.Tracking);
-    private readonly Lock _mapLock = new();
+    private readonly List<TrackingRecord> _pending = [];
+    private readonly SemaphoreSlim _querySlots =
+        new(MaxConcurrentQueries, MaxConcurrentQueries);
+    private readonly TaskCompletionSource<bool> _dnsProxyReady =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly SQLiteTrackingStore _store = new(options.Value.Tracking);
     private IReadOnlyDictionary<string, string> _blockedCategories =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private IPEndPoint? _upstream;
     private Socket? _udpSocket;
     private Socket? _tcpSocket;
+    private volatile bool _storeUnavailable;
+
+    public TimeSpan UpstreamTimeout { get; init; } = TimeSpan.FromSeconds(5);
+    public TimeSpan TcpClientTimeout { get; init; } = TimeSpan.FromSeconds(10);
+
+    // Completes with true once the local DNS proxy listens, false if the port is unavailable.
+    public Task<bool> DnsProxyReady => _dnsProxyReady.Task;
+    public IPEndPoint? DnsEndpoint { get; private set; }
 
     public void UpdateBlockedDomains(
         IReadOnlyDictionary<string, string> categoryByDomain)
     {
-        lock (_mapLock)
-        {
-            _blockedCategories = categoryByDomain;
-        }
+        Volatile.Write(ref _blockedCategories, categoryByDomain);
     }
 
     public bool TryEnqueue(TrackingRecord record)
@@ -41,88 +58,117 @@ public sealed class TrackingWorker(
         return _channel.Writer.TryWrite(record);
     }
 
+    public string? FindCategory(string domain)
+    {
+        return FindCategoryForDomain(
+            Volatile.Read(ref _blockedCategories),
+            domain);
+    }
+
     public static string? FindCategoryForDomain(
         IReadOnlyDictionary<string, string> blockedCategories,
         string domain)
     {
-        var normalized = domain.Trim().TrimStart('.', '*').TrimEnd('.').ToLowerInvariant();
-        if (blockedCategories.TryGetValue(normalized, out var direct))
+        var candidate = domain.Trim().TrimStart('.', '*').TrimEnd('.').ToLowerInvariant();
+        while (candidate.Length > 0)
         {
-            return direct;
-        }
+            if (blockedCategories.TryGetValue(candidate, out var category))
+            {
+                return category;
+            }
 
-        var parent = normalized;
-        while (parent.Contains('.', StringComparison.Ordinal))
-        {
-            var index = parent.IndexOf('.');
-            if (index < 0)
+            var separator = candidate.IndexOf('.');
+            if (separator < 0)
             {
                 break;
             }
-            parent = parent[(index + 1)..];
-            if (blockedCategories.TryGetValue(parent, out var parentCategory))
-            {
-                return parentCategory;
-            }
+            candidate = candidate[(separator + 1)..];
         }
         return null;
     }
 
+    public static async Task<bool> ReceiveExactlyAsync(
+        Socket socket,
+        Memory<byte> buffer,
+        CancellationToken cancellationToken)
+    {
+        var received = 0;
+        while (received < buffer.Length)
+        {
+            var read = await socket.ReceiveAsync(
+                buffer[received..],
+                SocketFlags.None,
+                cancellationToken);
+            if (read == 0)
+            {
+                return false;
+            }
+            received += read;
+        }
+        return true;
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await _store.InitializeAsync(stoppingToken);
-        if (!options.Value.Tracking.Enabled)
+        // The proxy always runs: once installed, Windows resolves every name through it,
+        // so Tracking.Enabled only controls whether blocked queries are recorded.
+        var dnsProxy = RunDnsProxyAsync(stoppingToken);
+        try
         {
-            try
+            if (_tracking.Enabled && await TryInitializeStoreAsync())
             {
-                await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken);
+                await RunRecorderAsync(stoppingToken);
             }
-            catch (OperationCanceledException)
-            {
-            }
-            finally
-            {
-                await _store.DisposeAsync();
-            }
-            return;
+            await dnsProxy;
         }
+        finally
+        {
+            await _store.DisposeAsync();
+        }
+    }
 
-        _ = StartDnsListenerAsync(stoppingToken);
-        var buffer = new List<TrackingRecord>();
-        var nextRetention = DateTimeOffset.UtcNow
-            .AddHours(options.Value.Tracking.RetentionMaintenanceIntervalHours);
+    private async Task<bool> TryInitializeStoreAsync()
+    {
+        try
+        {
+            await _store.InitializeAsync(CancellationToken.None);
+            return true;
+        }
+        catch (Exception ex) when (
+            ex is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            _storeUnavailable = true;
+            logger.LogError(ex,
+                "The tracking database is unavailable; blocked queries will not be recorded.");
+            return false;
+        }
+    }
+
+    private async Task RunRecorderAsync(CancellationToken stoppingToken)
+    {
         var flushInterval = TimeSpan.FromSeconds(
-            Math.Max(5, options.Value.Tracking.FlushIntervalSeconds));
+            Math.Max(5, _tracking.FlushIntervalSeconds));
+        var retentionInterval = TimeSpan.FromHours(
+            Math.Max(1, _tracking.RetentionMaintenanceIntervalHours));
+        var nextRetention = DateTimeOffset.UtcNow;
 
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
                 await Task.Delay(flushInterval, stoppingToken);
-                while (buffer.Count < 1_000 &&
-                       _channel.Reader.TryRead(out var record))
-                {
-                    buffer.Add(record);
-                }
-
-                if (buffer.Count > 0)
-                {
-                    await _store.WriteAsync(buffer, stoppingToken);
-                    buffer.Clear();
-                }
+                await FlushPendingAsync(stoppingToken);
 
                 if (DateTimeOffset.UtcNow >= nextRetention)
                 {
                     await _store.ApplyRetentionAsync(
                         DateTimeOffset.UtcNow,
                         stoppingToken);
-                    nextRetention = DateTimeOffset.UtcNow.AddHours(
-                        options.Value.Tracking.RetentionMaintenanceIntervalHours);
+                    nextRetention = DateTimeOffset.UtcNow.Add(retentionInterval);
                     logger.LogInformation("Tracking retention maintenance completed.");
                 }
-
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
                 break;
             }
@@ -132,263 +178,292 @@ public sealed class TrackingWorker(
             }
         }
 
-        await _store.DisposeAsync();
-    }
-
-    private async Task StartDnsListenerAsync(CancellationToken stoppingToken)
-    {
-        _udpSocket = new Socket(
-            AddressFamily.InterNetwork,
-            SocketType.Dgram,
-            ProtocolType.Udp);
-        var listenPort = options.Value.Tracking.DnsPort;
-
         try
         {
-            _udpSocket.Bind(new IPEndPoint(IPAddress.Loopback, listenPort));
+            await FlushPendingAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is SqliteException or IOException)
+        {
+            logger.LogError(ex, "Could not persist pending tracking records at shutdown.");
+        }
+    }
+
+    private async Task FlushPendingAsync(CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            while (_pending.Count < MaxBatchSize &&
+                   _channel.Reader.TryRead(out var record))
+            {
+                _pending.Add(record);
+            }
+
+            if (_pending.Count == 0)
+            {
+                return;
+            }
+
+            await _store.WriteAsync(_pending, cancellationToken);
+            _pending.Clear();
+        }
+    }
+
+    private void RecordBlocked(string domain, string category)
+    {
+        if (_tracking.Enabled && !_storeUnavailable)
+        {
+            TryEnqueue(new TrackingRecord(
+                DateTimeOffset.UtcNow,
+                domain,
+                category,
+                BlockedSource,
+                true));
+        }
+    }
+
+    private async Task RunDnsProxyAsync(CancellationToken stoppingToken)
+    {
+        if (!TryBindSockets())
+        {
+            _dnsProxyReady.TrySetResult(false);
+            return;
+        }
+
+        ConfigureUpstream();
+        _dnsProxyReady.TrySetResult(true);
+        try
+        {
+            await Task.WhenAll(
+                ListenUdpAsync(_udpSocket!, stoppingToken),
+                ListenTcpAsync(stoppingToken));
+        }
+        finally
+        {
+            _udpSocket?.Dispose();
+            _tcpSocket?.Dispose();
+        }
+    }
+
+    private bool TryBindSockets()
+    {
+        try
+        {
+            _udpSocket = new Socket(
+                AddressFamily.InterNetwork,
+                SocketType.Dgram,
+                ProtocolType.Udp);
+            _udpSocket.Bind(new IPEndPoint(IPAddress.Loopback, _tracking.DnsPort));
+            DnsEndpoint = (IPEndPoint)_udpSocket.LocalEndPoint!;
         }
         catch (SocketException ex)
         {
             logger.LogWarning(ex,
-                "Could not listen on DNS port 53; tracking DNS events are disabled.");
-            _udpSocket.Dispose();
+                "Could not listen on DNS port {Port}; the local DNS proxy is disabled.",
+                _tracking.DnsPort);
+            _udpSocket?.Dispose();
             _udpSocket = null;
-            return;
-        }
-
-        _udpSocket.ReceiveTimeout = 1000;
-        var udpTask = ListenDnsAsync(stoppingToken);
-        var tcpTask = ListenTcpDnsAsync(stoppingToken);
-        await Task.WhenAll(udpTask, tcpTask);
-    }
-
-    private async Task ListenDnsAsync(CancellationToken stoppingToken)
-    {
-        if (_udpSocket is null)
-        {
-            return;
-        }
-
-        var buffer = new byte[4096];
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                var result = await _udpSocket.ReceiveMessageFromAsync(
-                    buffer,
-                    SocketFlags.None,
-                    new IPEndPoint(IPAddress.Any, 0),
-                    stoppingToken);
-                var packet = buffer.AsSpan(0, result.ReceivedBytes).ToArray();
-                var domain = TryReadDnsName(packet);
-                if (domain is null)
-                {
-                    continue;
-                }
-
-                var category = FindCategory(domain);
-                if (category is null)
-                {
-                    await ForwardUdpAsync(packet, result.RemoteEndPoint, stoppingToken);
-                    continue;
-                }
-
-                TryEnqueue(new TrackingRecord(
-                    DateTimeOffset.UtcNow,
-                    domain,
-                    category,
-                    "hosts-blocklist",
-                    true));
-
-                var response = BuildBlockedDnsResponse(packet);
-                await _udpSocket.SendToAsync(
-                    response,
-                    SocketFlags.None,
-                    result.RemoteEndPoint,
-                    stoppingToken);
-            }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-            catch (SocketException)
-            {
-                // A transient receive timeout or port change should not stop retention.
-            }
-        }
-    }
-
-    private string? FindCategory(string domain)
-    {
-        lock (_mapLock)
-        {
-            if (_blockedCategories.TryGetValue(domain, out var direct))
-            {
-                return direct;
-            }
-
-            var parent = domain;
-            while (parent.Contains('.', StringComparison.Ordinal))
-            {
-                if (_blockedCategories.TryGetValue(parent, out var parentCategory))
-                {
-                    return parentCategory;
-                }
-                var index = parent.IndexOf('.');
-                if (index < 0)
-                {
-                    break;
-                }
-                parent = parent[(index + 1)..];
-            }
-            return null;
-        }
-    }
-
-    public static bool IsValidDnsResponse(
-        ReadOnlySpan<byte> request,
-        ReadOnlySpan<byte> response)
-    {
-        if (request.Length < 12 || response.Length < 12)
-        {
             return false;
         }
 
-        if (request[0] != response[0] || request[1] != response[1])
-        {
-            return false;
-        }
-
-        var requestQuestionEnd = GetDnsQuestionEnd(request);
-        var responseQuestionEnd = GetDnsQuestionEnd(response);
-        if (requestQuestionEnd is null ||
-            responseQuestionEnd is null ||
-            requestQuestionEnd.Value != responseQuestionEnd.Value)
-        {
-            return false;
-        }
-
-        return request.Slice(12, requestQuestionEnd.Value - 12)
-            .SequenceEqual(response.Slice(12, responseQuestionEnd.Value - 12));
-    }
-
-    private static int? GetDnsQuestionEnd(ReadOnlySpan<byte> packet)
-    {
-        if (packet.Length < 12)
-        {
-            return null;
-        }
-
-        var offset = 12;
-        while (offset < packet.Length)
-        {
-            var length = packet[offset++];
-            if (length == 0)
-            {
-                if (offset + 4 > packet.Length)
-                {
-                    return null;
-                }
-                return offset + 4;
-            }
-            if ((length & 0xc0) != 0 || offset + length > packet.Length)
-            {
-                return null;
-            }
-            offset += length;
-        }
-        return null;
-    }
-
-    public static byte[] BuildFailureDnsResponse(ReadOnlySpan<byte> request)
-    {
-        if (request.Length < 12)
-        {
-            return [];
-        }
-
-        var response = new byte[request.Length];
-        request.CopyTo(response);
-        response[2] = (byte)(response[2] | 0x80);
-        response[3] = (byte)((response[3] & 0xf0) | 0x02);
-        response[4] = 0;
-        response[5] = 0;
-        response[6] = 0;
-        response[7] = 0;
-        response[8] = 0;
-        response[9] = 0;
-        response[10] = 0;
-        response[11] = 0;
-        return response;
-    }
-
-    private async Task ForwardUdpAsync(
-        byte[] packet,
-        EndPoint clientEndpoint,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            using var upstream = new Socket(
-                AddressFamily.InterNetwork,
-                SocketType.Dgram,
-                ProtocolType.Udp);
-            var upstreamEndpoint = new IPEndPoint(
-                IPAddress.Parse(options.Value.Tracking.UpstreamDns),
-                53);
-            await upstream.ConnectAsync(upstreamEndpoint, cancellationToken);
-            await upstream.SendAsync(packet, SocketFlags.None, cancellationToken);
-
-            var response = new byte[4096];
-            var received = await upstream.ReceiveAsync(
-                response,
-                SocketFlags.None,
-                cancellationToken);
-            var responseBytes = response.AsSpan(0, received).ToArray();
-            if (!IsValidDnsResponse(packet, responseBytes))
-            {
-                responseBytes = BuildFailureDnsResponse(packet);
-            }
-
-            await _udpSocket!.SendToAsync(
-                responseBytes,
-                SocketFlags.None,
-                clientEndpoint,
-                cancellationToken);
-        }
-        catch (Exception ex) when (ex is SocketException or FormatException)
-        {
-            logger.LogDebug(ex, "Could not forward an allowed DNS query.");
-        }
-    }
-
-    private async Task ListenTcpDnsAsync(CancellationToken stoppingToken)
-    {
         try
         {
             _tcpSocket = new Socket(
                 AddressFamily.InterNetwork,
                 SocketType.Stream,
                 ProtocolType.Tcp);
-            _tcpSocket.Bind(new IPEndPoint(
-                IPAddress.Loopback,
-                options.Value.Tracking.DnsPort));
+            _tcpSocket.Bind(new IPEndPoint(IPAddress.Loopback, DnsEndpoint.Port));
             _tcpSocket.Listen(64);
-
-            while (!stoppingToken.IsCancellationRequested)
-            {
-                var client = await _tcpSocket.AcceptAsync(stoppingToken);
-                _ = HandleTcpClientAsync(client, stoppingToken);
-            }
-        }
-        catch (OperationCanceledException)
-        {
         }
         catch (SocketException ex)
         {
             logger.LogWarning(ex,
                 "Could not listen on TCP DNS port {Port}.",
-                options.Value.Tracking.DnsPort);
+                DnsEndpoint.Port);
+            _tcpSocket?.Dispose();
+            _tcpSocket = null;
+        }
+        return true;
+    }
+
+    private void ConfigureUpstream()
+    {
+        if (!DnsEndpointParser.TryParse(_tracking.UpstreamDns, out var upstream))
+        {
+            logger.LogError(
+                "Tracking.UpstreamDns '{UpstreamDns}' is not a valid IP address; allowed queries will fail.",
+                _tracking.UpstreamDns);
+            return;
+        }
+
+        if (IPAddress.IsLoopback(upstream.Address) &&
+            upstream.Port == DnsEndpoint?.Port)
+        {
+            logger.LogError(
+                "Tracking.UpstreamDns points to the local DNS proxy itself; allowed queries will fail.");
+            return;
+        }
+        _upstream = upstream;
+    }
+
+    private async Task ListenUdpAsync(Socket socket, CancellationToken stoppingToken)
+    {
+        var anyEndpoint = new IPEndPoint(IPAddress.Any, 0);
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            var buffer = new byte[MaxDnsMessageSize];
+            SocketReceiveFromResult received;
+            try
+            {
+                received = await socket.ReceiveFromAsync(
+                    buffer,
+                    SocketFlags.None,
+                    anyEndpoint,
+                    stoppingToken);
+                await _querySlots.WaitAsync(stoppingToken);
+            }
+            catch (Exception ex) when (
+                ex is OperationCanceledException or ObjectDisposedException)
+            {
+                break;
+            }
+            catch (SocketException)
+            {
+                // On Windows an ICMP "port unreachable" for a previous reply surfaces here.
+                continue;
+            }
+
+            // Each query is answered independently: a slow upstream must never stall the proxy.
+            _ = HandleUdpQueryAsync(
+                buffer.AsMemory(0, received.ReceivedBytes),
+                received.RemoteEndPoint,
+                stoppingToken);
+        }
+    }
+
+    private async Task HandleUdpQueryAsync(
+        ReadOnlyMemory<byte> query,
+        EndPoint client,
+        CancellationToken stoppingToken)
+    {
+        try
+        {
+            var response = await ResolveAsync(query, ForwardUdpAsync, stoppingToken);
+            if (response.Length > 0 && _udpSocket is { } socket)
+            {
+                await socket.SendToAsync(
+                    response,
+                    SocketFlags.None,
+                    client,
+                    stoppingToken);
+            }
+        }
+        catch (Exception ex) when (
+            ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
+        {
+            logger.LogDebug(ex, "Could not answer a DNS query over UDP.");
+        }
+        finally
+        {
+            _querySlots.Release();
+        }
+    }
+
+    private async Task<byte[]> ResolveAsync(
+        ReadOnlyMemory<byte> query,
+        Func<ReadOnlyMemory<byte>, CancellationToken, Task<byte[]>> forward,
+        CancellationToken cancellationToken)
+    {
+        if (!DnsMessage.IsQuery(query.Span))
+        {
+            return [];
+        }
+
+        if (!DnsMessage.TryReadQuestion(query.Span, out var question))
+        {
+            return DnsMessage.BuildFailureDnsResponse(query.Span);
+        }
+
+        var category = FindCategory(question.Name);
+        if (category is null)
+        {
+            return await forward(query, cancellationToken);
+        }
+
+        RecordBlocked(question.Name, category);
+        return DnsMessage.BuildBlockedDnsResponse(query.Span);
+    }
+
+    private async Task<byte[]> ForwardUdpAsync(
+        ReadOnlyMemory<byte> query,
+        CancellationToken cancellationToken)
+    {
+        if (_upstream is not { } upstreamEndpoint)
+        {
+            return DnsMessage.BuildFailureDnsResponse(query.Span);
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(UpstreamTimeout);
+        try
+        {
+            using var upstream = new Socket(
+                upstreamEndpoint.AddressFamily,
+                SocketType.Dgram,
+                ProtocolType.Udp);
+            await upstream.ConnectAsync(upstreamEndpoint, timeout.Token);
+            await upstream.SendAsync(query, SocketFlags.None, timeout.Token);
+
+            var buffer = new byte[MaxDnsMessageSize];
+            while (true)
+            {
+                var received = await upstream.ReceiveAsync(
+                    buffer,
+                    SocketFlags.None,
+                    timeout.Token);
+                // Datagrams that do not match the query (ID and question) are ignored.
+                if (DnsMessage.IsValidDnsResponse(query.Span, buffer.AsSpan(0, received)))
+                {
+                    return buffer[..received];
+                }
+            }
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogDebug("The upstream DNS server did not answer in time.");
+        }
+        catch (SocketException ex)
+        {
+            logger.LogDebug(ex, "Could not forward an allowed DNS query over UDP.");
+        }
+        return DnsMessage.BuildFailureDnsResponse(query.Span);
+    }
+
+    private async Task ListenTcpAsync(CancellationToken stoppingToken)
+    {
+        if (_tcpSocket is not { } listener)
+        {
+            return;
+        }
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            Socket client;
+            try
+            {
+                client = await listener.AcceptAsync(stoppingToken);
+            }
+            catch (Exception ex) when (
+                ex is OperationCanceledException or ObjectDisposedException)
+            {
+                break;
+            }
+            catch (SocketException ex)
+            {
+                logger.LogDebug(ex, "Could not accept a TCP DNS client.");
+                continue;
+            }
+
+            _ = HandleTcpClientAsync(client, stoppingToken);
         }
     }
 
@@ -397,153 +472,91 @@ public sealed class TrackingWorker(
         CancellationToken stoppingToken)
     {
         using (client)
+        using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken))
         {
+            timeout.CancelAfter(TcpClientTimeout);
             try
             {
-                var lengthBytes = new byte[2];
-                await client.ReceiveAsync(lengthBytes, stoppingToken);
-                var length = (lengthBytes[0] << 8) | lengthBytes[1];
-                if (length is < 12 or > 4096)
+                var lengthPrefix = new byte[2];
+                if (!await ReceiveExactlyAsync(client, lengthPrefix, timeout.Token))
                 {
                     return;
                 }
 
-                var request = new byte[length];
-                var received = 0;
-                while (received < request.Length)
+                var length = BinaryPrimitives.ReadUInt16BigEndian(lengthPrefix);
+                if (length is < DnsMessage.HeaderLength or > MaxDnsMessageSize)
                 {
-                    received += await client.ReceiveAsync(
-                        request.AsMemory(received),
-                        stoppingToken);
+                    return;
                 }
 
-                var domain = TryReadDnsName(request);
-                var category = domain is null ? null : FindCategory(domain);
-                byte[] response;
-
-                if (category is not null)
+                var query = new byte[length];
+                if (!await ReceiveExactlyAsync(client, query, timeout.Token))
                 {
-                    TryEnqueue(new TrackingRecord(
-                        DateTimeOffset.UtcNow,
-                        domain!,
-                        category,
-                        "hosts-blocklist",
-                        true));
-                    response = BuildBlockedDnsResponse(request);
-                }
-                else
-                {
-                    response = await ForwardTcpAsync(request, stoppingToken);
+                    return;
                 }
 
-                var responseLength = new byte[] {
-                    (byte)(response.Length >> 8),
-                    (byte)(response.Length & 0xff)
-                };
-                await client.SendAsync(responseLength, stoppingToken);
-                await client.SendAsync(response, stoppingToken);
+                var response = await ResolveAsync(query, ForwardTcpAsync, timeout.Token);
+                if (response.Length is 0 or > ushort.MaxValue)
+                {
+                    return;
+                }
+
+                var framed = new byte[response.Length + 2];
+                BinaryPrimitives.WriteUInt16BigEndian(framed, (ushort)response.Length);
+                response.CopyTo(framed, 2);
+                await client.SendAsync(framed, SocketFlags.None, timeout.Token);
             }
             catch (Exception ex) when (
-                ex is SocketException or OperationCanceledException)
+                ex is OperationCanceledException or SocketException or IOException or ObjectDisposedException)
             {
+                logger.LogDebug(ex, "Could not answer a DNS query over TCP.");
             }
         }
     }
 
     private async Task<byte[]> ForwardTcpAsync(
-        byte[] request,
+        ReadOnlyMemory<byte> query,
         CancellationToken cancellationToken)
     {
-        using var upstream = new TcpClient();
-        await upstream.ConnectAsync(
-            IPAddress.Parse(options.Value.Tracking.UpstreamDns),
-            53,
-            cancellationToken);
-        await using var stream = upstream.GetStream();
-        var length = new byte[] {
-            (byte)(request.Length >> 8),
-            (byte)(request.Length & 0xff)
-        };
-        await stream.WriteAsync(length, cancellationToken);
-        await stream.WriteAsync(request, cancellationToken);
-        await stream.FlushAsync(cancellationToken);
-
-        var responseLength = new byte[2];
-        await stream.ReadExactlyAsync(responseLength, cancellationToken);
-        var responseSize = (responseLength[0] << 8) | responseLength[1];
-        var response = new byte[responseSize];
-        await stream.ReadExactlyAsync(response, cancellationToken);
-        return IsValidDnsResponse(request, response)
-            ? response
-            : BuildFailureDnsResponse(request);
-    }
-
-    public static string? TryReadDnsName(ReadOnlySpan<byte> packet)
-    {
-        if (packet.Length < 12)
+        if (_upstream is not { } upstreamEndpoint)
         {
-            return null;
+            return DnsMessage.BuildFailureDnsResponse(query.Span);
         }
 
-        var offset = 12;
-        var labels = new List<string>();
-        while (offset < packet.Length)
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(UpstreamTimeout);
+        try
         {
-            var length = packet[offset++];
-            if (length == 0)
+            using var upstream = new Socket(
+                upstreamEndpoint.AddressFamily,
+                SocketType.Stream,
+                ProtocolType.Tcp);
+            await upstream.ConnectAsync(upstreamEndpoint, timeout.Token);
+
+            var framed = new byte[query.Length + 2];
+            BinaryPrimitives.WriteUInt16BigEndian(framed, (ushort)query.Length);
+            query.CopyTo(framed.AsMemory(2));
+            await upstream.SendAsync(framed, SocketFlags.None, timeout.Token);
+
+            var lengthPrefix = new byte[2];
+            if (await ReceiveExactlyAsync(upstream, lengthPrefix, timeout.Token))
             {
-                return labels.Count > 0
-                    ? string.Join(".", labels).ToLowerInvariant()
-                    : null;
+                var response = new byte[BinaryPrimitives.ReadUInt16BigEndian(lengthPrefix)];
+                if (await ReceiveExactlyAsync(upstream, response, timeout.Token) &&
+                    DnsMessage.IsValidDnsResponse(query.Span, response))
+                {
+                    return response;
+                }
             }
-            if ((length & 0xc0) != 0 || offset + length > packet.Length)
-            {
-                return null;
-            }
-            labels.Add(
-                System.Text.Encoding.ASCII.GetString(packet.Slice(offset, length)));
-            offset += length;
         }
-        return null;
-    }
-
-    public static byte[] BuildBlockedDnsResponse(ReadOnlySpan<byte> request)
-    {
-        var response = new byte[request.Length + 16];
-        request.CopyTo(response);
-        response[2] = 0x81;
-        response[3] = 0x80;
-        response[6] = 0;
-        response[7] = 1;
-        response[8] = 0;
-        response[9] = 0;
-        response[10] = 0;
-        response[11] = 0;
-
-        var offset = request.Length;
-        response[offset++] = 0xc0;
-        response[offset++] = 0x0c;
-        response[offset++] = 0;
-        response[offset++] = 1;
-        response[offset++] = 0;
-        response[offset++] = 1;
-        response[offset++] = 0;
-        response[offset++] = 0;
-        response[offset++] = 0;
-        response[offset++] = 60;
-        response[offset++] = 0;
-        response[offset++] = 4;
-        response[offset++] = 0;
-        response[offset++] = 0;
-        response[offset++] = 0;
-        response[offset++] = 0;
-        return response[..offset];
-    }
-
-    public override async Task StopAsync(CancellationToken cancellationToken)
-    {
-        _udpSocket?.Dispose();
-        _tcpSocket?.Dispose();
-        await base.StopAsync(cancellationToken);
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogDebug("The upstream DNS server did not answer in time over TCP.");
+        }
+        catch (SocketException ex)
+        {
+            logger.LogDebug(ex, "Could not forward an allowed DNS query over TCP.");
+        }
+        return DnsMessage.BuildFailureDnsResponse(query.Span);
     }
 }

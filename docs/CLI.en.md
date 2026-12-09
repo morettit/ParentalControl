@@ -35,20 +35,32 @@ The CLI uses the same core as the full UI package and exits after completing a c
 
 ## Protection commands
 
-`--block-now` downloads or uses cached blocklists, normalizes domains and updates hosts.
+`--block-now` downloads or uses cached blocklists, normalizes domains, updates hosts and prints
+the number of blocked domains. A source that cannot be downloaded and has no cached copy is
+skipped, so the other categories are still applied. Without elevation it exits with code `5`.
 `--unblock-now` removes only application-managed hosts entries.
+
+The CLI reads `appsettings.json` next to the executable; missing keys keep the defaults embedded
+in the executable.
 
 ## Task and service commands
 
 The startup task runs as SYSTEM and starts at boot.
 The service command registers or removes the automatic Windows service.
+Both installation commands first copy the application to `C:\Program Files\ParentalControl`.
+The UI installs and removes the task by running `--install-task` and `--uninstall-task` with a
+UAC elevation prompt.
 
 ## Database commands
 
 `--integrity-check` executes `PRAGMA integrity_check`.
 `--backup-db` uses `SqliteConnection.BackupDatabase`.
-`--repair-db` tries schema repair, latest valid backup, then empty recreation.
+`--repair-db` tries schema repair, the newest backup that passes the integrity check (older
+ones when it is damaged), then empty recreation, and prints which recovery was applied.
 `--reset-db --yes` requires explicit confirmation and retains the backup policy.
+
+If the database is in use or not accessible (for example while the service is running), the
+command prints the reason on stderr and exits with code `1` instead of crashing.
 
 ## Output and exit codes
 

@@ -22,8 +22,13 @@ El servicio de recuperación ejecuta:
 2. creación del esquema;
 3. migraciones SQL versionadas;
 4. copia consistente;
-5. restauración del backup válido más reciente;
+5. restauración de la copia más reciente que supera la comprobación de integridad (si está
+   dañada se prueban las anteriores), verificada antes de tocar la base dañada;
 6. recreación vacía como último recurso.
+
+El historial que muestra la UI se lee con una conexión de solo lectura: consultarlo nunca crea
+copias, no aplica migraciones ni modifica la base del servicio. La exportación CSV contiene todas
+las filas que cumplen los filtros, sin el límite de 500 filas de la paginación.
 
 ## Migraciones SQL
 
@@ -32,5 +37,7 @@ database/migrations/001_initial_schema.sql
 database/migrations/002_indexes.sql
 ```
 
-Los scripts están embebidos en Tracking y excluidos de Cobertura/SAST C#. La versión actual
-de `Tracking.SchemaVersion` es 2.
+Los scripts están embebidos en Tracking y excluidos de Cobertura/SAST C#. Cada script aplicado
+se registra en la tabla `schema_migrations` (versión, nombre y fecha UTC); al iniciar solo se
+ejecutan los scripts cuya versión aún no está registrada. Una nueva migración se añade con un
+archivo `NNN_descripcion.sql`.

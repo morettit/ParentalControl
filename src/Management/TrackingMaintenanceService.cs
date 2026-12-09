@@ -24,7 +24,7 @@ public sealed class TrackingMaintenanceService : ITrackingMaintenanceService
         return _recovery.BackupAsync(cancellationToken);
     }
 
-    public Task<bool> RepairAsync(
+    public Task<SQLiteRecoveryResult> RepairAsync(
         CancellationToken cancellationToken = default)
     {
         return _recovery.RepairAsync(cancellationToken);

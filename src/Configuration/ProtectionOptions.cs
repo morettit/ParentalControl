@@ -8,7 +8,6 @@ public sealed class ProtectionOptions
     public Dictionary<string, CategoryListOptions> CategoryLists { get; set; } = new();
     public int RefreshIntervalMinutes { get; set; } = 60;
     public bool UpdateHostsFile { get; set; } = true;
-    public bool UpdateFirewallRules { get; set; } = false;
     public TrackingOptions Tracking { get; set; } = new();
     public UiOptions Ui { get; set; } = new();
 }
@@ -27,7 +26,6 @@ public sealed class TrackingOptions
     public string BackupDirectory { get; set; } =
         @"C:\ProgramData\ParentalControl\backups";
     public int BackupCount { get; set; } = 7;
-    public int SchemaVersion { get; set; } = 2;
     public int FlushIntervalSeconds { get; set; } = 30;
     public int RetentionMaintenanceIntervalHours { get; set; } = 24;
     public int DnsPort { get; set; } = 53;
