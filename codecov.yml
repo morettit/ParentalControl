@@ -1,0 +1,20 @@
+coverage:
+  status:
+    project:
+      default:
+        target: 60%
+        threshold: 0%
+    patch:
+      default:
+        target: 60%
+        threshold: 0%
+
+ignore:
+  - "src/Application/Program.cs"
+  - "src/UI.WPF/App.xaml.cs"
+  - "src/Windows/WindowsRegistration.cs"
+  - "src/Tests/**"
+  - "src/Tests.SAST/**"
+  - "scripts/**"
+  - ".github/**"
+  - "docs/**"
