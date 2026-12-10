@@ -119,9 +119,12 @@ lecture seule : le consulter ne crée aucune sauvegarde et ne modifie pas la bas
 
 - **Maintenance de l'historique** : chemin, taille et date de modification de la base de données,
   puis **Vérifier l'intégrité** (`PRAGMA integrity_check`), **Créer une sauvegarde**, **Réparer**
-  (migration du schéma, restauration de la dernière sauvegarde valide ou recréation vide, avec le
-  résultat indiqué dans le message) et **Effacer l'historique**, qui demande une confirmation et, si
-  la base de données est intacte, la sauvegarde d'abord.
+  (migrations manquantes si la base est intègre, sinon restauration de la dernière sauvegarde
+  intègre ou recréation vide, avec le résultat indiqué dans le message) et **Effacer
+  l'historique**, qui demande une confirmation et, si la base de données est intègre, la sauvegarde
+  d'abord. La restauration et l'effacement doivent remplacer la base, que la protection garde
+  ouverte : il faut les lancer avec la protection arrêtée
+  ([maintenance](Database.fr.md#maintenance)).
 
 ## Enregistrer et appliquer les paramètres
 
@@ -180,8 +183,10 @@ jamais le fichier : il faut le corriger à la main ou restaurer une sauvegarde.
 **Activer la protection** exécute `ParentalControl.exe --install-task` ; **Désactiver** exécute
 `--uninstall-service` ou `--uninstall-task` selon le mode d'installation et rétablit le DNS des
 cartes réseau. Les deux demandent l'élévation UAC ; la CLI doit se trouver dans le même dossier que
-l'interface. La vérification et les sauvegardes de la base de données fonctionnent aussi sans
-élévation si les autorisations du dossier des données le permettent.
+l'interface. Avec les autorisations par défaut, l'historique et la vérification de la base
+fonctionnent aussi sans élévation, tandis que **Créer une sauvegarde**, la restauration de
+**Réparer** et **Effacer l'historique** demandent l'interface exécutée en tant qu'administrateur
+([autorisations](Database.fr.md#autorisations)).
 
 ## Langue
 

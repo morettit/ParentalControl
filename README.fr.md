@@ -112,79 +112,20 @@ Ces sources restent désactivées tant que leurs entrées ne définissent pas `E
 
 ## Schéma SQLite du suivi
 
-Base de données par défaut :
+L'historique des blocages est stocké dans `C:\ProgramData\ParentalControl\data\tracking.db`, une
+base SQLite en mode WAL écrite uniquement par la protection et lue par l'interface avec des
+connexions en lecture seule. Elle contient quatre tables :
 
-```text
-C:\ProgramData\ParentalControl\data\tracking.db
-```
+- `blocked_attempts` : les requêtes DNS bloquées des 30 derniers jours (date et heure UTC,
+  domaine, catégorie) ;
+- `domain_daily_aggregates` : comptes quotidiens par domaine, conservés jusqu'à 90 jours ;
+- `category_monthly_aggregates` : comptes mensuels par catégorie, conservés environ un an ;
+- `schema_migrations` : les migrations SQL appliquées.
 
-La base utilise le mode WAL, des écritures synchronisées en mode `NORMAL` et des transactions
-pour les lots et la conservation.
-
-### `blocked_attempts`
-
-Événements détaillés conservés pendant 30 jours.
-
-| Colonne | Type | Contrainte | Description |
-|---|---|---|---|
-| `id` | INTEGER | PRIMARY KEY, AUTOINCREMENT | Identifiant interne |
-| `timestamp_utc` | TEXT | NOT NULL | Horodatage ISO 8601 en UTC |
-| `domain` | TEXT | NOT NULL | Domaine normalisé |
-| `category` | TEXT | NOT NULL | Catégorie ayant provoqué le blocage |
-| `source` | TEXT | NOT NULL | Liste responsable du domaine |
-| `blocked` | INTEGER | NOT NULL, 0/1 | Résultat du blocage |
-
-Index :
-
-- `ix_blocked_attempts_timestamp(timestamp_utc)`
-- `ix_blocked_attempts_domain(domain)`
-
-### `domain_daily_aggregates`
-
-Comptes par domaine pour une période agrégée de 90 jours.
-
-| Colonne | Type | Contrainte | Description |
-|---|---|---|---|
-| `day_utc` | TEXT | NOT NULL | Jour UTC au format `YYYY-MM-DD` |
-| `domain` | TEXT | NOT NULL | Domaine normalisé |
-| `category` | TEXT | NOT NULL | Catégorie |
-| `access_count` | INTEGER | NOT NULL | Nombre de tentatives |
-
-Clé primaire :
-
-```text
-PRIMARY KEY (day_utc, domain, category)
-```
-
-Index : `ix_domain_daily_aggregates_day(day_utc)`.
-
-### `category_monthly_aggregates`
-
-Comptes mensuels par catégorie conservés pendant un an.
-
-| Colonne | Type | Contrainte | Description |
-|---|---|---|---|
-| `month_utc` | TEXT | NOT NULL | Mois UTC au format `YYYY-MM` |
-| `category` | TEXT | NOT NULL | Catégorie |
-| `access_count` | INTEGER | NOT NULL | Nombre de tentatives |
-
-Clé primaire :
-
-```text
-PRIMARY KEY (month_utc, category)
-```
-
-Index : `ix_category_monthly_aggregates_month(month_utc)`.
-
-### Politique de conservation
-
-- `blocked_attempts` : 30 jours.
-- Après 30 jours, les événements sont agrégés par jour/domaine/catégorie.
-- `domain_daily_aggregates` : 90 jours.
-- Les événements sont aussi agrégés par mois/catégorie.
-- `category_monthly_aggregates` : 365 jours.
-- La maintenance s'exécute au démarrage et selon
-  `Tracking.RetentionMaintenanceIntervalHours`.
+Seules les requêtes qui atteignent le filtre DNS local sont enregistrées : les domaines que Windows
+résout via le fichier `hosts` n'apparaissent pas dans l'historique. Colonnes, écriture,
+conservation, sauvegardes, récupération, autorisations et migrations sont décrites dans
+[docs/Database.fr.md](docs/Database.fr.md).
 
 ## Déploiement du proxy DNS local
 
@@ -252,9 +193,18 @@ classDiagram
     }
     class SQLiteTrackingStore {
         +InitializeAsync()
+        +OpenReadOnlyAsync()
         +WriteAsync()
         +ApplyRetentionAsync()
-        +ReadRecentAttemptsAsync()
+        +QueryAttemptsAsync()
+        +ExportAttemptsAsync()
+    }
+    class SQLiteRecoveryService {
+        +InitializeAsync()
+        +IntegrityCheckAsync()
+        +BackupAsync()
+        +RepairAsync()
+        +ResetAsync()
     }
     class WindowsRegistration {
         +InstallServiceAsync()
@@ -269,6 +219,7 @@ classDiagram
     BlocklistComposer --> CategoryListDownloader
     ProtectionWorker --> TrackingWorker
     TrackingWorker --> SQLiteTrackingStore
+    SQLiteTrackingStore --> SQLiteRecoveryService
 ```
 
 ## Flux BPMN
@@ -284,21 +235,25 @@ flowchart TD
     Mapping["Crée le mapping domaine/catégorie"]
     DNS["Écoute DNS UDP/TCP"]
     Decision{"Domaine bloqué ?"}
-    Block["Répond 0.0.0.0\nEnregistre l'événement"]
+    Block["Répond 0.0.0.0 ou ::\nMet l'événement en file"]
     Forward["Transfère au DNS amont"]
-    Batch{"Lot ou intervalle prêt ?"}
-    SQLite["Écrit dans SQLite"]
-    Retention["Agrége 30 jours\nApplique 90/365 jours"]
-    Wait["Attends le prochain cycle"]
+    Open["Ouvre tracking.db\n(récupération et sauvegarde)"]
+    Write["Écrit la file dans SQLite\n(transactions de 1 000 lignes)"]
+    RetentionDue{"Conservation due ?\n(à l'ouverture et toutes les 24 heures)"}
+    Retention["Agrège après 30 jours\nApplique 90/365 jours"]
+    Wait["Attend FlushIntervalSeconds\nou un enregistrement"]
 
     Start --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
     DNS --> Decision
-    Decision -->|Oui| Block --> Batch
-    Decision -->|Non| Forward --> Wait
-    Batch -->|Oui| SQLite --> Retention --> Wait
-    Batch -->|Non| Wait
-    Wait --> DNS
+    Decision -->|Oui| Block --> DNS
+    Decision -->|Non| Forward --> DNS
+    Start --> Open --> Write
+    Block -.->|file en mémoire| Write
+    Write --> RetentionDue
+    RetentionDue -->|Oui| Retention --> Wait
+    RetentionDue -->|Non| Wait
+    Wait --> Write
 ```
 
 ## Structure des dossiers

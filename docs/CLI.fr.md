@@ -24,10 +24,10 @@ La CLI utilise le même noyau que l'interface WPF complète.
 | `--status` | Affiche l'état | Aucun |
 | `--block-now` | Applique les listes | Administrateur |
 | `--unblock-now` | Supprime les blocages | Administrateur |
-| `--integrity-check` | Vérifie SQLite | Aucun |
-| `--backup-db` | Sauvegarde SQLite | Aucun |
-| `--repair-db` | Répare ou restaure SQLite | Aucun |
-| `--reset-db --yes` | Recrée SQLite | Aucun |
+| `--integrity-check` | Vérifie l'intégrité de la base | Aucun |
+| `--backup-db` | Crée une sauvegarde de la base | Administrateur |
+| `--repair-db` | Répare la base ou la restaure depuis une sauvegarde | Administrateur |
+| `--reset-db --yes` | Vide l'historique en recréant la base | Administrateur |
 | `--install-task` | Crée la tâche au démarrage | Administrateur |
 | `--uninstall-task` | Supprime la tâche | Administrateur |
 | `--install-service` | Installe le service | Administrateur |
@@ -65,13 +65,31 @@ réinstallations ne le copient pas.
 
 ## Base de données
 
-`--integrity-check`, `--backup-db`, `--repair-db` et `--reset-db --yes` utilisent le service
-SQLite partagé avec l'interface. `--repair-db` essaie la sauvegarde la plus récente qui passe le
-contrôle d'intégrité (puis les plus anciennes si elle est endommagée), recrée une base vide si
-aucune n'est valide et affiche la récupération appliquée.
+Les commandes agissent sur la base indiquée par `Tracking.DatabasePath` dans le `appsettings.json`
+situé à côté de l'exécutable ; leur fonctionnement est décrit dans
+[Database.fr.md](Database.fr.md#maintenance).
 
-Si la base est utilisée ou inaccessible (par exemple pendant l'exécution du service), la commande
-écrit la raison sur stderr et se termine avec le code `1` sans s'interrompre sur une exception.
+- `--integrity-check` exécute `PRAGMA integrity_check` en lecture seule et affiche
+  `Database integrity: OK` (code `0`) ou `Database integrity: INVALID` (code `1`). Si la base
+  n'existe pas, elle est créée vide.
+- `--backup-db` crée une copie cohérente avec `SqliteConnection.BackupDatabase` dans
+  `Tracking.BackupDirectory`, conserve les `Tracking.BackupCount` sauvegardes les plus récentes et
+  affiche le chemin de la copie.
+- `--repair-db` crée la base si elle manque ; si elle est intègre, applique seulement les
+  migrations manquantes ; si elle est endommagée, restaure la sauvegarde intègre la plus récente,
+  en essayant les précédentes si besoin, ou à défaut la recrée vide. Affiche la récupération
+  appliquée.
+- `--reset-db --yes` crée une sauvegarde si la base est intègre, puis supprime la base, `-wal` et
+  `-shm` et la recrée vide. Sans `--yes`, se termine avec le code `2` sans rien toucher.
+
+Avec les chemins par défaut, les fichiers de la base appartiennent à la protection (SYSTEM) : la
+rotation des sauvegardes, les migrations ainsi que la restauration, la recréation ou l'effacement
+de la base demandent un terminal élevé. Vérification, sauvegarde et réparation d'une base intègre
+fonctionnent aussi pendant que la protection s'exécute ; restauration et effacement échouent en
+revanche tant que la protection garde la base ouverte. En cas d'erreur (base utilisée ou
+autorisations insuffisantes), la commande écrit la raison sur stderr, suggère d'arrêter le service
+ou la tâche et de réessayer depuis un terminal élevé, et se termine avec le code `1` sans
+s'interrompre sur une exception.
 
 ## Sortie et codes
 

@@ -24,10 +24,10 @@ The CLI uses the same core as the full UI package and exits after completing a c
 | `--status` | Shows protection and database status | No |
 | `--block-now` | Applies configured blocklists | Administrator |
 | `--unblock-now` | Removes managed blocks | Administrator |
-| `--integrity-check` | Runs SQLite integrity check | No |
-| `--backup-db` | Creates SQLite backup | No |
-| `--repair-db` | Repairs or restores SQLite backup | No |
-| `--reset-db --yes` | Recreates SQLite after explicit confirmation | No |
+| `--integrity-check` | Checks the database integrity | No |
+| `--backup-db` | Creates a database backup | Administrator |
+| `--repair-db` | Repairs the database or restores it from a backup | Administrator |
+| `--reset-db --yes` | Empties the history by recreating the database | Administrator |
 | `--install-task` | Creates the startup task | Administrator |
 | `--uninstall-task` | Removes the startup task | Administrator |
 | `--install-service` | Installs the Windows service | Administrator |
@@ -63,14 +63,28 @@ error never stops the protection and reinstalls do not copy it.
 
 ## Database commands
 
-`--integrity-check` executes `PRAGMA integrity_check`.
-`--backup-db` uses `SqliteConnection.BackupDatabase`.
-`--repair-db` tries schema repair, the newest backup that passes the integrity check (older
-ones when it is damaged), then empty recreation, and prints which recovery was applied.
-`--reset-db --yes` requires explicit confirmation and retains the backup policy.
+The commands act on the database set by `Tracking.DatabasePath` in the `appsettings.json` next to
+the executable; their behaviour is described in [Database.en.md](Database.en.md#maintenance).
 
-If the database is in use or not accessible (for example while the service is running), the
-command prints the reason on stderr and exits with code `1` instead of crashing.
+- `--integrity-check` runs `PRAGMA integrity_check` read-only and prints `Database integrity: OK`
+  (code `0`) or `Database integrity: INVALID` (code `1`). It creates an empty database when none
+  exists.
+- `--backup-db` creates a consistent copy with `SqliteConnection.BackupDatabase` in
+  `Tracking.BackupDirectory`, keeps the newest `Tracking.BackupCount` backups and prints the path
+  of the copy.
+- `--repair-db` creates the database when it is missing; when it is intact it only applies missing
+  migrations; when it is damaged it restores the newest intact backup, trying older ones if
+  needed, or otherwise recreates it empty. It prints which recovery was applied.
+- `--reset-db --yes` creates a backup if the database is intact, then deletes the database, `-wal`
+  and `-shm` and recreates it empty. Without `--yes` it exits with code `2` and touches nothing.
+
+With the default paths the database files belong to the protection (SYSTEM): rotating backups,
+applying migrations and restoring, recreating or deleting the database need an elevated terminal.
+Integrity check, backup and repair of an intact database also work while the protection runs;
+restore and reset instead fail as long as the protection keeps the database open. On errors
+(database in use or missing permissions) the command prints the reason on stderr, suggests stopping
+the service or task and retrying from an elevated terminal, and exits with code `1` instead of
+crashing.
 
 ## Output and exit codes
 

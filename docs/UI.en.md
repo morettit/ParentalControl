@@ -113,9 +113,12 @@ creates backups or modifies the database.
 ![WPF maintenance](screenshots/ui-maintenance.png)
 
 - **History maintenance**: path, size and modification date of the database, then **Check
-  integrity** (`PRAGMA integrity_check`), **Create backup**, **Repair** (schema migration, restore
-  of the newest valid backup or empty re-creation, with the outcome in the message) and **Delete
-  history**, which asks for confirmation and, if the database is intact, backs it up first.
+  integrity** (`PRAGMA integrity_check`), **Create backup**, **Repair** (missing migrations when
+  the database is intact, otherwise restore of the newest intact backup or empty re-creation, with
+  the outcome in the message) and **Delete history**, which asks for confirmation and, if the
+  database is intact, backs it up first. Restore and deletion must replace the database, which the
+  protection keeps open: run them with the protection stopped
+  ([maintenance](Database.en.md#maintenance)).
 
 ## Saving and applying the settings
 
@@ -171,8 +174,9 @@ hand or restore a backup.
 **Turn on protection** runs `ParentalControl.exe --install-task`; **Turn off** runs
 `--uninstall-service` or `--uninstall-task` depending on how it is installed and restores the
 network adapters' DNS settings. Both ask for UAC elevation; the CLI must be in the same folder as
-the interface. Database checks and backups also work without elevation when the data folder
-permissions allow it.
+the interface. With the default permissions the history and the database check also work without
+elevation, while **Create backup**, the restore of **Repair** and **Delete history** need the
+interface running as administrator ([permissions](Database.en.md#permissions)).
 
 ## Language
 

@@ -118,9 +118,12 @@ lectura: consultarlo no crea copias de seguridad ni modifica la base de datos.
 
 - **Mantenimiento del historial**: ruta, tamaño y fecha de modificación de la base de datos, y
   después **Comprobar integridad** (`PRAGMA integrity_check`), **Crear copia de seguridad**,
-  **Reparar** (migración del esquema, restauración de la última copia válida o recreación vacía, con
-  el resultado indicado en el mensaje) y **Borrar historial**, que pide confirmación y, si la base
-  de datos está íntegra, antes crea una copia de seguridad.
+  **Reparar** (migraciones pendientes si la base está íntegra; si no, restauración de la última
+  copia íntegra o recreación vacía, con el resultado indicado en el mensaje) y **Borrar
+  historial**, que pide confirmación y, si la base de datos está íntegra, antes crea una copia de
+  seguridad. La restauración y el borrado deben sustituir la base, que la protección mantiene
+  abierta: hay que ejecutarlos con la protección detenida
+  ([mantenimiento](Database.es.md#mantenimiento)).
 
 ## Guardar y aplicar la configuración
 
@@ -177,8 +180,10 @@ el archivo: hay que corregirlo a mano o restaurar una copia de seguridad.
 **Activar la protección** ejecuta `ParentalControl.exe --install-task`; **Desactivar** ejecuta
 `--uninstall-service` o `--uninstall-task` según cómo esté instalada y restaura el DNS de los
 adaptadores de red. Ambos piden elevación UAC; la CLI debe estar en la misma carpeta que la
-interfaz. La comprobación y las copias de seguridad de la base de datos también funcionan sin
-elevación si los permisos de la carpeta de datos lo permiten.
+interfaz. Con los permisos predeterminados el historial y la comprobación de la base también
+funcionan sin elevación, mientras que **Crear copia de seguridad**, la restauración de **Reparar**
+y **Borrar historial** requieren la interfaz ejecutada como administrador
+([permisos](Database.es.md#permisos)).
 
 ## Idioma
 

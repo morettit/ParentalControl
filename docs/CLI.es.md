@@ -24,10 +24,10 @@ La CLI usa el mismo núcleo que el paquete completo con UI WPF.
 | `--status` | Muestra estado | Ninguno |
 | `--block-now` | Aplica blocklists | Administrador |
 | `--unblock-now` | Elimina bloqueos | Administrador |
-| `--integrity-check` | Verifica SQLite | Ninguno |
-| `--backup-db` | Crea backup SQLite | Ninguno |
-| `--repair-db` | Repara o restaura SQLite | Ninguno |
-| `--reset-db --yes` | Recrea SQLite | Ninguno |
+| `--integrity-check` | Comprueba la integridad de la base | Ninguno |
+| `--backup-db` | Crea una copia de seguridad de la base | Administrador |
+| `--repair-db` | Repara la base o la restaura desde una copia | Administrador |
+| `--reset-db --yes` | Vacía el historial recreando la base | Administrador |
 | `--install-task` | Crea tarea de inicio | Administrador |
 | `--uninstall-task` | Elimina tarea | Administrador |
 | `--install-service` | Instala servicio | Administrador |
@@ -64,13 +64,29 @@ informativo: un error de escritura no detiene la protección y las reinstalacion
 
 ## Base de datos
 
-`--integrity-check`, `--backup-db`, `--repair-db` y `--reset-db --yes` usan el servicio
-SQLite compartido con la UI. `--repair-db` prueba la copia más reciente que supera la
-comprobación de integridad (y las anteriores si está dañada), recrea la base vacía si ninguna es
-válida e imprime qué recuperación se aplicó.
+Los comandos actúan sobre la base indicada por `Tracking.DatabasePath` en el `appsettings.json`
+junto al ejecutable; su funcionamiento se describe en
+[Database.es.md](Database.es.md#mantenimiento).
 
-Si la base está en uso o no es accesible (por ejemplo con el servicio en ejecución), el comando
-escribe el motivo en stderr y termina con código `1` sin interrumpirse por una excepción.
+- `--integrity-check` ejecuta `PRAGMA integrity_check` en solo lectura e imprime
+  `Database integrity: OK` (código `0`) o `Database integrity: INVALID` (código `1`). Si la base no
+  existe, la crea vacía.
+- `--backup-db` crea una copia coherente con `SqliteConnection.BackupDatabase` en
+  `Tracking.BackupDirectory`, conserva las `Tracking.BackupCount` copias más recientes e imprime la
+  ruta de la copia.
+- `--repair-db` crea la base si falta; si está íntegra solo aplica las migraciones pendientes; si
+  está dañada restaura la copia íntegra más reciente, probando las anteriores si hace falta, o si
+  no la recrea vacía. Imprime qué recuperación se aplicó.
+- `--reset-db --yes` crea una copia si la base está íntegra, después borra la base, `-wal` y
+  `-shm` y la recrea vacía. Sin `--yes` termina con código `2` y no toca nada.
+
+Con las rutas predeterminadas los archivos de la base pertenecen a la protección (SYSTEM): rotar
+las copias, aplicar migraciones y restaurar, recrear o borrar la base requieren un terminal
+elevado. La comprobación, la copia y la reparación de una base íntegra también funcionan con la
+protección en marcha; la restauración y el borrado, en cambio, fallan mientras la protección
+mantenga abierta la base. Ante un error (base en uso o permisos insuficientes) el comando escribe
+el motivo en stderr, sugiere detener el servicio o la tarea y reintentar desde un terminal elevado,
+y termina con código `1` sin interrumpirse por una excepción.
 
 ## Salida y códigos
 

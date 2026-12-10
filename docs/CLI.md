@@ -25,10 +25,10 @@ ogni operazione viene eseguita dal terminale e termina con un codice di uscita.
 | `--status` | Restituisce stato tracking, database e hosts | Nessuno |
 | `--block-now` | Applica subito le blocklist configurate | Amministratore |
 | `--unblock-now` | Rimuove i blocchi gestiti | Amministratore |
-| `--integrity-check` | Verifica integrita SQLite | Nessuno |
-| `--backup-db` | Crea backup SQLite | Nessuno |
-| `--repair-db` | Ripara o ripristina SQLite dal backup | Nessuno |
-| `--reset-db --yes` | Ricrea il database dopo conferma esplicita | Nessuno |
+| `--integrity-check` | Verifica l'integrità del database | Nessuno |
+| `--backup-db` | Crea un backup del database | Amministratore |
+| `--repair-db` | Ripara il database o lo ripristina da un backup | Amministratore |
+| `--reset-db --yes` | Svuota la cronologia ricreando il database | Amministratore |
 | `--install-task` | Crea il task all'avvio come SYSTEM | Amministratore |
 | `--uninstall-task` | Rimuove il task | Amministratore |
 | `--install-service` | Installa il servizio Windows | Amministratore |
@@ -71,23 +71,28 @@ lo copiano.
 
 ## Comandi del database
 
-`--integrity-check` usa `PRAGMA integrity_check`.
+I comandi agiscono sul database indicato da `Tracking.DatabasePath` in `appsettings.json` accanto
+all'eseguibile; il funzionamento è descritto in [Database.md](Database.md#manutenzione).
 
-`--backup-db` usa `SqliteConnection.BackupDatabase` e crea un file nel percorso configurato
-da `Tracking.BackupDirectory`.
+- `--integrity-check` esegue `PRAGMA integrity_check` in sola lettura e stampa
+  `Database integrity: OK` (codice `0`) oppure `Database integrity: INVALID` (codice `1`). Se il
+  database non esiste lo crea vuoto.
+- `--backup-db` crea una copia coerente con `SqliteConnection.BackupDatabase` in
+  `Tracking.BackupDirectory`, conserva i `Tracking.BackupCount` backup più recenti e stampa il
+  percorso della copia.
+- `--repair-db` crea il database se manca; se è integro applica solo le migrazioni mancanti; se è
+  danneggiato ripristina il backup integro più recente, provando i precedenti se serve, o in
+  mancanza lo ricrea vuoto. Stampa quale recupero è stato applicato.
+- `--reset-db --yes` crea un backup se il database è integro, poi elimina database, `-wal` e
+  `-shm` e lo ricrea vuoto. Senza `--yes` termina con codice `2` e non tocca nulla.
 
-`--repair-db`:
-
-1. verifica il database;
-2. prova il backup valido più recente e, se è danneggiato, quelli precedenti;
-3. ricrea lo schema vuoto se nessun backup è recuperabile;
-4. stampa quale recupero è stato applicato.
-
-`--reset-db --yes` richiede la conferma esplicita `--yes`, crea un backup se il database e valido
-e ricrea lo schema.
-
-Se il database è in uso o non accessibile (ad esempio con il servizio in esecuzione), il comando
-scrive il motivo su stderr e termina con codice `1` senza interrompersi con un'eccezione.
+Con i percorsi predefiniti i file del database appartengono alla protezione (SYSTEM): servono i
+privilegi di amministratore per ruotare i backup, applicare migrazioni e ripristinare, ricreare o
+eliminare il database. Verifica, backup e riparazione di un database integro funzionano anche con
+la protezione in esecuzione; ripristino ed eliminazione invece falliscono finché la protezione
+tiene aperto il database. In caso di errore (database in uso o permessi insufficienti) il comando
+scrive il motivo su stderr, suggerisce di fermare il servizio o il task e di riprovare da un
+terminale elevato, e termina con codice `1` senza interrompersi con un'eccezione.
 
 ## Output, codici e privilegi
 

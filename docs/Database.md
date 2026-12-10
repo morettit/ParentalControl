@@ -2,48 +2,292 @@
 
 **Lingue:** [English](Database.en.md) | [Español](Database.es.md) | [Français](Database.fr.md) | Italiano
 
-Il database SQLite viene creato automaticamente all'avvio.
+## Indice
 
-Percorso:
+- [Panoramica](#panoramica)
+- [Cosa viene registrato](#cosa-viene-registrato)
+- [Impostazioni](#impostazioni)
+- [Schema](#schema)
+- [Scrittura](#scrittura)
+- [Retention](#retention)
+- [Apertura e recovery](#apertura-e-recovery)
+- [Backup](#backup)
+- [Lettura dall'interfaccia](#lettura-dallinterfaccia)
+- [Manutenzione](#manutenzione)
+- [Permessi](#permessi)
+- [Migrazioni SQL](#migrazioni-sql)
 
-```text
-C:\ProgramData\ParentalControl\data\tracking.db
+## Panoramica
+
+La cronologia dei blocchi è un database SQLite locale: non serve un server di database.
+
+| Elemento | Percorso predefinito |
+|---|---|
+| Database | `C:\ProgramData\ParentalControl\data\tracking.db` |
+| File di lavoro di SQLite | `tracking.db-wal` e `tracking.db-shm`, accanto al database |
+| Backup | `C:\ProgramData\ParentalControl\backups\tracking-*.db` |
+
+- La protezione (task all'avvio o servizio, eseguita come SYSTEM) è l'unica a scrivere gli eventi:
+  apre il database all'avvio e lo tiene aperto finché resta in esecuzione.
+- L'interfaccia legge la cronologia con connessioni in sola lettura.
+- Verifica, backup, riparazione ed eliminazione si eseguono dall'interfaccia o dalla CLI.
+
+Il database usa il journal WAL con `synchronous=NORMAL`: una transazione confermata sopravvive a un
+arresto anomalo del programma, mentre un'interruzione di corrente o un crash del sistema operativo
+possono far perdere le ultime transazioni, senza danneggiare il database.
+
+## Cosa viene registrato
+
+Per ogni richiesta DNS bloccata dal filtro DNS locale vengono salvati data e ora UTC, nome
+richiesto e categoria. Le richieste consentite non vengono salvate e il database non contiene
+utente Windows, programma, indirizzi IP o indirizzi completi delle pagine.
+
+- Ogni richiesta bloccata è una riga: aprire un sito può produrne più d'una (per esempio richieste
+  `A`, `AAAA` e `HTTPS`, o tentativi ripetuti). I conteggi sono richieste DNS, non visite.
+- Windows conserva per breve tempo le risposte di blocco nella propria cache: le richieste ripetute
+  in quel periodo non arrivano al filtro e non vengono registrate.
+- Con `UpdateHostsFile` attivo (impostazione predefinita) i domini bloccati sono scritti anche nel
+  file `hosts` e Windows li risolve da lì senza interrogare il server DNS
+  ([client DNS di Windows](https://learn.microsoft.com/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues)):
+  quei blocchi avvengono ma non vengono registrati. Il filtro registra le richieste che lo
+  raggiungono, per esempio i sottodomini non elencati nel file `hosts`.
+- Con `Tracking.Enabled = false` il filtro continua a bloccare ma non registra nulla.
+- Se il database non si può aprire, la protezione continua a bloccare senza registrare, scrive
+  l'errore nel log e riprova dopo 15 minuti, o subito se il percorso cambia.
+
+## Impostazioni
+
+Le chiavi stanno in `ParentalControl` > `Tracking` di `appsettings.json`, che dopo l'installazione è
+`C:\Program Files\ParentalControl\appsettings.json`.
+
+| Chiave | Predefinito | Effetto |
+|---|---|---|
+| `Enabled` | `true` | Registra i blocchi; con `false` il database viene chiuso |
+| `DatabasePath` | `C:\ProgramData\ParentalControl\data\tracking.db` | File del database |
+| `BackupDirectory` | `C:\ProgramData\ParentalControl\backups` | Cartella dei backup |
+| `BackupCount` | `7` | Backup da conservare (almeno 1; da 1 a 365 nell'interfaccia) |
+| `FlushIntervalSeconds` | `30` | Intervallo di scrittura, limitato tra 5 e 3600 secondi |
+| `RetentionMaintenanceIntervalHours` | `24` | Intervallo della retention, almeno 1 ora |
+
+Percorso del database, cartella e numero dei backup si modificano anche da **Impostazioni >
+Avanzate** nell'interfaccia, che accetta solo percorsi assoluti; gli intervalli solo nel file.
+Le modifiche valgono senza riavviare la protezione. Se cambiano percorso, cartella o numero dei
+backup, la protezione scrive gli eventi in coda, chiude il database e apre quello indicato come
+all'avvio (vedi [Apertura e recovery](#apertura-e-recovery)). I dati non vengono spostati: il
+database precedente resta dov'era.
+
+## Schema
+
+### `blocked_attempts`
+
+Le richieste bloccate degli ultimi 30 giorni.
+
+| Colonna | Tipo | Vincoli | Contenuto |
+|---|---|---|---|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | Identificatore interno |
+| `timestamp_utc` | TEXT | NOT NULL | Istante del blocco in UTC, ISO 8601 (`2026-12-10T19:37:09.9097140Z`) |
+| `domain` | TEXT | NOT NULL | Nome richiesto, in minuscolo, senza punto finale né prefisso `*.` |
+| `category` | TEXT | NOT NULL | Chiave della categoria che blocca il dominio |
+| `source` | TEXT | NOT NULL | Sempre `hosts-blocklist` |
+| `blocked` | INTEGER | NOT NULL, `CHECK (blocked IN (0,1))` | Sempre `1` |
+
+Indici: `ix_blocked_attempts_timestamp(timestamp_utc)` e `ix_blocked_attempts_domain(domain)`.
+
+`category` contiene la chiave fissa di una categoria predefinita (`adult`, `gambling`, `malware`,
+`fakenews`, `social`, `tracking`), `configured` per i siti aggiunti a mano oppure il nome di una
+categoria personalizzata; l'interfaccia mostra il nome tradotto. `source` e `blocked` fanno parte
+dello schema originale: la protezione scrive sempre `hosts-blocklist` e `1`, e l'interfaccia legge
+solo le righe con `blocked = 1`.
+
+### `domain_daily_aggregates`
+
+Conteggi giornalieri per dominio delle richieste più vecchie di 30 giorni, conservati finché il
+giorno non supera i 90 giorni.
+
+| Colonna | Tipo | Vincoli | Contenuto |
+|---|---|---|---|
+| `day_utc` | TEXT | NOT NULL | Giorno UTC, `YYYY-MM-DD` |
+| `domain` | TEXT | NOT NULL | Nome richiesto |
+| `category` | TEXT | NOT NULL | Chiave della categoria |
+| `access_count` | INTEGER | NOT NULL | Richieste bloccate nel giorno |
+
+Chiave primaria `(day_utc, domain, category)`; indice `ix_domain_daily_aggregates_day(day_utc)`.
+
+### `category_monthly_aggregates`
+
+Conteggi mensili per categoria delle richieste più vecchie di 30 giorni, conservati per circa un
+anno.
+
+| Colonna | Tipo | Vincoli | Contenuto |
+|---|---|---|---|
+| `month_utc` | TEXT | NOT NULL | Mese UTC, `YYYY-MM` |
+| `category` | TEXT | NOT NULL | Chiave della categoria |
+| `access_count` | INTEGER | NOT NULL | Richieste bloccate nel mese |
+
+Chiave primaria `(month_utc, category)`; indice `ix_category_monthly_aggregates_month(month_utc)`.
+
+### `schema_migrations`
+
+Le migrazioni applicate (vedi [Migrazioni SQL](#migrazioni-sql)).
+
+| Colonna | Tipo | Vincoli | Contenuto |
+|---|---|---|---|
+| `version` | INTEGER | PRIMARY KEY | Numero della migrazione |
+| `name` | TEXT | NOT NULL | Nome del file, per esempio `002_indexes.sql` |
+| `applied_utc` | TEXT | NOT NULL | Data di applicazione in UTC, ISO 8601 |
+
+Gli aggregati non sono mostrati dall'interfaccia né dalla CLI: conservano le statistiche dopo
+l'eliminazione delle richieste e si possono consultare con un client SQLite, aprendo il database
+in sola lettura:
+
+```powershell
+sqlite3 -readonly "C:\ProgramData\ParentalControl\data\tracking.db" `
+  "SELECT month_utc, category, access_count FROM category_monthly_aggregates ORDER BY month_utc;"
 ```
 
-Backup:
+## Scrittura
 
-```text
-C:\ProgramData\ParentalControl\backups
+1. Il filtro DNS risponde subito alla richiesta bloccata e mette l'evento in una coda in memoria
+   (fino a 100.000 eventi; se è piena vengono scartati i più vecchi).
+2. Ogni `FlushIntervalSeconds` (30 secondi per impostazione predefinita), a ogni salvataggio delle
+   impostazioni e all'arresto della protezione, la coda viene scritta nel database in transazioni
+   di al massimo 1.000 righe.
+3. Se una scrittura fallisce, il lotto resta in coda e viene ritentato al ciclo successivo.
+
+Se il processo viene terminato bruscamente si perdono gli eventi non ancora scritti, al massimo
+quelli dell'ultimo intervallo.
+
+## Retention
+
+La retention viene eseguita appena la protezione apre il database e poi ogni
+`RetentionMaintenanceIntervalHours` (24 ore per impostazione predefinita). In un'unica transazione:
+
+1. le richieste più vecchie di 30 giorni vengono sommate per giorno UTC, dominio e categoria in
+   `domain_daily_aggregates` e per mese UTC e categoria in `category_monthly_aggregates`;
+2. le stesse richieste vengono eliminate da `blocked_attempts`;
+3. vengono eliminati gli aggregati giornalieri dei giorni più vecchi di 90 giorni e gli aggregati
+   mensili dei mesi precedenti a quello di 365 giorni fa.
+
+La cronologia dell'interfaccia legge solo `blocked_attempts`, quindi copre circa gli ultimi 30
+giorni, anche scegliendo un periodo personalizzato più ampio.
+
+## Apertura e recovery
+
+Quando la protezione apre il database, all'avvio o dopo un cambio di percorso:
+
+```mermaid
+flowchart TD
+    Open(["Apertura del database"])
+    Exists{"Il file esiste?"}
+    Check{"PRAGMA integrity_check\nrestituisce ok?"}
+    Create["Crea il database\ncon le migrazioni"]
+    Migrate["Applica le migrazioni\nmancanti"]
+    Backup["Crea un backup\ne applica la rotazione"]
+    HasBackup{"Esiste un backup\nintegro?"}
+    Restore["Elimina database, -wal e -shm\ncopia il backup integro più recente\napplica le migrazioni"]
+    Recreate["Elimina database, -wal e -shm\nricrea il database vuoto"]
+    Ready(["Database pronto"])
+
+    Open --> Exists
+    Exists -->|No| Create --> Backup
+    Exists -->|Sì| Check
+    Check -->|Sì| Migrate --> Backup --> Ready
+    Check -->|No| HasBackup
+    HasBackup -->|Sì| Restore --> Ready
+    HasBackup -->|No| Recreate --> Ready
 ```
 
-Il servizio di recupero esegue l'integrity check, le migrazioni, il backup, il ripristino
-e la ricreazione di un database vuoto come ultima opzione.
+- Ogni backup viene verificato prima di toccare il database danneggiato: si parte dal più recente
+  e, se è danneggiato o non si riesce a copiarlo, si prova il precedente. Dopo la copia il database
+  viene verificato di nuovo.
+- Il database danneggiato viene eliminato, non conservato: per analizzarlo bisogna copiarlo altrove
+  prima di avviare la protezione o di eseguire una riparazione.
+- Dopo un ripristino o una ricreazione non viene creato un nuovo backup.
 
-Il ripristino verifica l'integrità di ogni backup prima di toccare il database danneggiato:
-viene usato il backup valido più recente e, se è corrotto, quelli precedenti. Solo se nessun
-backup è valido il database viene ricreato vuoto.
+## Backup
 
-La cronologia mostrata dalla UI viene letta in sola lettura: la consultazione non crea backup,
-non applica migrazioni e non modifica il database del servizio. L'esportazione CSV contiene
-tutte le righe che corrispondono ai filtri, senza il limite di 500 righe della paginazione.
+I backup sono copie complete create con l'API di backup di SQLite, coerenti anche mentre la
+protezione scrive. Il nome è `tracking-<AAAAMMGG-hhmmss in UTC>-<identificativo>.db`.
 
-## Script SQL versionati
+Un backup viene creato:
 
-Lo schema non è definito esclusivamente nel codice C#. Gli script sono conservati in:
+- a ogni apertura del database da parte della protezione, se il database è nuovo o integro;
+- con **Crea backup** nell'interfaccia o `--backup-db` dalla CLI;
+- prima di **Elimina cronologia** o `--reset-db --yes`, se il database è integro.
+
+Dopo ogni backup restano i `BackupCount` file `tracking-*.db` più recenti, per data di modifica;
+gli altri file della cartella non vengono toccati. Con 7 backup e un avvio al giorno restano circa
+7 giorni di copie, ma ogni riavvio della protezione o cambio di percorso ne crea una nuova.
+
+Il ripristino automatico avviene solo se il database è danneggiato. Per tornare volontariamente a
+un backup, da un terminale amministratore:
+
+1. fermare la protezione: `sc.exe stop ParentalControl` per il servizio oppure
+   `schtasks.exe /End /TN "ParentalControl Startup"` per il task;
+2. sostituire `tracking.db` con una copia del backup ed eliminare `tracking.db-wal` e
+   `tracking.db-shm`, che appartengono al database sostituito;
+3. riavviare la protezione: `sc.exe start ParentalControl` oppure
+   `schtasks.exe /Run /TN "ParentalControl Startup"`.
+
+Mentre la protezione è ferma i siti non vengono risolti, perché le schede di rete usano il filtro
+locale come DNS.
+
+## Lettura dall'interfaccia
+
+La panoramica e la cronologia aprono una connessione in sola lettura per ogni richiesta, anche
+mentre la protezione scrive. Non creano il database se manca (la cronologia risulta vuota), non
+applicano migrazioni e non creano backup. Le pagine della cronologia hanno 25 righe; l'esportazione
+CSV contiene tutte le righe che corrispondono ai filtri, con l'orario UTC in formato ISO 8601.
+
+## Manutenzione
+
+| Interfaccia | CLI | Effetto |
+|---|---|---|
+| **Verifica integrità** | `--integrity-check` | Esegue `PRAGMA integrity_check` in sola lettura; se il database non esiste lo crea vuoto |
+| **Crea backup** | `--backup-db` | Crea un backup e applica la rotazione |
+| **Ripara** | `--repair-db` | Database mancante: lo crea. Integro: applica solo le migrazioni mancanti. Danneggiato: ripristina il backup integro più recente o, se non c'è, lo ricrea vuoto |
+| **Elimina cronologia** | `--reset-db --yes` | Crea un backup se il database è integro, elimina database, `-wal` e `-shm` e lo ricrea vuoto |
+
+Le operazioni vengono eseguite dal processo che le avvia (interfaccia o CLI), con i permessi di chi
+le avvia. Verifica, backup e riparazione di un database integro funzionano anche mentre la
+protezione è attiva. Ripristino ed eliminazione invece devono sostituire i file che la protezione
+tiene aperti: con la protezione attiva falliscono con un errore di file in uso e il database resta
+invariato (il backup creato prima dell'eliminazione resta). Vanno eseguiti con la protezione ferma,
+come nel ripristino manuale descritto in [Backup](#backup). Messaggi e codici di uscita della CLI
+sono in [CLI.md](CLI.md#comandi-del-database).
+
+## Permessi
+
+La protezione gira come SYSTEM e crea cartelle e file in `C:\ProgramData\ParentalControl`, che
+ereditano i permessi predefiniti di `C:\ProgramData`: gli utenti standard possono leggere i file e
+crearne di nuovi nelle cartelle, ma non modificare né eliminare quelli creati dalla protezione.
+Di conseguenza:
+
+- la cronologia è leggibile da tutti gli utenti del computer;
+- leggere la cronologia e verificarne l'integrità non richiede elevazione;
+- serve un amministratore (l'interfaccia riavviata come amministratore o un terminale elevato) per
+  tutto ciò che modifica o elimina file della protezione: la rotazione dei backup (senza
+  elevazione **Crea backup** crea la copia ma termina con un errore), le migrazioni, il ripristino
+  e la ricreazione eseguiti da **Ripara**, ed **Elimina cronologia**.
+
+## Migrazioni SQL
+
+Lo schema è definito da script SQL versionati, non dal codice C#:
 
 ```text
 database/migrations/
-  001_initial_schema.sql
-  002_indexes.sql
+  001_initial_schema.sql   tabelle
+  002_indexes.sql          indici
 ```
 
-Gli script sono inclusi nel progetto Tracking e nell'eseguibile single-file.
-Ogni script applicato viene registrato nella tabella `schema_migrations` (versione, nome e
-data UTC); all'avvio vengono eseguiti solo gli script con un numero di versione non ancora
-registrato. Una nuova migrazione si aggiunge con un file `NNN_descrizione.sql`.
-
-Gli script SQL sono esclusi da:
-
-- test Cobertura;
-- analisi SAST basata sul progetto test;
-- compilazione C#.
+- Gli script sono incorporati come risorse in `ParentalControl.Tracking`, quindi nell'eseguibile
+  pubblicato: il progetto include automaticamente ogni `database/migrations/*.sql`.
+- All'apertura vengono applicati, in ordine di versione, gli script il cui numero non è ancora
+  registrato in `schema_migrations`. Ogni script gira in una transazione insieme alla sua riga di
+  registrazione, quindi viene applicato per intero oppure per niente.
+- Una nuova migrazione è un nuovo file `NNN_descrizione.sql` con il numero successivo. Uno script
+  già distribuito non va modificato: i database che lo hanno applicato non lo rieseguono.
+- Gli script vengono divisi in istruzioni sul carattere `;`, che può quindi comparire solo come
+  terminatore: niente trigger con `BEGIN ... END;` né `;` dentro le stringhe.
+- Gli script stanno fuori da `src/`, come verifica un test SAST: non rientrano nella copertura né
+  nei controlli SAST del codice C#.

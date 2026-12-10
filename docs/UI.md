@@ -117,10 +117,12 @@ sola lettura: consultarla non crea backup e non modifica il database.
 ![Manutenzione WPF](screenshots/ui-maintenance.png)
 
 - **Manutenzione della cronologia**: percorso, dimensione e data di modifica del database, poi
-  **Verifica integrità** (`PRAGMA integrity_check`), **Crea backup**, **Ripara** (migrazione dello
-  schema, ripristino dell'ultimo backup valido o ricreazione vuota, con l'esito indicato nel
-  messaggio) ed **Elimina cronologia**, che chiede conferma e, se il database è integro, prima ne
-  crea un backup.
+  **Verifica integrità** (`PRAGMA integrity_check`), **Crea backup**, **Ripara** (migrazioni
+  mancanti se il database è integro, altrimenti ripristino dell'ultimo backup integro o ricreazione
+  vuota, con l'esito indicato nel messaggio) ed **Elimina cronologia**, che chiede conferma e, se il
+  database è integro, prima ne crea un backup. Il ripristino e l'eliminazione devono sostituire il
+  database, che la protezione tiene aperto: vanno eseguiti con la protezione ferma
+  ([manutenzione](Database.md#manutenzione)).
 
 ## Salvataggio e applicazione delle impostazioni
 
@@ -178,8 +180,9 @@ il file: va corretto a mano o ripristinato da un backup.
 **Attiva la protezione** esegue `ParentalControl.exe --install-task`; **Disattiva** esegue
 `--uninstall-service` o `--uninstall-task` a seconda di come è installata e ripristina i DNS delle
 schede di rete. Entrambi chiedono l'elevazione UAC; la CLI deve trovarsi nella stessa cartella
-dell'interfaccia. Verifica e backup del database funzionano anche senza elevazione se i permessi
-della cartella dei dati lo consentono.
+dell'interfaccia. Con i permessi predefiniti la cronologia e la verifica del database funzionano
+anche senza elevazione, mentre **Crea backup**, il ripristino di **Ripara** ed **Elimina
+cronologia** richiedono l'interfaccia avviata come amministratore ([permessi](Database.md#permessi)).
 
 ## Lingua
 
