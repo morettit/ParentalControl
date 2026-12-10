@@ -134,7 +134,7 @@ public sealed partial class MainViewModel
 
     private async Task RefreshStatusCoreAsync()
     {
-        var installation = await _taskScheduler.GetInstallationAsync();
+        var installation = await _taskScheduler.GetInstallationAsync(CancellationToken.None);
         var state = await EvaluateProtectionStateAsync(installation);
         UseSelectedLanguage();
         _installation = installation;
@@ -155,7 +155,7 @@ public sealed partial class MainViewModel
             return ProtectionState.NotInstalled;
         }
         var endpoint = new IPEndPoint(IPAddress.Loopback, _options.Tracking.DnsPort);
-        if (!await _services.DnsProbe.IsRespondingAsync(endpoint))
+        if (!await _services.DnsProbe.IsRespondingAsync(endpoint, CancellationToken.None))
         {
             return ProtectionState.ServiceUnreachable;
         }
@@ -183,11 +183,13 @@ public sealed partial class MainViewModel
         var week = await _history.QueryAsync(
             new HistoryFilter(now.AddDays(-7), now, Blocked: true),
             RecentBlockCount,
-            0);
+            0,
+            CancellationToken.None);
         var sinceMidnight = await _history.QueryAsync(
             new HistoryFilter(midnight.ToUniversalTime(), now, Blocked: true),
             1,
-            0);
+            0,
+            CancellationToken.None);
         UseSelectedLanguage();
 
         _blockedThisWeek = week.Summary.Total;
@@ -256,7 +258,8 @@ public sealed partial class MainViewModel
         SetChangingProtection(true);
         try
         {
-            var installed = await _taskScheduler.InstallAsync();
+            // Not cancelled: cancelling would end only the wait, while the elevated CLI kept running.
+            var installed = await _taskScheduler.InstallAsync(CancellationToken.None);
             UseSelectedLanguage();
             // Once installed, the protection reads its own copy of the settings.
             ReloadSettings();
@@ -293,7 +296,7 @@ public sealed partial class MainViewModel
         SetChangingProtection(true);
         try
         {
-            var removed = await _taskScheduler.RemoveAsync();
+            var removed = await _taskScheduler.RemoveAsync(CancellationToken.None);
             UseSelectedLanguage();
             ReloadSettings();
             await RefreshStatusCoreAsync();

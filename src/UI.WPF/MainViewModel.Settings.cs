@@ -439,7 +439,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
 
     private async Task IntegrityAsync()
     {
-        var valid = await _maintenance.IntegrityCheckAsync();
+        var valid = await _maintenance.IntegrityCheckAsync(CancellationToken.None);
         UseSelectedLanguage();
         ShowStatus(
             UiStrings.Get(valid ? "IntegrityOk" : "IntegrityInvalid"),
@@ -449,7 +449,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
 
     private async Task BackupAsync()
     {
-        var path = await _maintenance.BackupAsync();
+        var path = await _maintenance.BackupAsync(CancellationToken.None);
         UseSelectedLanguage();
         ShowStatus(Format("BackupCreated", path), StatusKind.Success);
         RefreshDatabaseInfo();
@@ -457,7 +457,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
 
     private async Task RepairAsync()
     {
-        var result = await _maintenance.RepairAsync();
+        var result = await _maintenance.RepairAsync(CancellationToken.None);
         UseSelectedLanguage();
         ShowStatus(
             result switch
@@ -481,7 +481,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
             return;
         }
 
-        await _maintenance.ResetAsync();
+        await _maintenance.ResetAsync(CancellationToken.None);
         UseSelectedLanguage();
         ShowStatus(UiStrings.Get("ResetOk"), StatusKind.Success);
         RefreshDatabaseInfo();

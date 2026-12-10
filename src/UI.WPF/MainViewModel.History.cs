@@ -248,11 +248,13 @@ public sealed partial class MainViewModel
         var version = ++_historyVersion;
         try
         {
+            // Not cancelled: a newer request makes this result stale and it is discarded below.
             var result = await _history.QueryAsync(
                 BuildHistoryFilter(_services.UtcNow()),
                 HistoryPageSize,
-                (_historyPage - 1) * HistoryPageSize);
-            var categories = await _history.ReadFilterOptionsAsync("category");
+                (_historyPage - 1) * HistoryPageSize,
+                CancellationToken.None);
+            var categories = await _history.ReadFilterOptionsAsync("category", CancellationToken.None);
             UseSelectedLanguage();
             if (version != _historyVersion)
             {
@@ -428,12 +430,13 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var records = await _history.ExportAsync(BuildHistoryFilter(now));
+        var records = await _history.ExportAsync(BuildHistoryFilter(now), CancellationToken.None);
         UseSelectedLanguage();
         await File.WriteAllTextAsync(
             path,
             BuildHistoryCsv(records.Select(ToHistoryItem)),
-            Encoding.UTF8);
+            Encoding.UTF8,
+            CancellationToken.None);
         UseSelectedLanguage();
         ShowStatus(Format("HistoryExported", records.Count, path), StatusKind.Success);
     }
