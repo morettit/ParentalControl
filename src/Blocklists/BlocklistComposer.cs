@@ -7,7 +7,7 @@ public sealed class BlocklistComposer(
     CategoryListDownloader downloader,
     ILogger<BlocklistComposer> logger)
 {
-    public const string ConfiguredCategory = "configured";
+    public const string ConfiguredCategory = ProtectionOptions.ManualCategory;
 
     private static readonly Action<ILogger, string, string, Exception?> SourceFailedLog =
         LoggerMessage.Define<string, string>(

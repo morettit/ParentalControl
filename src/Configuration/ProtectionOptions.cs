@@ -4,12 +4,25 @@ public sealed class ProtectionOptions
 {
     public const string SectionName = "ParentalControl";
 
+    // Category recorded for the domains listed in BlockedDomains.
+    public const string ManualCategory = "configured";
+
     public string[] BlockedDomains { get; set; } = [];
     public Dictionary<string, CategoryListOptions> CategoryLists { get; set; } = new();
     public int RefreshIntervalMinutes { get; set; } = 60;
     public bool UpdateHostsFile { get; set; } = true;
     public TrackingOptions Tracking { get; set; } = new();
     public UiOptions Ui { get; set; } = new();
+
+    // True when something is configured to be blocked: a manual domain or an enabled
+    // category with at least one source.
+    public bool HasBlockSources()
+    {
+        return BlockedDomains.Any(domain => !string.IsNullOrWhiteSpace(domain)) ||
+               CategoryLists.Values.Any(category =>
+                   category.Enabled &&
+                   category.Urls.Any(url => !string.IsNullOrWhiteSpace(url)));
+    }
 }
 
 public sealed class CategoryListOptions

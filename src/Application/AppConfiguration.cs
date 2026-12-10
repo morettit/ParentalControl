@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
+using ParentalControl.Management;
 using ParentalControl.Tracking;
 using ParentalControl.Windows;
 
@@ -13,7 +14,7 @@ namespace ParentalControl.Application;
 
 public static class AppConfiguration
 {
-    public const string SettingsFileName = "appsettings.json";
+    public const string SettingsFileName = InstallationPaths.SettingsFileName;
     private const string EmbeddedSettingsResource = "ParentalControl.appsettings.json";
 
     // The embedded appsettings.json is registered first, so it only supplies defaults:
@@ -38,6 +39,8 @@ public static class AppConfiguration
             args: args));
         builder.Services.AddSingleton<IOptionsMonitor<ProtectionOptions>>(provider =>
             provider.GetRequiredService<ProtectionSettingsMonitor>());
+        builder.Services.AddSingleton(new ServiceStatusFile(
+            Path.Combine(contentRoot, InstallationPaths.StatusFileName)));
         builder.Services.AddSingleton<HostsBlocker>();
         builder.Services.AddSingleton<CategoryListDownloader>();
         builder.Services.AddSingleton<BlocklistComposer>();

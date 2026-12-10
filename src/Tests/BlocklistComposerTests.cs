@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ParentalControl.Application;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
+using ParentalControl.Management;
 using ParentalControl.Tracking;
 using ParentalControl.Windows;
 
@@ -158,7 +159,7 @@ public sealed class BlocklistComposerTests
             CreateComposer(cache),
             tracking);
 
-        await worker.ApplyAsync(new ProtectionOptions
+        var result = await worker.ApplyAsync(new ProtectionOptions
         {
             UpdateHostsFile = false,
             CategoryLists = new Dictionary<string, CategoryListOptions>
@@ -171,6 +172,7 @@ public sealed class BlocklistComposerTests
             }
         }, CancellationToken.None);
 
+        Assert.Null(result);
         Assert.Equal("adult", tracking.FindCategory("previous.example"));
     }
 
@@ -204,8 +206,9 @@ public sealed class BlocklistComposerTests
             CreateComposer(directory),
             tracking);
 
-        await worker.ApplyAsync(new ProtectionOptions(), CancellationToken.None);
+        var result = await worker.ApplyAsync(new ProtectionOptions(), CancellationToken.None);
 
+        Assert.Equal(0, result);
         Assert.Null(tracking.FindCategory("previous.example"));
         Assert.DoesNotContain("previous.example", await File.ReadAllTextAsync(hostsPath));
         Assert.Contains("localhost", await File.ReadAllTextAsync(hostsPath));
@@ -249,6 +252,108 @@ public sealed class BlocklistComposerTests
         {
             await worker.StopAsync(CancellationToken.None);
         }
+    }
+
+    [Fact]
+    public async Task ProtectionWorker_ReportsWhenSavedSettingsHaveBeenApplied()
+    {
+        using var directory = new TemporaryDirectory();
+        var statusFile = new ServiceStatusFile(directory.Combine("status.json"));
+        var options = TestOptionsMonitor.Create(new ProtectionOptions
+        {
+            BlockedDomains = ["first.example"],
+            UpdateHostsFile = false,
+            Tracking = new TrackingOptions { Enabled = false }
+        });
+        var tracking = new TrackingWorker(NullLogger<TrackingWorker>.Instance, options);
+        var worker = new ProtectionWorker(
+            NullLogger<ProtectionWorker>.Instance,
+            options,
+            new HostsBlocker(NullLogger<HostsBlocker>.Instance),
+            CreateComposer(directory),
+            tracking,
+            statusFile);
+
+        var startedAt = DateTimeOffset.UtcNow;
+        await worker.StartAsync(CancellationToken.None);
+        try
+        {
+            Assert.True(await WaitUntilAsync(() => statusFile.Read()?.HasApplied(startedAt) == true));
+            var initial = statusFile.Read()!;
+            Assert.Equal(1, initial.BlockedDomains);
+            Assert.NotNull(initial.ListsUpdatedAt);
+
+            var savedAt = DateTimeOffset.UtcNow;
+            options.Set(new ProtectionOptions
+            {
+                BlockedDomains = ["first.example", "second.example"],
+                UpdateHostsFile = false,
+                Tracking = new TrackingOptions { Enabled = false }
+            });
+
+            Assert.True(await WaitUntilAsync(() => statusFile.Read()?.HasApplied(savedAt) == true));
+            Assert.Equal(2, statusFile.Read()!.BlockedDomains);
+            Assert.Equal(statusFile.Read(), worker.Status);
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task ProtectionWorker_KeepsProtectingWhenTheStatusCannotBeWritten()
+    {
+        using var directory = new TemporaryDirectory();
+        var options = TestOptionsMonitor.Create(new ProtectionOptions
+        {
+            BlockedDomains = ["first.example"],
+            UpdateHostsFile = false,
+            Tracking = new TrackingOptions { Enabled = false }
+        });
+        var tracking = new TrackingWorker(NullLogger<TrackingWorker>.Instance, options);
+        var worker = new ProtectionWorker(
+            NullLogger<ProtectionWorker>.Instance,
+            options,
+            new HostsBlocker(NullLogger<HostsBlocker>.Instance),
+            CreateComposer(directory),
+            tracking,
+            new ServiceStatusFile(directory.Combine(Path.Combine("missing", "status.json"))));
+
+        await worker.StartAsync(CancellationToken.None);
+        try
+        {
+            Assert.True(await WaitUntilAsync(() => worker.Status.SettingsAppliedAt is not null));
+            Assert.Equal("configured", tracking.FindCategory("first.example"));
+            Assert.Equal(1, worker.Status.BlockedDomains);
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public void ProtectionOptions_DetectWhetherAnythingIsConfiguredToBeBlocked()
+    {
+        Assert.False(new ProtectionOptions().HasBlockSources());
+        Assert.False(new ProtectionOptions
+        {
+            BlockedDomains = [" "],
+            CategoryLists = new Dictionary<string, CategoryListOptions>
+            {
+                ["adult"] = new() { Enabled = false, Urls = ["https://example.org/adult.txt"] },
+                ["empty"] = new() { Enabled = true, Urls = [" "] }
+            }
+        }.HasBlockSources());
+        Assert.True(new ProtectionOptions { BlockedDomains = ["example.com"] }.HasBlockSources());
+        Assert.True(new ProtectionOptions
+        {
+            CategoryLists = new Dictionary<string, CategoryListOptions>
+            {
+                ["adult"] = new() { Enabled = true, Urls = ["https://example.org/adult.txt"] }
+            }
+        }.HasBlockSources());
     }
 
     [Fact]

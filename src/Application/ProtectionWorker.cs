@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
+using ParentalControl.Management;
 using ParentalControl.Tracking;
 using ParentalControl.Windows;
 
@@ -14,19 +15,32 @@ public sealed class ProtectionWorker(
     IOptionsMonitor<ProtectionOptions> settings,
     HostsBlocker hostsBlocker,
     BlocklistComposer composer,
-    TrackingWorker tracking) : BackgroundService
+    TrackingWorker tracking,
+    ServiceStatusFile? statusFile = null) : BackgroundService
 {
     private readonly SemaphoreSlim _refreshRequested = new(0, 1);
+    private ServiceStatus _status = new();
+
+    public ServiceStatus Status => _status;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var subscription = settings.OnChange((_, _) => RequestRefresh());
         ProtectionOptions? applied = null;
+        ProtectionOptions? loaded = null;
         var lastApplied = DateTimeOffset.MinValue;
         while (!stoppingToken.IsCancellationRequested)
         {
             var config = settings.CurrentValue;
             var interval = TimeSpan.FromMinutes(Math.Clamp(config.RefreshIntervalMinutes, 5, 1440));
+
+            // The monitor publishes a new instance for every changed settings file.
+            var settingsChanged = !ReferenceEquals(config, loaded);
+            if (settingsChanged)
+            {
+                loaded = config;
+                UpdateStatus(_status with { SettingsLoadedAt = DateTimeOffset.UtcNow });
+            }
 
             // A shorter refresh interval is honoured at once.
             if (applied is null ||
@@ -35,7 +49,14 @@ public sealed class ProtectionWorker(
             {
                 try
                 {
-                    await ApplyAsync(config, stoppingToken);
+                    if (await ApplyAsync(config, stoppingToken) is { } blockedDomains)
+                    {
+                        UpdateStatus(_status with
+                        {
+                            ListsUpdatedAt = DateTimeOffset.UtcNow,
+                            BlockedDomains = blockedDomains
+                        });
+                    }
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
@@ -47,6 +68,11 @@ public sealed class ProtectionWorker(
                 }
                 applied = config;
                 lastApplied = DateTimeOffset.UtcNow;
+            }
+
+            if (settingsChanged)
+            {
+                UpdateStatus(_status with { SettingsAppliedAt = DateTimeOffset.UtcNow });
             }
 
             var delay = lastApplied + interval - DateTimeOffset.UtcNow;
@@ -64,41 +90,34 @@ public sealed class ProtectionWorker(
         }
     }
 
-    public async Task ApplyAsync(ProtectionOptions config, CancellationToken cancellationToken)
+    // Returns the number of blocked domains now in effect, or null when the previous blocks
+    // were kept because every configured source is unavailable.
+    public async Task<int?> ApplyAsync(ProtectionOptions config, CancellationToken cancellationToken)
     {
         var categoryByDomain = await composer.ComposeAsync(config, cancellationToken);
-        if (categoryByDomain.Count == 0 && HasBlockSources(config))
+        if (categoryByDomain.Count == 0 && config.HasBlockSources())
         {
             // Keep the previous hosts entries and DNS map: every configured source is
             // temporarily unreachable and has no cached copy.
             logger.LogWarning("No blocked domains are currently available.");
-            return;
+            return null;
         }
 
         // The DNS proxy map is updated first: it also covers subdomains and keeps blocking
         // even if the hosts file is temporarily locked (for example by an antivirus).
         tracking.UpdateBlockedDomains(categoryByDomain);
-        if (!config.UpdateHostsFile)
+        if (config.UpdateHostsFile)
         {
-            return;
+            if (categoryByDomain.Count == 0)
+            {
+                await hostsBlocker.ClearAsync();
+            }
+            else
+            {
+                await hostsBlocker.ApplyAsync(categoryByDomain.Keys.ToArray());
+            }
         }
-
-        if (categoryByDomain.Count == 0)
-        {
-            await hostsBlocker.ClearAsync();
-        }
-        else
-        {
-            await hostsBlocker.ApplyAsync(categoryByDomain.Keys.ToArray());
-        }
-    }
-
-    private static bool HasBlockSources(ProtectionOptions config)
-    {
-        return config.BlockedDomains.Any(domain => !string.IsNullOrWhiteSpace(domain)) ||
-               config.CategoryLists.Values.Any(category =>
-                   category.Enabled &&
-                   category.Urls.Any(url => !string.IsNullOrWhiteSpace(url)));
+        return categoryByDomain.Count;
     }
 
     // Only the block sources require downloading and applying the lists again: saving the
@@ -136,6 +155,25 @@ public sealed class ProtectionWorker(
         catch (SemaphoreFullException)
         {
             // Another save already requested the refresh.
+        }
+    }
+
+    // The status file is informational: failing to write it never stops the protection.
+    private void UpdateStatus(ServiceStatus status)
+    {
+        _status = status;
+        if (statusFile is null)
+        {
+            return;
+        }
+
+        try
+        {
+            statusFile.Write(status);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "Could not write the service status file.");
         }
     }
 }

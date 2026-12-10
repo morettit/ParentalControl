@@ -5,7 +5,7 @@ namespace ParentalControl.Management;
 
 public sealed class TaskSchedulerService : ITaskSchedulerService
 {
-    public const string TaskName = "ParentalControl Startup";
+    public const string TaskName = InstallationPaths.TaskName;
     public const string CliExecutableName = "ParentalControl.exe";
     private const int ErrorCancelled = 1223;
 
@@ -21,25 +21,38 @@ public sealed class TaskSchedulerService : ITaskSchedulerService
 
     public string CliExecutablePath { get; }
 
-    public async Task<bool> IsInstalledAsync(
+    // The protection runs either as a Windows service or as a startup task; the service is
+    // checked first because uninstalling it also removes a leftover startup task.
+    public async Task<ProtectionInstallation> GetInstallationAsync(
         CancellationToken cancellationToken = default)
     {
-        return await _runProcess(BuildQueryStartInfo(), cancellationToken) == 0;
+        if (await _runProcess(BuildServiceQueryStartInfo(), cancellationToken) == 0)
+        {
+            return ProtectionInstallation.Service;
+        }
+        return await _runProcess(BuildQueryStartInfo(), cancellationToken) == 0
+            ? ProtectionInstallation.Task
+            : ProtectionInstallation.None;
     }
 
     // Installation and removal are delegated to the CLI: it deploys the application to the
     // protected Program Files directory before creating the SYSTEM task, configures the
     // local DNS proxy and, on removal, restores the network adapters' DNS settings.
-    public Task<bool> InstallAsync(
+    public async Task<bool> InstallAsync(
         CancellationToken cancellationToken = default)
     {
-        return RunCliAsync("--install-task", cancellationToken);
+        EnsureCliExists();
+        return await RunCliAsync("--install-task", cancellationToken);
     }
 
-    public Task<bool> RemoveAsync(
+    public async Task<bool> RemoveAsync(
         CancellationToken cancellationToken = default)
     {
-        return RunCliAsync("--uninstall-task", cancellationToken);
+        EnsureCliExists();
+        var command = await GetInstallationAsync(cancellationToken) == ProtectionInstallation.Service
+            ? "--uninstall-service"
+            : "--uninstall-task";
+        return await RunCliAsync(command, cancellationToken);
     }
 
     public static string BuildQueryArguments(string taskName)
@@ -49,15 +62,12 @@ public sealed class TaskSchedulerService : ITaskSchedulerService
 
     public static ProcessStartInfo BuildQueryStartInfo()
     {
-        return new ProcessStartInfo
-        {
-            FileName = SystemTools.Resolve("schtasks.exe"),
-            Arguments = BuildQueryArguments(TaskName),
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true
-        };
+        return BuildSystemToolStartInfo("schtasks.exe", BuildQueryArguments(TaskName));
+    }
+
+    public static ProcessStartInfo BuildServiceQueryStartInfo()
+    {
+        return BuildSystemToolStartInfo("sc.exe", $"query \"{InstallationPaths.ServiceName}\"");
     }
 
     public static ProcessStartInfo BuildElevatedCliStartInfo(
@@ -75,9 +85,20 @@ public sealed class TaskSchedulerService : ITaskSchedulerService
         };
     }
 
-    private async Task<bool> RunCliAsync(
-        string command,
-        CancellationToken cancellationToken)
+    private static ProcessStartInfo BuildSystemToolStartInfo(string tool, string arguments)
+    {
+        return new ProcessStartInfo
+        {
+            FileName = SystemTools.Resolve(tool),
+            Arguments = arguments,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+    }
+
+    private void EnsureCliExists()
     {
         if (!File.Exists(CliExecutablePath))
         {
@@ -85,7 +106,12 @@ public sealed class TaskSchedulerService : ITaskSchedulerService
                 $"{CliExecutableName} was not found next to the user interface.",
                 CliExecutablePath);
         }
+    }
 
+    private async Task<bool> RunCliAsync(
+        string command,
+        CancellationToken cancellationToken)
+    {
         var exitCode = await _runProcess(
             BuildElevatedCliStartInfo(CliExecutablePath, command),
             cancellationToken);

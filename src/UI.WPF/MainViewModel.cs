@@ -496,7 +496,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDataErrorIn
 
     private async Task RefreshStatusAsync()
     {
-        var installed = await _taskScheduler.IsInstalledAsync();
+        var installed = await _taskScheduler.GetInstallationAsync() != ProtectionInstallation.None;
         TaskStatus = installed
             ? UiStrings.Get("Installed")
             : UiStrings.Get("NotInstalled");

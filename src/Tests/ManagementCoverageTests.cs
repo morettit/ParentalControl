@@ -737,11 +737,11 @@ public sealed class ManagementCoverageTests
         public Exception? Failure { get; set; }
         public Action? OnInstall { get; init; }
 
-        public Task<bool> IsInstalledAsync(CancellationToken cancellationToken = default)
+        public Task<ProtectionInstallation> GetInstallationAsync(CancellationToken cancellationToken = default)
         {
             return Failure is null
-                ? Task.FromResult(Installed)
-                : Task.FromException<bool>(Failure);
+                ? Task.FromResult(Installed ? ProtectionInstallation.Task : ProtectionInstallation.None)
+                : Task.FromException<ProtectionInstallation>(Failure);
         }
 
         public Task<bool> InstallAsync(CancellationToken cancellationToken = default)

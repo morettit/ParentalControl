@@ -144,6 +144,13 @@ internal static class TestNetwork
         return port;
     }
 
+    public static int FindClosedUdpPort()
+    {
+        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        return ((IPEndPoint)socket.LocalEndPoint!).Port;
+    }
+
     // Answers exactly one HTTP request with a 200 response and the given body.
     public static async Task ServeHttpOnceAsync(TcpListener listener, string content)
     {

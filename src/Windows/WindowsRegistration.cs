@@ -7,8 +7,8 @@ namespace ParentalControl.Windows;
 
 public static class WindowsRegistration
 {
-    public const string ServiceName = "ParentalControl";
-    private const string TaskName = "ParentalControl Startup";
+    public const string ServiceName = InstallationPaths.ServiceName;
+    private const string TaskName = InstallationPaths.TaskName;
     private static readonly string[] DnsFirewallRuleNames =
     [
         "ParentalControl-DNS-Inbound-UDP",
@@ -225,7 +225,8 @@ public static class WindowsRegistration
 
     // An existing settings file is never replaced: once installed it is the configuration
     // edited from the UI, so reinstalling or updating must not restore the copy shipped next
-    // to the executable, which only seeds the first installation.
+    // to the executable, which only seeds the first installation. Files produced at runtime
+    // next to the settings (service status, settings backups) are never deployed.
     public static void CopyApplicationFiles(
         string sourceDirectory,
         string destinationDirectory)
@@ -239,11 +240,11 @@ public static class WindowsRegistration
                      "*",
                      SearchOption.AllDirectories))
         {
-            var destinationFile = Path.Combine(
-                destinationRoot,
-                Path.GetRelativePath(sourceDirectory, sourceFile));
-            if (string.Equals(destinationFile, installedSettings, StringComparison.OrdinalIgnoreCase) &&
-                File.Exists(destinationFile))
+            var relativePath = Path.GetRelativePath(sourceDirectory, sourceFile);
+            var destinationFile = Path.Combine(destinationRoot, relativePath);
+            if (IsRuntimeFile(relativePath) ||
+                (string.Equals(destinationFile, installedSettings, StringComparison.OrdinalIgnoreCase) &&
+                 File.Exists(destinationFile)))
             {
                 continue;
             }
@@ -251,6 +252,18 @@ public static class WindowsRegistration
             Directory.CreateDirectory(Path.GetDirectoryName(destinationFile)!);
             File.Copy(sourceFile, destinationFile, overwrite: true);
         }
+    }
+
+    public static bool IsRuntimeFile(string relativePath)
+    {
+        if (!string.IsNullOrEmpty(Path.GetDirectoryName(relativePath)))
+        {
+            return false;
+        }
+
+        var name = Path.GetFileName(relativePath);
+        return name.StartsWith(InstallationPaths.StatusFileName, StringComparison.OrdinalIgnoreCase) ||
+               name.StartsWith(InstallationPaths.SettingsFileName + ".", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsAdministrator()

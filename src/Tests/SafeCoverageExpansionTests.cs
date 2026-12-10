@@ -148,6 +148,34 @@ public sealed class SafeCoverageExpansionTests
         Assert.Equal("edited", File.ReadAllText(Path.Combine(installed, "appsettings.json")));
     }
 
+    [Theory]
+    [InlineData("status.json", true)]
+    [InlineData("status.json.tmp", true)]
+    [InlineData("appsettings.json.tmp", true)]
+    [InlineData("appsettings.json.backup-20261210-101500-000", true)]
+    [InlineData("appsettings.json", false)]
+    [InlineData("ParentalControl.exe", false)]
+    [InlineData("Localization\\status.json", false)]
+    public void CopyApplicationFiles_NeverDeploysFilesProducedAtRuntime(string relativePath, bool expected)
+    {
+        Assert.Equal(expected, WindowsRegistration.IsRuntimeFile(relativePath));
+    }
+
+    [Fact]
+    public void CopyApplicationFiles_SkipsTheStatusAndTheSettingsBackupsOfADevelopmentRun()
+    {
+        using var directory = new TemporaryDirectory();
+        var source = Directory.CreateDirectory(directory.Combine("source")).FullName;
+        var installed = directory.Combine("installed");
+        File.WriteAllText(Path.Combine(source, "ParentalControl.exe"), "v1");
+        File.WriteAllText(Path.Combine(source, "status.json"), "{}");
+        File.WriteAllText(Path.Combine(source, "appsettings.json.backup-20261210-101500-000"), "{}");
+
+        WindowsRegistration.CopyApplicationFiles(source, installed);
+
+        Assert.Equal("ParentalControl.exe", Path.GetFileName(Assert.Single(Directory.GetFiles(installed))));
+    }
+
     [Fact]
     public void MainWindowNavigation_TestsValidAndInvalidTags()
     {
