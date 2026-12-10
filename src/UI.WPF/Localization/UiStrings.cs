@@ -46,9 +46,7 @@ public static class UiStrings
     public static void Apply(string culture)
     {
         var normalized = NormalizeCulture(culture);
-        var cultureInfo = CultureInfo.GetCultureInfo(normalized);
-        CultureInfo.CurrentCulture = cultureInfo;
-        CultureInfo.CurrentUICulture = cultureInfo;
+        UseCulture(normalized);
 
         if (Application.Current is not null)
         {
@@ -59,6 +57,15 @@ public static class UiStrings
                 Application.Current.Resources[entry.Key] = entry.Value;
             }
         }
+    }
+
+    // Sets only the culture of the current flow, used to format texts and dates; Apply also
+    // updates the texts shown through DynamicResource.
+    public static void UseCulture(string culture)
+    {
+        var cultureInfo = CultureInfo.GetCultureInfo(NormalizeCulture(culture));
+        CultureInfo.CurrentCulture = cultureInfo;
+        CultureInfo.CurrentUICulture = cultureInfo;
     }
 
     public static string Get(string key)
@@ -221,14 +228,11 @@ public static class UiStrings
             StringComparer.OrdinalIgnoreCase)
         {
             ["AppTitle"] = "ParentalControl",
-            ["AppSubtitle"] = "Protezione e manutenzione del dispositivo",
             ["Refresh"] = "Aggiorna",
-            ["InstallTask"] = "Installa task",
-            ["RemoveTask"] = "Rimuovi task",
             ["Language"] = "Lingua",
-            ["NoErrors"] = "Nessun errore rilevato",
+            ["Ready"] = "Pronto",
             ["ToVerify"] = "Da verificare",
-            ["Navigation"] = "NAVIGATION"
+            ["Navigation"] = "Navigazione"
         };
     }
 }

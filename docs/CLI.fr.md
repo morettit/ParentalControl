@@ -48,13 +48,20 @@ par défaut intégrées à l'exécutable.
 La tâche démarre au boot avec SYSTEM.
 Les commandes service installent ou suppriment le service Windows.
 Les deux commandes d'installation copient d'abord l'application dans
-`C:\Program Files\ParentalControl`. L'interface installe et supprime la tâche en exécutant
-`--install-task` et `--uninstall-task` avec une demande d'élévation UAC.
+`C:\Program Files\ParentalControl`. L'interface active la protection en exécutant
+`--install-task` et la désactive avec `--uninstall-service` si elle est installée comme service,
+sinon avec `--uninstall-task`, toujours avec une demande d'élévation UAC.
 
 La tâche et le service relisent `C:\Program Files\ParentalControl\appsettings.json` quelques
 secondes après chaque enregistrement : inutile de les réinstaller ou de les redémarrer, sauf pour
 modifier `Tracking.DnsPort`. Une réinstallation met à jour l'application mais conserve le fichier
 de paramètres existant.
+
+À côté du fichier des paramètres, la tâche ou le service écrivent `status.json` : quand ils ont lu
+les paramètres, quand ils ont fini de les appliquer, quand ils ont mis à jour les listes et combien
+de domaines ils bloquent. L'interface l'utilise pour confirmer qu'un enregistrement est en vigueur.
+Le fichier est purement informatif : une erreur d'écriture n'arrête pas la protection et les
+réinstallations ne le copient pas.
 
 ## Base de données
 

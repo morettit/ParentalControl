@@ -1,11 +1,9 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.IO;
-using Microsoft.Extensions.Configuration;
-using ParentalControl.Configuration;
-using ParentalControl.Management;
-using ParentalControl.UI.WPF.Localization;
+using System.Windows.Threading;
+using ParentalControl.UI.WPF.Desktop;
 
 namespace ParentalControl.UI.WPF;
 
@@ -16,114 +14,89 @@ public partial class App : Application
         return tab?.ToLowerInvariant() switch
         {
             "protezione" => "protezione",
-            "impostazioni" => "impostazioni",
-            "database" => "database",
             "cronologia" => "cronologia",
+            "impostazioni" => "impostazioni",
+            "manutenzione" => "manutenzione",
             _ => "dashboard"
         };
     }
 
     public static int ResolveCaptureTabIndex(string? tab)
     {
-        return tab?.ToLowerInvariant() switch
+        return ResolveCaptureTab(tab) switch
         {
-            "protezione" => 1,
-            "impostazioni" => 2,
-            "database" => 3,
-            "cronologia" => 4,
-            _ => 0
+            "protezione" => (int)AppPage.Protection,
+            "cronologia" => (int)AppPage.History,
+            "impostazioni" or "manutenzione" => (int)AppPage.Settings,
+            _ => (int)AppPage.Overview
         };
+    }
+
+    // Value of a "--name value" command-line option.
+    public static string? ReadOption(IReadOnlyList<string> args, string name)
+    {
+        for (var index = 0; index < args.Count - 1; index++)
+        {
+            if (args[index].Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                return args[index + 1];
+            }
+        }
+        return null;
     }
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        var language = "it-IT";
-        var path = InstallationPaths.ResolveSettingsPath(AppContext.BaseDirectory);
-        if (File.Exists(path))
-        {
-            var builder = new ConfigurationBuilder()
-                .AddJsonFile(path, optional: false);
-            var options = builder.Build()
-                .GetSection(ProtectionOptions.SectionName)
-                .Get<ProtectionOptions>();
-            language = options?.Ui.Language ?? language;
-        }
-        UiStrings.Apply(language);
-        var args = Environment.GetCommandLineArgs();
-        var captureIndex = Array.FindIndex(
-            args,
-            argument => argument.Equals(
-                "--capture-ui",
-                StringComparison.OrdinalIgnoreCase));
+        var args = e.Args;
+        var viewModel = new MainViewModel(
+            DesktopComposition.CreateServices(ReadOption(args, "--ui-language")));
+        var window = new MainWindow(viewModel);
+        MainWindow = window;
 
-        var window = new MainWindow();
-        if (captureIndex >= 0)
+        if (!args.Any(argument => argument.Equals("--capture-ui", StringComparison.OrdinalIgnoreCase)))
         {
-            var outputIndex = Array.FindIndex(
-                args,
-                argument => argument.Equals(
-                    "--capture-output",
-                    StringComparison.OrdinalIgnoreCase));
-            var outputPath = outputIndex >= 0 && outputIndex + 1 < args.Length
-                ? args[outputIndex + 1]
-                : Path.Combine(
-                    AppContext.BaseDirectory,
-                    "ui-main.png");
-
             window.Show();
-            window.UpdateLayout();
-            var tabIndex = Array.FindIndex(
-                args,
-                argument => argument.Equals(
-                    "--capture-tab",
-                    StringComparison.OrdinalIgnoreCase));
-            if (tabIndex >= 0 && tabIndex + 1 < args.Length)
-            {
-                window.MainTabs.SelectedIndex =
-                    args[tabIndex + 1].ToLowerInvariant() switch
-                    {
-                        "protezione" => 1,
-                        "impostazioni" => 2,
-                        "database" => 3,
-                        "cronologia" => 4,
-                        _ => 0
-                    };
-            }
-            if (window.DataContext is MainViewModel viewModel)
-            {
-                var tab = tabIndex >= 0 && tabIndex + 1 < args.Length
-                    ? args[tabIndex + 1]
-                    : "dashboard";
-                viewModel.SetCaptureState(tab);
-            }
-            window.UpdateLayout();
-            Capture(window, outputPath);
-            window.Close();
-            Shutdown();
             return;
         }
 
+        // Documentation screenshots: sample data, one page, then exit.
+        var tab = ResolveCaptureTab(ReadOption(args, "--capture-tab"));
+        var outputPath = ReadOption(args, "--capture-output")
+                         ?? Path.Combine(AppContext.BaseDirectory, "ui-main.png");
+        viewModel.EnterCaptureMode(
+            ResolveCaptureTabIndex(tab),
+            expandAdvanced: tab == "impostazioni",
+            withPendingChange: tab == "protezione");
         window.Show();
+        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
+        {
+            if (tab == "manutenzione")
+            {
+                window.ScrollToMaintenance();
+            }
+            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
+            {
+                Capture(window, outputPath);
+                window.Close();
+                Shutdown();
+            });
+        });
     }
 
-    private static void Capture(
-        Window window,
-        string outputPath)
+    private static void Capture(Window window, string outputPath)
     {
-        Directory.CreateDirectory(
-            Path.GetDirectoryName(Path.GetFullPath(outputPath))
-            ?? AppContext.BaseDirectory);
-        window.Height = 520;
-        window.UpdateLayout();
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputPath))!);
+        var content = (FrameworkElement)window.Content;
+        content.UpdateLayout();
 
         var bitmap = new RenderTargetBitmap(
-            (int)window.ActualWidth,
-            (int)window.ActualHeight,
+            (int)Math.Ceiling(content.ActualWidth),
+            (int)Math.Ceiling(content.ActualHeight),
             96,
             96,
             PixelFormats.Pbgra32);
-        bitmap.Render(window);
+        bitmap.Render(content);
 
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));

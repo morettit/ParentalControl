@@ -32,28 +32,33 @@ Misurazione: 2026-12-10.
 
 | Metrica | Risultato |
 |---|---:|
-| Line coverage | 81,0% |
-| Branch coverage | 68,9% |
-| Linee coperte | 2683 di 3311 |
-| Rami coperti | 780 di 1131 |
-| Metodi coperti | 405 di 467 (86,7%) |
-| Line coverage senza codice di integrazione | 87,0% |
-| Branch coverage senza codice di integrazione | 73,3% |
-| Test | 231 funzionali + 11 SAST |
+| Line coverage | 85,9% |
+| Branch coverage | 77,4% |
+| Linee coperte | 3729 di 4339 |
+| Rami coperti | 1258 di 1624 |
+| Metodi coperti | 634 di 702 (90,3%) |
+| Line coverage senza codice di integrazione | 93,3% |
+| Branch coverage senza codice di integrazione | 82,7% |
+| Test | 303 funzionali + 11 SAST |
 
 Il codice di integrazione escluso, come in SonarCloud e Codecov, è `Program.cs`,
-`App.xaml.cs` e `WindowsRegistration.cs`.
+`App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/UI.WPF/Desktop/` e `WindowsRegistration.cs`.
+Gli adattatori dell'interfaccia collegano solo finestre, dialoghi e processi di Windows: la logica
+è in `MainViewModel` e nelle classi di supporto, verificate dai test. Con le sole esclusioni
+precedenti (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`) la copertura è 90,1% delle
+linee e 79,7% dei rami.
 
 | Assembly | Line coverage |
 |---|---:|
-| ParentalControl | 74,7% |
+| ParentalControl | 75,5% |
 | ParentalControl.Configuration | 100,0% |
-| ParentalControl.Management | 97,8% |
-| ParentalControl.Tracking | 90,2% |
-| ParentalControl.UI.WPF | 76,1% |
+| ParentalControl.Management | 98,9% |
+| ParentalControl.Tracking | 90,3% |
+| ParentalControl.UI.WPF | 86,6% |
 
 | Componente | Line coverage |
 |---|---:|
+| MainViewModel | 98,2% |
 | SQLiteTrackingStore | 98,6% |
 | SQLiteRecoveryService | 95,3% |
 | BlocklistComposer | 100,0% |
@@ -62,7 +67,8 @@ Il codice di integrazione escluso, come in SonarCloud e Codecov, è `Program.cs`
 | DnsMessage | 93,2% |
 | TrackingWorker | 79,1% |
 
-Il gate 80% è raggiunto sulle linee, ora anche sull'intero codice di produzione; non ancora sui rami.
+Il gate 80% è raggiunto sulle linee su tutto il codice di produzione e, escludendo il codice di
+integrazione, anche sui rami; sull'intero codice i rami sono al 77,4%.
 
 ## Report
 

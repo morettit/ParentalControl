@@ -177,24 +177,6 @@ public sealed class SafeCoverageExpansionTests
     }
 
     [Fact]
-    public void MainWindowNavigation_TestsValidAndInvalidTags()
-    {
-        Assert.True(MainWindow.TryGetNavigationIndex("0", out var dashboard));
-        Assert.Equal(0, dashboard);
-        Assert.True(MainWindow.TryGetNavigationIndex("4", out var history));
-        Assert.Equal(4, history);
-
-        Assert.False(MainWindow.TryGetNavigationIndex("-1", out var negative));
-        Assert.Equal(-1, negative);
-        Assert.False(MainWindow.TryGetNavigationIndex("5", out var tooHigh));
-        Assert.Equal(-1, tooHigh);
-        Assert.False(MainWindow.TryGetNavigationIndex(null, out var missing));
-        Assert.Equal(-1, missing);
-        Assert.False(MainWindow.TryGetNavigationIndex(1, out var wrongType));
-        Assert.Equal(-1, wrongType);
-    }
-
-    [Fact]
     public void TrackingDnsHelpers_ParseNamesAndBuildBlockedResponses()
     {
         var request = TestDns.BuildQuery(0x1234, "example.com");
@@ -281,9 +263,10 @@ public sealed class SafeCoverageExpansionTests
     [Theory]
     [InlineData(null, "dashboard", 0)]
     [InlineData("protezione", "protezione", 1)]
-    [InlineData("impostazioni", "impostazioni", 2)]
-    [InlineData("database", "database", 3)]
-    [InlineData("cronologia", "cronologia", 4)]
+    [InlineData("CRONOLOGIA", "cronologia", 2)]
+    [InlineData("impostazioni", "impostazioni", 3)]
+    [InlineData("manutenzione", "manutenzione", 3)]
+    [InlineData("database", "dashboard", 0)]
     [InlineData("unknown", "dashboard", 0)]
     public void App_CaptureTabHelpers(
         string? tab,
@@ -292,6 +275,17 @@ public sealed class SafeCoverageExpansionTests
     {
         Assert.Equal(expectedName, App.ResolveCaptureTab(tab));
         Assert.Equal(expectedIndex, App.ResolveCaptureTabIndex(tab));
+    }
+
+    [Fact]
+    public void App_ReadOptionReturnsTheValueAfterTheName()
+    {
+        string[] args = ["--capture-ui", "--UI-LANGUAGE", "en-US", "--capture-tab"];
+
+        Assert.Equal("en-US", App.ReadOption(args, "--ui-language"));
+        // An option without a value, or a missing one, is ignored.
+        Assert.Null(App.ReadOption(args, "--capture-tab"));
+        Assert.Null(App.ReadOption(args, "--capture-output"));
     }
 
     [Fact]

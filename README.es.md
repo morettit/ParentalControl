@@ -329,10 +329,11 @@ La base SQLite, las migraciones SQL y la recuperación están descritas en
 
 ## SAST y cobertura
 
-La última medición con Cobertura indica 231 pruebas funcionales y 11 SAST aprobadas,
-con 81,0 % de líneas y 68,9 % de ramas cubiertas en todo el código de producción, y 87,0 % de
-líneas y 73,3 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
-`App.xaml.cs`, `WindowsRegistration.cs`), como en SonarCloud y Codecov.
+La última medición con Cobertura indica 303 pruebas funcionales y 11 SAST aprobadas,
+con 85,9 % de líneas y 77,4 % de ramas cubiertas en todo el código de producción, y 93,3 % de
+líneas y 82,7 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
+`App.xaml.cs`, `MainWindow.xaml.cs`, la carpeta `src/UI.WPF/Desktop/` y `WindowsRegistration.cs`),
+como en SonarCloud y Codecov.
 Consultar [docs/README.coverage.es.md](docs/README.coverage.es.md) y
 [docs/SECURITY-REVIEW.es.md](docs/SECURITY-REVIEW.es.md).
 
@@ -340,6 +341,7 @@ La cobertura efectiva requiere al menos 80 % de líneas y 80 % de ramas del cód
 
 Componentes principales:
 
+- `MainViewModel`: 98,2% líneas;
 - `SQLiteTrackingStore`: 98,6% líneas;
 - `SQLiteRecoveryService`: 95,3% líneas;
 - `CategoryListDownloader`: 99,0% líneas;
@@ -347,9 +349,9 @@ Componentes principales:
 - `DnsMessage`: 93,2% líneas;
 - `TrackingWorker`: 79,1% líneas.
 
-El objetivo de líneas se alcanza en el código comprobable; las ramas siguen por debajo del 80 %
-y el resto requiere pruebas de integración Windows para instalador, firewall, servicio y ventana
-WPF.
+En el código comprobable se alcanzan ambos objetivos; en todo el código de producción las líneas
+superan el 80 % y las ramas quedan en el 77,4 %: el resto requiere pruebas de integración Windows
+para instalador, firewall, servicio y ventanas WPF.
 
 Informes de cobertura:
 [English](docs/README.coverage.en.md) |
@@ -366,26 +368,34 @@ Los comandos, privilegios, códigos de salida y ejemplos están documentados en
 ## Interfaz WPF
 
 La interfaz WPF utiliza Management sin acceder directamente a SQLite, netsh, sc.exe,
-firewall, DNS o hosts. UML, secuencia, BPMN y pantallas están en
+firewall, DNS o hosts. Páginas, guardado, permisos, accesibilidad y diagramas están en
 [docs/UI.es.md](docs/UI.es.md), [docs/UI.md](docs/UI.md),
 [docs/UI.en.md](docs/UI.en.md) y [docs/UI.fr.md](docs/UI.fr.md).
 
-La UI ofrece italiano, inglés, español y francés. La selección se guarda en `ParentalControl.Ui.Language`.
+La interfaz tiene cuatro páginas: Resumen, Protección, Historial y Configuración, que incluye el
+mantenimiento del historial. Los cambios se guardan de forma explícita con **Guardar y aplicar**
+(Ctrl+S) y la protección los aplica sin reinicios, confirmándolo en la barra de mensajes. Sin
+permisos de administrador la configuración es de solo lectura, con el botón **Reiniciar como
+administrador**. El idioma (italiano, inglés, español o francés) es una preferencia personal de cada
+usuario de Windows y no modifica `appsettings.json`.
 
 ### Capturas WPF
 
-**Panel principal**
+**Resumen**
 
-![Panel WPF](docs/screenshots/ui-dashboard.png)
+![Resumen WPF](docs/screenshots/ui-dashboard.png)
 
-**Protección, configuración, base de datos e historial**
+**Protección e historial**
 
 ![Protección WPF](docs/screenshots/ui-protection.png)
-![Configuración WPF](docs/screenshots/ui-settings.png)
-
-![Base de datos WPF](docs/screenshots/ui-database.png)
 
 ![Historial WPF](docs/screenshots/ui-history.png)
+
+**Configuración y mantenimiento**
+
+![Configuración WPF](docs/screenshots/ui-settings.png)
+
+![Mantenimiento WPF](docs/screenshots/ui-maintenance.png)
 
 ## Dependencias
 

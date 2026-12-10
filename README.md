@@ -162,37 +162,46 @@ La documentazione completa dei comandi CLI, privilegi, codici di uscita ed esemp
 ## Interfaccia WPF
 
 La UI usa WPF .NET 10 e comunica con il progetto Management, senza accedere direttamente a
-SQLite, firewall, DNS o file hosts. Schermate, sequenze UML, classi UML e BPMN sono documentati in
-[docs/UI.md](docs/UI.md), con traduzioni
+SQLite, firewall, DNS o file hosts. Pagine, salvataggio, permessi, accessibilità e diagrammi sono
+documentati in [docs/UI.md](docs/UI.md), con traduzioni
 [docs/UI.en.md](docs/UI.en.md), [docs/UI.fr.md](docs/UI.fr.md) e [docs/UI.es.md](docs/UI.es.md).
 
-La barra superiore della UI include il selettore lingua in italiano, inglese, spagnolo e francese.
-La scelta viene salvata in `ParentalControl.Ui.Language` nell'`appsettings.json`.
+L'interfaccia ha quattro pagine: Panoramica, Protezione, Cronologia e Impostazioni, che include la
+manutenzione della cronologia. Le modifiche si salvano in modo esplicito con **Salva e applica**
+(Ctrl+S) e la protezione le applica senza riavvii, confermandolo nella barra dei messaggi. Senza
+permessi di amministratore le impostazioni sono in sola lettura, con il pulsante **Riavvia come
+amministratore**. La lingua (italiano, inglese, spagnolo o francese) è una preferenza personale di
+ogni utente Windows e non modifica `appsettings.json`.
 
 ### Schermate UI
 
-**Dashboard**
+**Panoramica**
 
-![Dashboard UI WPF](docs/screenshots/ui-dashboard.png)
+![Panoramica UI WPF](docs/screenshots/ui-dashboard.png)
 
-**Protezione, Impostazioni, Database e Cronologia**
+**Protezione e Cronologia**
 
 ![Protezione UI WPF](docs/screenshots/ui-protection.png)
-![Impostazioni UI WPF](docs/screenshots/ui-settings.png)
-
-![Database UI WPF](docs/screenshots/ui-database.png)
 
 ![Cronologia UI WPF](docs/screenshots/ui-history.png)
+
+**Impostazioni e manutenzione**
+
+![Impostazioni UI WPF](docs/screenshots/ui-settings.png)
+
+![Manutenzione UI WPF](docs/screenshots/ui-maintenance.png)
 
 ## Misurazione SAST e copertura
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione aggiornata registra:
 
-- 231 test funzionali superati;
+- 303 test funzionali superati;
 - 11 test SAST superati;
-- 81,0% line coverage e 68,9% branch coverage su tutto il codice di produzione;
-- 87,0% line coverage e 73,3% branch coverage escludendo il codice di integrazione non
-  testabile (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`), come in SonarCloud e Codecov;
+- 85,9% line coverage e 77,4% branch coverage su tutto il codice di produzione;
+- 93,3% line coverage e 82,7% branch coverage escludendo il codice di integrazione non
+  testabile (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/UI.WPF/Desktop/`
+  e `WindowsRegistration.cs`), come in SonarCloud e Codecov;
+- `MainViewModel`: 98,2%;
 - `SQLiteTrackingStore`: 98,6%;
 - `SQLiteRecoveryService`: 95,3%;
 - `CategoryListDownloader`: 99,0%;
@@ -206,9 +215,10 @@ La verifica SAST e le relative correzioni sono documentate in
 [docs/SECURITY-REVIEW.md](docs/SECURITY-REVIEW.md).
 
 La soluzione è considerata efficacemente coperta solo a partire da almeno l'80% delle linee
-e dell'80% dei rami del codice di produzione. Il target delle linee è raggiunto sul codice
-testabile; i rami restano sotto l'80% e il residuo richiede integrazione Windows per installer,
-firewall, servizio e finestra WPF.
+e dell'80% dei rami del codice di produzione. Sul codice testabile entrambi i target sono
+raggiunti; sull'intero codice di produzione le linee superano l'80% mentre i rami restano al
+77,4%: il residuo richiede test di integrazione Windows per installer, firewall, servizio e
+finestre WPF.
 
 Report coverage tradotti:
 [English](docs/README.coverage.en.md) |

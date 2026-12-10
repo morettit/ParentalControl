@@ -2,144 +2,230 @@
   "Name": "English",
   "Flag": "us.png",
   "AppTitle": "ParentalControl",
-  "AppSubtitle": "Device protection and maintenance",
-  "Refresh": "Refresh",
-  "InstallTask": "Install task",
-  "RemoveTask": "Remove task",
   "Language": "Language",
-  "NoErrors": "No errors found",
+  "Navigation": "Navigation",
+  "NavOverview": "Overview",
+  "NavProtection": "Protection",
+  "NavHistory": "History",
+  "NavSettings": "Settings",
+  "Ready": "Ready",
+  "Refresh": "Refresh",
   "ToVerify": "To verify",
-  "Navigation": "NAVIGATION",
-  "Dashboard": "Dashboard",
-  "Protection": "Protection",
-  "Settings": "Settings",
-  "Database": "Database",
-  "History": "History",
-  "StatusProtectionActive": "Protection active",
-  "StatusProtectionDescription": "Review status, update domains and verify the database before making changes.",
-  "TaskStatus": "Scheduled task",
-  "TrackingStatus": "Tracking",
-  "DatabaseStatus": "Database",
-  "HostsStatus": "Hosts file",
-  "QuickActions": "Quick actions",
-  "IntegrityCheck": "Integrity check",
-  "BackupDatabase": "Database backup",
-  "RepairDatabase": "Repair database",
-  "ResetDatabase": "Reset database",
-  "SettingsTitle": "System configuration",
-  "SettingsDescription": "Change one field at a time. Values are validated before saving.",
-  "RefreshBlocklist": "Blocklist refresh (minutes)",
-  "DnsUpstream": "DNS upstream",
-  "DatabaseSqlite": "SQLite database",
-  "BackupDirectory": "Backup directory",
-  "BackupCount": "Backup count",
-  "SaveSettings": "Save settings",
-  "Installed": "Installed",
-  "NotInstalled": "Not installed",
-  "ProtectionTitle": "Category protection",
-  "ProtectionDescription": "Manage blocklists, the additional domain and each category state.",
-  "CategoryCountLabel": "Configured categories",
-  "Categories": "Categories",
-  "Add": "Add",
-  "Remove": "Remove",
-  "Category": "Category",
-  "Active": "Active",
-  "CategoryConfiguration": "Category configuration",
-  "CategoryConfigurationDescription": "Edit the name and sources of the selected category.",
-  "CategoryName": "Category name",
-  "BlocklistUrls": "Blocklist URLs",
-  "BlocklistUrlsHint": "One URL per line. Only HTTPS or HTTP addresses are accepted.",
-  "SingleDomain": "Additional single domain",
-  "SingleDomainHint": "Example: example.com",
-  "AddDomain": "Add domain",
-  "HistoryTitle": "Protection history",
-  "HistoryDescription": "Review events recorded during the last 30 days.",
-  "RefreshHistory": "Refresh last 30 days",
-  "RecentEvents": "Recent events",
-  "LastThirtyDays": "Last 30 days",
-  "DateTime": "Date and time",
-  "Domain": "Domain",
-  "Source": "Source",
-  "Blocked": "Blocked"
-  ,"RefreshStatus": "Refresh status"
-  ,"QuickActionsDescription": "Verify data, create a backup or repair the database when necessary."
-  ,"RefreshMinutesHint": "Value from 5 to 1440 minutes."
-  ,"DnsAddressHint": "IP address of the DNS server, with an optional port (e.g. 1.1.1.1 or 1.1.1.1:53)."
-  ,"DatabaseMaintenance": "Database maintenance"
-  ,"DatabaseMaintenanceDescription": "These operations modify local data. Keep a backup before resetting."
-  ,"CreateBackup": "Create backup"
-  ,"LocalAdministration": "Local administration"
-  ,"AdminElevationRequired": "Changes require administrator privileges"
-  ,"Inactive": "Inactive"
-  ,"Available": "Available"
-  ,"ToCreate": "To create"
-  ,"Configured": "Configured"
-  ,"Disabled": "Disabled"
-  ,"Ready": "Ready"
-  ,"IntegrityOk": "Database integrity: OK"
-  ,"IntegrityInvalid": "Database integrity: INVALID"
-  ,"BackupCreated": "Backup created"
-  ,"RepairOk": "Database repaired: OK"
-  ,"RepairRestored": "Database restored from the newest valid backup"
-  ,"RepairRecreated": "No valid backup: empty database recreated"
-  ,"ResetConfirm": "Reset the tracking database?"
-  ,"ResetOk": "Database reset: OK"
-  ,"TaskInstalledOk": "Scheduled task installed: OK"
-  ,"TaskInstallFailed": "Scheduled task installation: FAILED"
-  ,"TaskRemovedOk": "Scheduled task removed: OK"
-  ,"TaskRemoveFailed": "Scheduled task removal: FAILED"
-  ,"SettingsSaved": "Settings saved"
-  ,"HistoryLoaded": "History loaded"
-  ,"BlockedDomainAdded": "Blocked domain added"
-  ,"ValidationRefreshInterval": "Refresh interval"
-  ,"ValidationDnsAddress": "Enter the IPv4/IPv6 address of the DNS server, with an optional port."
-  ,"ValidationDatabasePath": "Enter a valid absolute database path."
-  ,"ValidationBackupDirectory": "Enter a valid absolute backup directory."
-  ,"ValidationBackupCount": "Backup count"
-  ,"ValidationDomain": "Enter a valid domain name."
-  ,"TaskLabel": "Task"
-  ,"TrackingLabel": "Tracking"
-  ,"DatabaseLabel": "Database"
-  ,"HostsLabel": "Hosts file"
-  ,"AllStatuses": "All statuses"
-  ,"BlockedStatus": "Blocked only"
-  ,"AllowedStatus": "Allowed only"
-  ,"AllCategories": "All categories"
-  ,"AllSources": "All sources"
-  ,"HistoryLoadError": "History load error"
-  ,"HistoryExported": "History exported"
-  ,"ExportHistory": "Export history"
-  ,"EventsTotal": "Total events"
-  ,"EventsBlocked": "Blocked events"
-  ,"EventsAllowed": "Allowed events"
-  ,"DistinctDomains": "Distinct domains"
-  ,"Period": "Period"
-  ,"DomainSearch": "Search domain"
-  ,"CategoryFilter": "Category"
-  ,"SourceFilter": "Source"
-  ,"StatusFilter": "Outcome"
-  ,"ApplyFilters": "Apply filters"
-  ,"ResetFilters": "Reset"
-  ,"ExportCsv": "Export CSV"
-  ,"PreviousPage": "Previous"
-  ,"NextPage": "Next"
-  ,"TopCategories": "Top categories"
-  ,"TopDomains": "Top domains"
-  ,"EventCount": "Events"
-  ,"SelectedEvent": "Selected event"
-  ,"NoHistorySelection": "Select an event to view details."
-  ,"CustomPeriod": "Custom"
-  ,"From": "From"
-  ,"To": "To"
-  ,"Period24Hours": "24 hours"
-  ,"Period7Days": "7 days"
-  ,"Period30Days": "30 days"
-  ,"OperationFailed": "Operation failed"
-  ,"CliNotFound": "ParentalControl.exe was not found in the application folder"
-  ,"ValidationDnsLoop": "The DNS upstream cannot be the local DNS proxy."
-  ,"ValidationWholeNumber": "{0}: enter a whole number."
-  ,"ValidationRange": "{0}: enter a value between {1} and {2}."
-  ,"ValidationCategoryName": "The category name is required."
-  ,"ValidationCategoryUrl": "Invalid category URL: {0}"
-  ,"SettingsRequireAdministrator": "Run the interface as administrator to change the settings file"
+  "OperationFailed": "Operation failed",
+  "LanguageNotSaved": "Language changed for this session only: it could not be saved",
+  "CliNotFound": "ParentalControl.exe is not in the application folder: reinstall ParentalControl.",
+
+  "StateCheckingTitle": "Checking the protection",
+  "StateCheckingDescription": "Checking whether the protection is on for this computer.",
+  "StateNotInstalledTitle": "Protection is off",
+  "StateNotInstalledDescription": "Turn it on to filter browsing on this computer. Windows will ask for administrator permission.",
+  "StateServiceUnreachableTitle": "Protection is not responding",
+  "StateServiceUnreachableDescription": "The protection is installed but the site filter does not respond. Check again in a few minutes or restart the computer.",
+  "StateNothingSelectedTitle": "No sites are blocked",
+  "StateNothingSelectedDescription": "The protection is on, but you have not chosen any category or site to block yet.",
+  "StateProtectedTitle": "This computer is protected",
+  "ActiveCategoriesOne": "1 category blocked",
+  "ActiveCategoriesMany": "{0} categories blocked",
+  "ManualSitesOne": "1 site added by hand",
+  "ManualSitesMany": "{0} sites added by hand",
+  "InstallationLabel": "Mode",
+  "InstallationService": "Windows service",
+  "InstallationTask": "startup task",
+  "InstallationNone": "not installed",
+  "LastChecked": "checked at {0}",
+  "StatusUpdated": "Protection status updated.",
+  "ActivateProtection": "Turn on protection",
+  "DeactivateProtection": "Turn off",
+  "ChooseCategories": "Choose what to block",
+  "CheckAgain": "Check again",
+  "Activating": "Turning on the protection…",
+  "ActivationOk": "Protection turned on.",
+  "ActivationFailed": "The protection was not turned on: administrator permission was denied or the installation failed.",
+  "Deactivating": "Turning off the protection…",
+  "DeactivationOk": "Protection turned off: browsing is no longer filtered.",
+  "DeactivationFailed": "The protection was not turned off: administrator permission was denied or the removal failed.",
+  "DeactivateTitle": "Turn off the protection?",
+  "DeactivateMessage": "Browsing on this computer will no longer be filtered until you turn the protection back on. Settings and history stay saved.",
+  "DeactivateConfirm": "Turn off protection",
+
+  "ActivityTitle": "Activity in the last 7 days",
+  "ShowHistory": "See full history",
+  "OverviewBlockedToday": "Blocked today",
+  "OverviewBlockedWeek": "Blocked in 7 days",
+  "OverviewTopCategory": "Most blocked category",
+  "OverviewNoTopCategory": "None",
+  "BlocksOne": "1 block",
+  "BlocksMany": "{0} blocks",
+  "RecentBlocksTitle": "Latest blocked sites",
+  "RecentBlocksEmpty": "No sites blocked in the last 7 days.",
+  "BlockSite": "Block a site",
+  "TimeJustNow": "just now",
+  "TimeMinutesAgo": "{0} min ago",
+  "TimeHoursAgo": "{0} h ago",
+
+  "ProtectionTitle": "What to block",
+  "ProtectionDescription": "Turn on the categories of sites to block and add single sites. Changes take effect after you press Save and apply.",
+  "UseRecommended": "Use recommended categories",
+  "RecommendedApplied": "Recommended categories selected. Review the choice and press Save and apply to block them.",
+  "RecommendedAlreadyActive": "The recommended categories are already on.",
+  "RecommendedUnavailable": "The recommended categories are missing from the settings file.",
+  "RecommendedBadge": "Recommended",
+  "CategoriesTitle": "Categories",
+  "CategoryCountText": "{0} of {1} on",
+  "AddCategory": "Add category",
+  "RemoveCategory": "Remove category",
+  "NewCategoryName": "New category",
+  "CategoryEnabledLabel": "Block this category",
+  "CategoryNameLabel": "Category name",
+  "SourcesLabel": "Lists of sites to block",
+  "SourcesHint": "One address per line: public domain lists, in hosts format or with one domain per line, downloaded over http or https.",
+  "SourceCountOne": "1 list",
+  "SourceCountMany": "{0} lists",
+  "ToggleOn": "On",
+  "ToggleOff": "Off",
+  "CustomCategoryDescription": "Custom category: blocks the sites in the lists you provide.",
+  "CategoryName.adult": "Adult content",
+  "CategoryName.gambling": "Gambling",
+  "CategoryName.malware": "Dangerous sites",
+  "CategoryName.fakenews": "Fake news",
+  "CategoryName.social": "Social networks",
+  "CategoryName.tracking": "Microsoft telemetry",
+  "CategoryName.configured": "Added by hand",
+  "CategoryDescription.adult": "Pornographic sites and other explicit content.",
+  "CategoryDescription.gambling": "Online casinos, betting and prize games.",
+  "CategoryDescription.malware": "Sites spreading viruses, scams and phishing.",
+  "CategoryDescription.fakenews": "Sites known for spreading fake news.",
+  "CategoryDescription.social": "Facebook, Instagram, TikTok and other social networks.",
+  "CategoryDescription.tracking": "Usage data sent to Microsoft by Windows and Office. Blocking it may limit some Windows and Office features.",
+  "SitesTitle": "Sites blocked by hand",
+  "SitesDescription": "Block a site even when it is not in a category. Its subdomains, such as www, are blocked too.",
+  "SiteBoxLabel": "Site to block",
+  "SiteHint": "For example example.com. You can also paste the full address of a page.",
+  "AddSite": "Block site",
+  "RemoveSite": "Remove {0}",
+  "SitesEmpty": "You have not added any site yet.",
+  "SiteAdded": "{0} added. Press Save and apply to block it.",
+  "SiteAlreadyBlocked": "{0} is already in the list.",
+  "SiteRemoved": "{0} removed. Press Save and apply to unblock it.",
+
+  "UnsavedChangesOne": "1 unsaved change: {0}",
+  "UnsavedChangesMany": "{0} unsaved changes: {1}",
+  "UnsavedChangesMore": "{0} unsaved changes: {1} and {2} more",
+  "SaveAndApply": "Save and apply",
+  "DiscardChanges": "Discard changes",
+  "ChangesDiscarded": "Changes discarded: the saved settings are back.",
+  "NoChangesToSave": "There are no changes to save.",
+  "UnsavedChangesTitle": "Save your changes?",
+  "UnsavedChangesQuestion": "If you do not save them, they will be lost.",
+  "SaveChoice": "Save",
+  "DontSaveChoice": "Don't save",
+  "Cancel": "Cancel",
+  "Field.RefreshIntervalText": "refresh interval",
+  "Field.UpstreamDns": "DNS server",
+  "Field.DatabasePath": "history file",
+  "Field.BackupDirectory": "backup folder",
+  "Field.BackupCountText": "backups to keep",
+  "SettingsSavedNotInstalled": "Settings saved. They will be used when you turn on the protection.",
+  "SettingsSavedWaiting": "Settings saved. Waiting for the protection to apply them…",
+  "SettingsLoadedApplying": "The protection received the settings and is updating the lists…",
+  "SettingsApplied": "Settings applied by the protection at {0}.",
+  "SettingsApplyTimeout": "Settings saved, but the protection has not confirmed applying them. Check the status in the Overview.",
+  "SettingsStillApplying": "The protection is still updating the lists: the new settings take effect when it finishes.",
+  "SettingsApplyUnknown": "Settings saved, but it was not possible to check whether the protection applied them: {0}",
+  "SettingsRequireAdministrator": "Could not save {0}: administrator permission is required.",
+  "SettingsChangedOutside": "The settings file was replaced or changed by another program: the settings were reloaded from {0}. Make your changes again and save.",
+  "ReadOnlyMessage": "Read-only: changing the settings of this computer requires administrator permission.",
+  "ReadOnlyInvalidFile": "Read-only: the settings file is not valid and will not be changed. Fix it or restore a backup. Details: {0}",
+  "RestartAsAdministrator": "Restart as administrator",
+  "ElevationCancelled": "Restart as administrator cancelled: the settings stay read-only.",
+
+  "SettingsTitle": "Settings",
+  "SettingsDescription": "These settings apply to every user of the computer. The interface language is personal.",
+  "GeneralSection": "General",
+  "RefreshIntervalLabel": "Refresh the site lists every (minutes)",
+  "RefreshMinutesHint": "From 5 to 1440 minutes.",
+  "AdvancedSection": "Advanced",
+  "AdvancedHint": "DNS server, history file and backups. Change them only if you know what they do.",
+  "DnsUpstreamLabel": "DNS server that receives the allowed requests",
+  "DnsAddressHint": "IP address of the DNS server, with an optional port (for example 1.1.1.1 or 1.1.1.1:53).",
+  "DatabasePathLabel": "History file (SQLite database)",
+  "BackupDirectoryLabel": "Backup folder",
+  "BackupCountLabel": "Backups to keep",
+  "BackupCountHint": "From 1 to 365.",
+  "Browse": "Browse…",
+  "ChooseDatabaseTitle": "Choose the history file",
+  "ChooseBackupFolderTitle": "Choose the backup folder",
+  "DatabaseFileFilter": "SQLite database (*.db)|*.db|All files (*.*)|*.*",
+  "RestoreDefaults": "Restore default values",
+  "DefaultsRestored": "Default advanced values restored. Press Save and apply to confirm them.",
+  "SettingsFileLabel": "Settings",
+
+  "MaintenanceSection": "History maintenance",
+  "MaintenanceDescription": "Check, back up or repair the database where the protection records the blocked sites.",
+  "DatabaseInfo": "{0} · {1} · modified on {2}",
+  "DatabaseMissing": "The database does not exist yet: it is created when the protection records the first block.",
+  "IntegrityCheck": "Check integrity",
+  "CreateBackup": "Create backup",
+  "RepairDatabase": "Repair",
+  "ResetDatabase": "Delete history",
+  "IntegrityOk": "The database is intact.",
+  "IntegrityInvalid": "The database is damaged: use Repair to recover it.",
+  "BackupCreated": "Backup created: {0}",
+  "RepairOk": "The database is intact and ready to use.",
+  "RepairRestored": "The database was damaged: it was restored from the newest valid backup.",
+  "RepairRecreated": "The database was damaged and no valid backup existed: it was recreated empty.",
+  "ResetTitle": "Delete the history?",
+  "ResetConfirm": "Every recorded block will be deleted. If the database is intact, a backup is created first.",
+  "ResetConfirmButton": "Delete history",
+  "ResetOk": "History deleted.",
+
+  "HistoryTitle": "Block history",
+  "HistoryDescription": "Sites blocked on this computer. Filters apply immediately.",
+  "Period": "Period",
+  "Period.24h": "Last 24 hours",
+  "Period.7d": "Last 7 days",
+  "Period.30d": "Last 30 days",
+  "Period.custom": "Custom dates",
+  "From": "From",
+  "To": "To",
+  "DomainSearch": "Search a site",
+  "CategoryFilter": "Category",
+  "AllCategories": "All categories",
+  "ResetFilters": "Reset filters",
+  "ExportCsv": "Export CSV",
+  "ExportHistory": "Export the history",
+  "CsvFileFilter": "CSV file (*.csv)|*.csv",
+  "HistoryExported": "Exported {0} blocks to {1}",
+  "HistoryLoadError": "Could not read the history",
+  "HistoryPageText": "Page {0} of {1}",
+  "HistoryEmpty": "No sites blocked in the chosen period.",
+  "HistoryEmptyFiltered": "No block matches the filters. Try resetting them.",
+  "PreviousPage": "Previous",
+  "NextPage": "Next",
+  "ColumnWhen": "When",
+  "ColumnSite": "Site",
+  "ColumnCategory": "Category",
+  "DetailTitle": "Details",
+  "DetailSite": "Blocked site",
+  "DetailCategory": "Blocked by category",
+  "DetailWhen": "When",
+  "DetailExplanation": "The request was blocked: the site did not open on this computer.",
+  "NoHistorySelection": "Select a block in the table to see its details.",
+
+  "ValidationRefreshInterval": "Refresh interval",
+  "ValidationDnsAddress": "Enter the IP address of the DNS server (IPv4 or IPv6), with an optional port.",
+  "ValidationDnsLoop": "The DNS server cannot be the local ParentalControl filter: enter an external server, for example 1.1.1.1.",
+  "ValidationDatabasePath": "Enter the full path of the file, for example C:\\ProgramData\\ParentalControl\\data\\tracking.db.",
+  "ValidationBackupDirectory": "Enter the full path of a folder, for example C:\\ProgramData\\ParentalControl\\backups.",
+  "ValidationBackupCount": "Backups to keep",
+  "ValidationDomain": "Enter a valid site name, for example example.com.",
+  "ValidationWholeNumber": "{0}: enter a whole number.",
+  "ValidationRange": "{0}: enter a value from {1} to {2}.",
+  "ValidationCategoryName": "Give the category a name.",
+  "ValidationCategoryNameFormat": "Use 1 to 40 characters: letters, digits, spaces, dots, hyphens and underscores.",
+  "ValidationCategoryNameReserved": "This name is reserved for a predefined category: choose another one.",
+  "ValidationCategoryNameTaken": "A category with this name already exists.",
+  "ValidationCategoryUrl": "Invalid address: {0}. Use an address starting with http:// or https://.",
+  "ValidationCategoryNoSources": "A category that is on needs at least one list of sites.",
+  "ValidationCategoryProblem": "{0}: {1}"
 }

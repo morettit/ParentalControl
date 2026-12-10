@@ -1,0 +1,339 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using ParentalControl.Management;
+using ParentalControl.Tracking;
+using ParentalControl.UI.WPF;
+
+namespace ParentalControl.Tests;
+
+// Builds a MainViewModel whose every dependency is a fake: no dialog, process, network
+// probe, user profile or installed protection of the real computer is ever touched.
+internal sealed class ViewModelHarness : IDisposable
+{
+    public ViewModelHarness()
+    {
+        SettingsPath = Directory.Combine("appsettings.json");
+        PreferencesPath = Directory.Combine(Path.Combine("profile", "ui-preferences.json"));
+        // By default waiting only moves the clock, so polling loops end at once.
+        Delay = (delay, _) =>
+        {
+            Now += delay;
+            return Task.CompletedTask;
+        };
+        WriteSettings();
+    }
+
+    public TemporaryDirectory Directory { get; } = new();
+    public string SettingsPath { get; }
+    public string PreferencesPath { get; }
+    public FakeTaskScheduler Scheduler { get; } = new();
+    public FakeDialogs Dialogs { get; } = new();
+    public FakeSession Session { get; } = new();
+    public FakeDnsProbe Dns { get; } = new();
+    public FakeHistory? History { get; set; }
+    public FakeMaintenance? Maintenance { get; set; }
+    public Func<string>? ResolveSettingsPath { get; set; }
+    public string? StartupLanguage { get; set; }
+    public bool CanModify { get; set; } = true;
+    public DateTimeOffset Now { get; set; } = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+    public Func<TimeSpan, CancellationToken, Task> Delay { get; set; }
+
+    public MainViewModel Create()
+    {
+        return new MainViewModel(new MainViewModelServices
+        {
+            ResolveSettingsPath = () => ResolveSettingsPath?.Invoke() ?? SettingsPath,
+            TaskScheduler = Scheduler,
+            Dialogs = Dialogs,
+            Session = Session,
+            Preferences = new UserPreferences(PreferencesPath),
+            DnsProbe = Dns,
+            StartupLanguage = StartupLanguage,
+            CanModifySettings = path => CanModify && InstallationPaths.CanModifySettings(path),
+            CreateMaintenance = options =>
+                (ITrackingMaintenanceService?)Maintenance ?? new TrackingMaintenanceService(options),
+            CreateHistory = options => (ITrackingQueryService?)History ?? new TrackingQueryService(options),
+            UtcNow = () => Now,
+            Delay = (delay, cancellationToken) => Delay(delay, cancellationToken)
+        });
+    }
+
+    public void WriteSettings(Action<JsonObject>? customize = null)
+    {
+        var categories = new JsonObject();
+        // Deliberately not in display order: the editor sorts the predefined categories.
+        foreach (var name in new[] { "tracking", "social", "fakenews", "malware", "gambling", "adult" })
+        {
+            categories[name] = new JsonObject
+            {
+                ["Enabled"] = false,
+                ["Urls"] = new JsonArray(JsonValue.Create($"https://lists.example/{name}.txt"))
+            };
+        }
+        categories["adult"]!["Notes"] = "kept";
+
+        var root = new JsonObject
+        {
+            ["Custom"] = "kept",
+            ["ParentalControl"] = new JsonObject
+            {
+                ["BlockedDomains"] = new JsonArray(),
+                ["CategoryLists"] = categories,
+                ["RefreshIntervalMinutes"] = 60,
+                ["UpdateHostsFile"] = true,
+                ["Tracking"] = new JsonObject
+                {
+                    ["Enabled"] = true,
+                    ["DatabasePath"] = Directory.Combine("tracking.db"),
+                    ["BackupDirectory"] = Directory.Combine("backups"),
+                    ["BackupCount"] = 3,
+                    ["SchemaVersion"] = 2,
+                    ["DnsPort"] = 5300,
+                    ["UpstreamDns"] = "1.1.1.1"
+                },
+                ["Ui"] = new JsonObject { ["Language"] = "it-IT" }
+            }
+        };
+        customize?.Invoke(root);
+        File.WriteAllText(SettingsPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    public JsonNode ReadSettings()
+    {
+        return JsonNode.Parse(File.ReadAllText(SettingsPath))!;
+    }
+
+    public void Dispose()
+    {
+        foreach (var file in System.IO.Directory.GetFiles(Directory.Path, "*", SearchOption.AllDirectories))
+        {
+            File.SetAttributes(file, FileAttributes.Normal);
+        }
+        Directory.Dispose();
+    }
+}
+
+internal sealed class FakeTaskScheduler : ITaskSchedulerService
+{
+    public ProtectionInstallation Installation { get; set; }
+    public bool InstallResult { get; set; } = true;
+    public bool RemoveResult { get; set; } = true;
+    public Exception? Failure { get; set; }
+    public Action? OnInstall { get; set; }
+    public Action? OnRemove { get; set; }
+    public int InstallCalls { get; private set; }
+    public int RemoveCalls { get; private set; }
+    public int QueryCalls { get; private set; }
+
+    public Task<ProtectionInstallation> GetInstallationAsync(CancellationToken cancellationToken = default)
+    {
+        QueryCalls++;
+        return Failure is null
+            ? Task.FromResult(Installation)
+            : Task.FromException<ProtectionInstallation>(Failure);
+    }
+
+    public Task<bool> InstallAsync(CancellationToken cancellationToken = default)
+    {
+        InstallCalls++;
+        if (Failure is not null)
+        {
+            return Task.FromException<bool>(Failure);
+        }
+        OnInstall?.Invoke();
+        return Task.FromResult(InstallResult);
+    }
+
+    public Task<bool> RemoveAsync(CancellationToken cancellationToken = default)
+    {
+        RemoveCalls++;
+        if (Failure is not null)
+        {
+            return Task.FromException<bool>(Failure);
+        }
+        OnRemove?.Invoke();
+        return Task.FromResult(RemoveResult);
+    }
+}
+
+internal sealed class FakeDialogs : IUserDialogs
+{
+    public bool ConfirmAnswer { get; set; }
+    public SaveChangesChoice SaveChoice { get; set; } = SaveChangesChoice.Cancel;
+    public string? SaveFilePath { get; set; }
+    public string? FolderPath { get; set; }
+    public List<string> Confirmations { get; } = [];
+    public int SaveQuestions { get; private set; }
+    public string? LastFileName { get; private set; }
+    public string? LastInitialDirectory { get; private set; }
+    public bool? LastConfirmOverwrite { get; private set; }
+
+    public bool Confirm(string title, string message, string confirmText)
+    {
+        Confirmations.Add(title);
+        return ConfirmAnswer;
+    }
+
+    public SaveChangesChoice AskToSaveChanges(string title, string message)
+    {
+        SaveQuestions++;
+        return SaveChoice;
+    }
+
+    public string? ChooseSaveFile(
+        string title,
+        string filter,
+        string fileName,
+        string? initialDirectory,
+        bool confirmOverwrite)
+    {
+        LastFileName = fileName;
+        LastInitialDirectory = initialDirectory;
+        LastConfirmOverwrite = confirmOverwrite;
+        return SaveFilePath;
+    }
+
+    public string? ChooseFolder(string title, string? initialDirectory)
+    {
+        LastInitialDirectory = initialDirectory;
+        return FolderPath;
+    }
+}
+
+internal sealed class FakeSession : IDesktopSession
+{
+    public bool IsElevated { get; set; }
+    public bool RestartResult { get; set; }
+    public string? RestartLanguage { get; private set; }
+    public bool ShutdownCalled { get; private set; }
+
+    public bool RestartAsAdministrator(string language)
+    {
+        RestartLanguage = language;
+        return RestartResult;
+    }
+
+    public void Shutdown()
+    {
+        ShutdownCalled = true;
+    }
+}
+
+internal sealed class FakeDnsProbe : IDnsProbe
+{
+    public bool Responding { get; set; } = true;
+    // When set, the probe answers only once this task completes.
+    public Task<bool>? Pending { get; set; }
+    public IPEndPoint? LastEndpoint { get; private set; }
+
+    public Task<bool> IsRespondingAsync(IPEndPoint endpoint, CancellationToken cancellationToken = default)
+    {
+        LastEndpoint = endpoint;
+        return Pending ?? Task.FromResult(Responding);
+    }
+}
+
+// An in-memory history with the filtering semantics of the SQLite store.
+internal sealed class FakeHistory : ITrackingQueryService
+{
+    public List<TrackingRecord> Records { get; } = [];
+    public List<HistoryFilter> Queries { get; } = [];
+    public Func<HistoryFilter, Task>? BeforeQuery { get; set; }
+    public Exception? Failure { get; set; }
+    public int Exports { get; private set; }
+
+    public void Add(DateTimeOffset timestamp, string domain, string category)
+    {
+        Records.Add(new TrackingRecord(timestamp, domain, category, "hosts-blocklist", true));
+    }
+
+    public async Task<HistoryQueryResult> QueryAsync(
+        HistoryFilter filter,
+        int limit,
+        int offset,
+        CancellationToken cancellationToken = default)
+    {
+        Queries.Add(filter);
+        if (BeforeQuery is not null)
+        {
+            await BeforeQuery(filter);
+        }
+        if (Failure is not null)
+        {
+            throw Failure;
+        }
+
+        var matching = Filter(filter).OrderByDescending(record => record.Timestamp).ToArray();
+        var topCategories = matching
+            .GroupBy(record => record.Category)
+            .Select(group => new HistoryAggregate(group.Key, group.Count()))
+            .OrderByDescending(aggregate => aggregate.Count)
+            .ThenBy(aggregate => aggregate.Name, StringComparer.Ordinal)
+            .ToArray();
+        return new HistoryQueryResult(
+            new HistorySummary(
+                matching.Length,
+                matching.Count(record => record.Blocked),
+                matching.Count(record => !record.Blocked),
+                matching.Select(record => record.Domain).Distinct().Count()),
+            matching.Skip(offset).Take(limit).ToArray(),
+            topCategories,
+            []);
+    }
+
+    public Task<IReadOnlyCollection<string>> ReadFilterOptionsAsync(
+        string column,
+        CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<IReadOnlyCollection<string>>(
+            Records.Select(record => record.Category).Distinct().ToArray());
+    }
+
+    public Task<IReadOnlyCollection<TrackingRecord>> ExportAsync(
+        HistoryFilter filter,
+        CancellationToken cancellationToken = default)
+    {
+        Exports++;
+        return Task.FromResult<IReadOnlyCollection<TrackingRecord>>(Filter(filter).ToArray());
+    }
+
+    private IEnumerable<TrackingRecord> Filter(HistoryFilter filter)
+    {
+        return Records.Where(record =>
+            record.Timestamp >= filter.SinceUtc &&
+            record.Timestamp <= filter.UntilUtc &&
+            (filter.Domain is null || record.Domain.Contains(filter.Domain, StringComparison.OrdinalIgnoreCase)) &&
+            (filter.Category is null || record.Category == filter.Category) &&
+            (filter.Blocked is null || record.Blocked == filter.Blocked));
+    }
+}
+
+internal sealed class FakeMaintenance : ITrackingMaintenanceService
+{
+    public bool IntegrityResult { get; set; } = true;
+    public string BackupPath { get; set; } = @"C:\backups\tracking-1.db";
+    public SQLiteRecoveryResult RepairResult { get; set; } = SQLiteRecoveryResult.Repaired;
+    public int ResetCalls { get; private set; }
+
+    public Task<bool> IntegrityCheckAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(IntegrityResult);
+    }
+
+    public Task<string> BackupAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(BackupPath);
+    }
+
+    public Task<SQLiteRecoveryResult> RepairAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(RepairResult);
+    }
+
+    public Task ResetAsync(CancellationToken cancellationToken = default)
+    {
+        ResetCalls++;
+        return Task.CompletedTask;
+    }
+}

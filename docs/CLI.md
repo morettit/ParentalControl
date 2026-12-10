@@ -54,13 +54,20 @@ elevati. `--uninstall-task` elimina solo il task gestito dall'applicazione.
 `--uninstall-service` ferma e elimina il servizio.
 
 Entrambi i comandi di installazione copiano prima l'applicazione in
-`C:\Program Files\ParentalControl`. La UI installa e rimuove il task eseguendo
-`--install-task` e `--uninstall-task` con la richiesta di elevazione UAC.
+`C:\Program Files\ParentalControl`. La UI attiva la protezione eseguendo `--install-task` e la
+disattiva con `--uninstall-service` se è installata come servizio, altrimenti con
+`--uninstall-task`, sempre con la richiesta di elevazione UAC.
 
 Il task e il servizio rileggono `C:\Program Files\ParentalControl\appsettings.json` entro pochi
 secondi da ogni salvataggio: non serve reinstallarli né riavviarli, salvo per cambiare
 `Tracking.DnsPort`. Una reinstallazione aggiorna l'applicazione ma conserva il file delle
 impostazioni già presente.
+
+Accanto al file delle impostazioni il task o il servizio scrivono `status.json`: quando hanno
+letto le impostazioni, quando hanno finito di applicarle, quando hanno aggiornato gli elenchi e
+quanti domini bloccano. L'interfaccia lo usa per confermare che un salvataggio è in vigore. Il
+file è solo informativo: un errore di scrittura non ferma la protezione e le reinstallazioni non
+lo copiano.
 
 ## Comandi del database
 

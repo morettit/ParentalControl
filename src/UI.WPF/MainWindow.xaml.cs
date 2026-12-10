@@ -1,40 +1,77 @@
+using System.ComponentModel;
 using System.Windows;
-using System.Windows.Controls;
+using System.Windows.Automation.Peers;
+using System.Windows.Markup;
+using System.Windows.Threading;
 
 namespace ParentalControl.UI.WPF;
 
+// Window glue only: every decision lives in MainViewModel.
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    private readonly MainViewModel _viewModel;
+
+    public MainWindow(MainViewModel viewModel)
     {
         InitializeComponent();
-        DataContext = new MainViewModel();
+        _viewModel = viewModel;
+        DataContext = viewModel;
+        ApplyLanguage();
+        viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        viewModel.FocusRequested += OnFocusRequested;
+        Loaded += OnLoaded;
     }
 
-    private void Navigation_Checked(object sender, RoutedEventArgs e)
+    public void ScrollToMaintenance()
     {
-        if (sender is not RadioButton radio ||
-            !TryGetNavigationIndex(radio.Tag, out var index))
-        {
-            return;
-        }
+        MaintenanceSection.BringIntoView();
+    }
 
-        if (MainTabs is not null)
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!_viewModel.ConfirmPendingChanges())
         {
-            MainTabs.SelectedIndex = index;
+            e.Cancel = true;
+        }
+        base.OnClosing(e);
+    }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        await _viewModel.InitializeAsync();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.PropertyName) ||
+            e.PropertyName == nameof(MainViewModel.SelectedLanguage))
+        {
+            ApplyLanguage();
+        }
+        if (e.PropertyName == nameof(MainViewModel.StatusText))
+        {
+            // Screen readers announce the new message without moving the focus.
+            var peer = UIElementAutomationPeer.FromElement(StatusMessage)
+                       ?? UIElementAutomationPeer.CreatePeerForElement(StatusMessage);
+            peer?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
         }
     }
 
-    public static bool TryGetNavigationIndex(object? tag, out int index)
+    // Dates and numbers shown by the bindings follow the interface language.
+    private void ApplyLanguage()
     {
-        if (tag is string indexText &&
-            int.TryParse(indexText, out index) &&
-            index is >= 0 and <= 4)
-        {
-            return true;
-        }
+        Language = XmlLanguage.GetLanguage(_viewModel.SelectedLanguage);
+    }
 
-        index = -1;
-        return false;
+    private void OnFocusRequested(object? sender, string elementName)
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
+        {
+            if (FindName(elementName) is FrameworkElement element)
+            {
+                element.BringIntoView();
+                element.Focus();
+            }
+        });
     }
 }

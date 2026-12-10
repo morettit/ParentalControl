@@ -48,12 +48,18 @@ in the executable.
 The startup task runs as SYSTEM and starts at boot.
 The service command registers or removes the automatic Windows service.
 Both installation commands first copy the application to `C:\Program Files\ParentalControl`.
-The UI installs and removes the task by running `--install-task` and `--uninstall-task` with a
-UAC elevation prompt.
+The UI turns the protection on by running `--install-task` and turns it off with
+`--uninstall-service` when it is installed as a service, otherwise with `--uninstall-task`, always
+with a UAC elevation prompt.
 
 The task and the service read `C:\Program Files\ParentalControl\appsettings.json` again within a
 few seconds of every save: there is no need to reinstall or restart them, except to change
 `Tracking.DnsPort`. Reinstalling updates the application but keeps the existing settings file.
+
+Next to the settings file the task or the service writes `status.json`: when they read the
+settings, when they finished applying them, when they updated the lists and how many domains they
+block. The UI uses it to confirm that a save is in effect. The file is informational only: a write
+error never stops the protection and reinstalls do not copy it.
 
 ## Database commands
 

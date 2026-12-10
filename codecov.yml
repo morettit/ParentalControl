@@ -12,6 +12,8 @@ coverage:
 ignore:
   - "src/Application/Program.cs"
   - "src/UI.WPF/App.xaml.cs"
+  - "src/UI.WPF/MainWindow.xaml.cs"
+  - "src/UI.WPF/Desktop/**"
   - "src/Windows/WindowsRegistration.cs"
   - "src/Tests/**"
   - "src/Tests.SAST/**"

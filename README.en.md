@@ -371,36 +371,46 @@ Complete CLI command, privilege, exit-code and example documentation is availabl
 ## WPF interface
 
 The WPF interface communicates with the Management project and does not access SQLite,
-firewall, DNS or hosts directly. Screens, UML sequence/components/classes and BPMN are in
+firewall, DNS or hosts directly. Pages, saving, permissions, accessibility and diagrams are in
 [docs/UI.en.md](docs/UI.en.md), with [Italian](docs/UI.md),
 [French](docs/UI.fr.md) and [Spanish](docs/UI.es.md) variants.
 
-The UI includes a language selector for Italian, English, Spanish and French. The choice is saved in `ParentalControl.Ui.Language`.
+The interface has four pages: Overview, Protection, History and Settings, which includes the
+history maintenance. Changes are saved explicitly with **Save and apply** (Ctrl+S) and the
+protection applies them without restarts, confirming it in the message bar. Without administrator
+rights the settings are read-only, with a **Restart as administrator** button. The language
+(Italian, English, Spanish or French) is a personal preference of each Windows user and does not
+change `appsettings.json`.
 
 ### WPF screenshots
 
-**Dashboard**
+**Overview**
 
-![WPF dashboard](docs/screenshots/ui-dashboard.png)
+![WPF overview](docs/screenshots/ui-dashboard.png)
 
-**Protection, Settings, Database and History**
+**Protection and History**
 
 ![WPF protection](docs/screenshots/ui-protection.png)
-![WPF settings](docs/screenshots/ui-settings.png)
-
-![WPF database](docs/screenshots/ui-database.png)
 
 ![WPF history](docs/screenshots/ui-history.png)
+
+**Settings and maintenance**
+
+![WPF settings](docs/screenshots/ui-settings.png)
+
+![WPF maintenance](docs/screenshots/ui-maintenance.png)
 
 ## SAST and coverage
 
 The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The updated measurement reports:
 
-- 231 passing functional tests;
+- 303 passing functional tests;
 - 11 passing SAST tests;
-- 81.0% line coverage and 68.9% branch coverage across all production code;
-- 87.0% line coverage and 73.3% branch coverage excluding non-testable integration code
-  (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`), as in SonarCloud and Codecov;
+- 85.9% line coverage and 77.4% branch coverage across all production code;
+- 93.3% line coverage and 82.7% branch coverage excluding non-testable integration code
+  (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and
+  `WindowsRegistration.cs`), as in SonarCloud and Codecov;
+- `MainViewModel`: 98.2%;
 - `SQLiteTrackingStore`: 98.6%;
 - `SQLiteRecoveryService`: 95.3%;
 - `CategoryListDownloader`: 99.0%;
@@ -414,9 +424,9 @@ SAST findings and applied fixes are documented in
 [docs/SECURITY-REVIEW.en.md](docs/SECURITY-REVIEW.en.md).
 
 The solution is considered effectively covered only at or above 80% line coverage and
-80% branch coverage across production source code. The line target is met on testable code;
-branches are still below 80% and the remainder requires Windows integration tests for the
-installer, firewall, service and WPF window.
+80% branch coverage across production source code. Both targets are met on testable code; across
+all production code lines are above 80% while branches are at 77.4%: the remainder requires
+Windows integration tests for the installer, firewall, service and WPF windows.
 
 Coverage reports:
 [English](docs/README.coverage.en.md) |

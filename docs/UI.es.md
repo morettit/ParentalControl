@@ -4,174 +4,336 @@
 
 ## Índice
 
-- [Descripción general](#descripción-general)
+- [Resumen](#resumen)
+- [Páginas](#páginas)
+- [Guardar y aplicar la configuración](#guardar-y-aplicar-la-configuración)
+- [Solo lectura y permisos](#solo-lectura-y-permisos)
 - [Idioma](#idioma)
-- [Idioma](#idioma)
-- [Pantallas](#pantallas)
-- [Flujo operativo](#flujo-operativo)
-- [Componentes UML](#componentes-uml)
-- [Clases UML](#clases-uml)
-- [Diagrama BPMN](#diagrama-bpmn)
-- [Permisos](#permisos)
+- [Teclado y accesibilidad](#teclado-y-accesibilidad)
+- [Arquitectura](#arquitectura)
+- [Pruebas](#pruebas)
 
-## Descripción general
+## Resumen
 
-La UI WPF usa .NET 10 y se comunica con `ParentalControl.Management`.
-No accede directamente a SQLite, netsh, sc.exe, firewall o hosts.
+La interfaz usa WPF sobre .NET 10 y se comunica solo con el proyecto `ParentalControl.Management`:
+nunca accede directamente a SQLite, netsh, sc.exe, el firewall o el archivo hosts.
+
+La ventana tiene cuatro páginas, que se abren desde el menú lateral o con Ctrl+1…Ctrl+4:
+
+| Página | Contenido |
+|---|---|
+| Resumen | estado de la protección y actividad de los últimos 7 días |
+| Protección | categorías y sitios que bloquear |
+| Historial | sitios bloqueados, con filtros y exportación |
+| Configuración | actualización de las listas, valores avanzados y mantenimiento del historial |
+
+Abajo, la barra de mensajes muestra el resultado de la última operación, con un icono distinto para
+información, confirmaciones, avisos y errores, y la ruta del archivo de configuración en uso.
+
+## Páginas
+
+### Resumen
+
+![Resumen WPF](screenshots/ui-dashboard.png)
+
+El panel superior resume el estado de la protección con un título, un icono y un color:
+
+| Estado | Cuándo | Acción propuesta |
+|---|---|---|
+| Comprobando la protección | al iniciar, antes de la primera comprobación | ninguna |
+| La protección no está activa | no están instalados ni el servicio ni la tarea de inicio | Activar la protección |
+| La protección no responde | está instalada, pero el filtro DNS local no responde | Volver a comprobar |
+| No se bloquea ningún sitio | está activa, pero sin categorías activas ni sitios añadidos a mano | Elegir qué bloquear |
+| Este equipo está protegido | está activa, el filtro responde y hay algo que bloquear | Actualizar |
+
+La comprobación consulta `sc.exe` y `schtasks.exe` para saber si la protección está instalada como
+servicio o como tarea de inicio y después envía una consulta DNS de prueba al filtro local
+(`127.0.0.1`, puerto `Tracking.DnsPort`). Cuando la protección está instalada también aparece
+**Desactivar**, que pide confirmación.
+
+Debajo, *Actividad de los últimos 7 días* muestra los sitios bloqueados hoy y en los últimos 7 días,
+la categoría más bloqueada y los cinco últimos bloqueos con la hora relativa ("hace 5 min"). Desde
+aquí se abre el historial completo o se pasa a **Bloquear un sitio**.
+
+### Protección
+
+![Protección WPF](screenshots/ui-protection.png)
+
+A la izquierda, la lista de categorías, cada una con un interruptor Activa/Desactivada; a la
+derecha, el detalle de la categoría seleccionada con sus listas de sitios (una dirección http o
+https por línea).
+
+Las categorías predefinidas tienen una clave fija, que también es el valor registrado en el
+historial, y un nombre traducido al idioma de la interfaz:
+
+| Clave | Nombre | Recomendada |
+|---|---|---|
+| `adult` | Contenido para adultos | sí |
+| `gambling` | Juegos de azar | sí |
+| `malware` | Sitios peligrosos | sí |
+| `fakenews` | Noticias falsas | sí |
+| `social` | Redes sociales | no |
+| `tracking` | Telemetría de Microsoft (datos de uso de Windows y Office) | no |
+
+Las categorías predefinidas no se pueden renombrar ni quitar. **Añadir categoría** crea una
+categoría personalizada con un nombre libre: de 1 a 40 letras, números, espacios, puntos, guiones y
+guiones bajos, distinto del de las demás categorías y de las claves predefinidas (incluida
+`configured`, usada para los sitios añadidos a mano). Una categoría activa necesita al menos una
+lista.
+
+Todas las categorías están desactivadas de forma predeterminada. **Usar las categorías
+recomendadas** (y **Elegir qué bloquear** en el resumen) activa las cuatro categorías recomendadas
+sin guardarlas: la elección solo se aplica con **Guardar y aplicar**.
+
+*Sitios bloqueados a mano* bloquea un dominio fuera de las categorías; también se bloquean sus
+subdominios. Se puede pegar la dirección completa de una página: solo se conserva el nombre del
+sitio, en minúsculas y sin duplicados. Cada sitio se quita con el botón junto a su nombre.
+
+### Historial
+
+![Historial WPF](screenshots/ui-history.png)
+
+La protección solo registra los sitios bloqueados, así que el historial no tiene resultado ni
+origen. Los filtros se aplican al instante: período (24 horas, 7 días, 30 días o fechas
+personalizadas; las fechas invertidas se intercambian), búsqueda del sitio (tras una breve pausa al
+escribir) y categoría. Los resultados se dividen en páginas de 25 filas, con la tabla Cuándo / Sitio
+/ Categoría y un panel de detalle con el sitio, la categoría y la fecha completa.
+
+**Exportar CSV** guarda todas las filas que coinciden con los filtros con las columnas `Timestamp`,
+`Domain`, `Category` (clave) y `CategoryName` (nombre traducido); los valores que una hoja de
+cálculo interpretaría como fórmulas se neutralizan. El historial se lee con una conexión de solo
+lectura: consultarlo no crea copias de seguridad ni modifica la base de datos.
+
+### Configuración
+
+![Configuración WPF](screenshots/ui-settings.png)
+
+- **General**: cada cuántos minutos se vuelven a descargar las listas (de 5 a 1440).
+- **Avanzado** (sección plegable): servidor DNS que recibe las solicitudes permitidas (dirección IP
+  con puerto opcional, distinta del filtro local), archivo del historial y carpeta de copias de
+  seguridad con **Examinar…**, número de copias que conservar (de 1 a 365) y **Restablecer valores
+  predeterminados**.
+
+![Mantenimiento WPF](screenshots/ui-maintenance.png)
+
+- **Mantenimiento del historial**: ruta, tamaño y fecha de modificación de la base de datos, y
+  después **Comprobar integridad** (`PRAGMA integrity_check`), **Crear copia de seguridad**,
+  **Reparar** (migración del esquema, restauración de la última copia válida o recreación vacía, con
+  el resultado indicado en el mensaje) y **Borrar historial**, que pide confirmación y, si la base
+  de datos está íntegra, antes crea una copia de seguridad.
+
+## Guardar y aplicar la configuración
+
+Los cambios se quedan en la interfaz hasta que se guardan. Una barra inferior indica qué ha cambiado
+(por ejemplo "2 cambios sin guardar: servidor DNS, Juegos de azar") con dos botones:
+
+- **Descartar cambios** vuelve a cargar la configuración guardada;
+- **Guardar y aplicar** (Ctrl+S) comprueba los valores y, si son válidos, guarda.
+
+Si un valor no es válido no se guarda nada: el mensaje explica qué corregir y la interfaz abre la
+página y el campo que hay que arreglar. Antes de cerrar la ventana, activar o desactivar la
+protección o reiniciar como administrador, los cambios sin guardar se ofrecen con **Guardar**,
+**No guardar** y **Cancelar**.
+
+Al guardar se sustituye `appsettings.json` de forma atómica, se conservan los valores que la
+interfaz no gestiona y la versión anterior se guarda como `appsettings.json.backup-<timestamp>`
+(últimas 10 copias). El idioma nunca se escribe en el archivo.
+
+Si mientras tanto el archivo ha sido sustituido, por ejemplo por una instalación iniciada desde otra
+ventana, o modificado por otro programa, el guardado no lo sobrescribe: la interfaz vuelve a cargar
+la configuración y pide repetir los cambios. Mientras se activa o desactiva la protección la
+configuración no se puede modificar, porque la CLI puede moverla a la carpeta protegida.
+
+Después de guardar, la barra de mensajes sigue a la protección, sin reinicios:
+
+1. *Esperando a que la protección la aplique…*;
+2. *La protección ha recibido la configuración y está actualizando las listas…*;
+3. *La protección aplicó la configuración a las 10:32.*
+
+La interfaz lee `status.json`, que el servicio o la tarea de inicio escriben junto al archivo de
+configuración (ver [CLI.es.md](CLI.es.md)). Si no hay confirmación tras dos minutos aparece un
+aviso; si la protección no está instalada, el mensaje recuerda que la configuración se usará cuando
+se active.
+
+Tras la primera instalación, la interfaz lee y guarda
+`C:\Program Files\ParentalControl\appsettings.json`, el archivo que usa la protección; antes usa
+`appsettings.json` junto al ejecutable, que la instalación copia como configuración inicial. La
+copia instalada se conserva tras la eliminación y ninguna reinstalación o actualización la
+sobrescribe. El puerto del filtro DNS local no se puede cambiar desde la interfaz, porque Windows
+consulta los servidores DNS de los adaptadores de red solo en el puerto 53: un valor
+`Tracking.DnsPort` escrito a mano se conserva.
+
+## Solo lectura y permisos
+
+Solo los administradores pueden modificar la carpeta instalada. Si el archivo de configuración no
+se puede modificar, la interfaz lo abre en solo lectura: los campos se desactivan y una barra lo
+explica con el botón **Reiniciar como administrador**, que vuelve a abrir la interfaz mediante la
+solicitud UAC con el idioma elegido.
+
+Si el archivo de configuración no es válido (JSON mal formado o un valor del tipo incorrecto), la
+interfaz muestra los valores predeterminados en solo lectura, explica el problema y nunca sobrescribe
+el archivo: hay que corregirlo a mano o restaurar una copia de seguridad.
+
+**Activar la protección** ejecuta `ParentalControl.exe --install-task`; **Desactivar** ejecuta
+`--uninstall-service` o `--uninstall-task` según cómo esté instalada y restaura el DNS de los
+adaptadores de red. Ambos piden elevación UAC; la CLI debe estar en la misma carpeta que la
+interfaz. La comprobación y las copias de seguridad de la base de datos también funcionan sin
+elevación si los permisos de la carpeta de datos lo permiten.
 
 ## Idioma
 
-La barra superior permite elegir italiano, inglés, español y francés.
-La selección se guarda en `ParentalControl.Ui.Language` dentro de `appsettings.json`.
-Los idiomas se configuran en `ParentalControl.Ui.Languages` del mismo archivo.
-Cada entrada contiene el código cultural, el nombre mostrado y el nombre del
-PNG de bandera. Los textos se cargan desde
-`src/UI.WPF/Localization/Locales/<cultura>.json`; añadir un idioma solo requiere
-una entrada de configuración y su archivo JSON, sin recompilar el código WPF.
-Los archivos o claves que falten usan italiano como respaldo.
+El selector superior ofrece italiano, inglés, español y francés. El idioma es una preferencia
+personal de cada usuario de Windows, guardada en
+`%LOCALAPPDATA%\ParentalControl\ui-preferences.json`: cambiarlo no requiere permisos y no modifica
+la configuración compartida. Al iniciar, el idioma se elige en este orden:
 
-Cada archivo `Localization/Locales/<cultura>.json` puede definir:
+1. el argumento `--ui-language <cultura>` (usado al reiniciar como administrador);
+2. la preferencia del usuario;
+3. `ParentalControl.Ui.Language` en `appsettings.json`, como valor inicial para usuarios nuevos;
+4. italiano.
 
-- `Name`: nombre mostrado en el selector;
-- `Flag`: nombre de imagen local, ruta absoluta/relativa, URI `file://` o URI `pack://`.
+Las fechas y horas se muestran en hora local y en el formato del idioma elegido; los nombres de las
+categorías predefinidas también se traducen.
 
-Los metadatos del idioma prevalecen sobre `ParentalControl.Ui.Languages`
-en `appsettings.json`. Las imágenes relativas se buscan primero en el directorio
-de instalación y después en `Assets/Flags`; si no existen, se usa el globo.
+Los idiomas se enumeran en `ParentalControl.Ui.Languages`; cada entrada contiene el código de
+cultura, el nombre visible y el nombre de la bandera PNG. Los textos se cargan desde
+`src/UI.WPF/Localization/Locales/<cultura>.json`: para añadir un idioma bastan la entrada de
+configuración y su archivo JSON, sin recompilar. Si falta el archivo o una clave se usa el italiano.
+Cada archivo de idioma también puede definir:
 
-## Pantallas
+- `Name`: nombre visible en el selector;
+- `Flag`: nombre de una imagen local, ruta absoluta o relativa, URI `file://` o `pack://`.
 
-### Validación de entradas
+Los metadatos del idioma prevalecen sobre `ParentalControl.Ui.Languages`. Las imágenes relativas se
+buscan en la carpeta de instalación y después en `Assets/Flags`; si faltan se usa el globo
+predeterminado.
 
-Los campos muestran errores en línea y bloquean el guardado hasta que sean válidos:
+## Teclado y accesibilidad
 
-- nombre de categoría;
-- URL HTTP/HTTPS;
-- dominio válido;
-- número entero dentro del rango;
-- rutas absolutas;
-- DNS upstream escrito como dirección IP con puerto opcional (`1.1.1.1` o `1.1.1.1:53`),
-  distinto del propio proxy local.
+| Teclas | Acción |
+|---|---|
+| Ctrl+1 … Ctrl+4 | abre Resumen, Protección, Historial, Configuración |
+| Ctrl+S | guarda y aplica los cambios |
+| F5 | actualiza el estado, o el historial si está abierto |
+| Intro en el campo del sitio | bloquea el sitio |
+| Esc en las ventanas de confirmación | cancela |
 
-Los mensajes de validación están traducidos en todos los idiomas disponibles.
+- La barra de mensajes es una región activa: los lectores de pantalla anuncian cada mensaje nuevo
+  sin mover el foco.
+- Los títulos de página y de sección se exponen como encabezados; cada campo está asociado a su
+  etiqueta y su mensaje de error se lee como texto de ayuda del campo.
+- Los interruptores son casillas con el nombre de su categoría; las filas de la tabla, los elementos
+  de las listas y los botones para quitar sitios tienen nombres legibles. Los iconos se ocultan a
+  los lectores de pantalla.
+- El foco del teclado siempre es visible. El texto tiene un contraste de al menos 4,5:1, los bordes
+  de los campos y los interruptores de al menos 3:1, y los estados siempre usan icono y texto además
+  del color.
+- En las confirmaciones destructivas (desactivar, borrar el historial) el botón predeterminado es
+  Cancelar.
 
-- estado protección/tarea;
-- integrity check;
-- backup;
-- repair: restaura la copia válida más reciente o recrea una base vacía e indica qué hizo;
-- reset;
-- instalar/eliminar tarea: se ejecutan `ParentalControl.exe --install-task` y
-  `--uninstall-task` con la solicitud UAC; la CLI debe estar en la misma carpeta que la UI y
-  copia la aplicación en `C:\Program Files\ParentalControl` antes de crear la tarea SYSTEM.
-
-Mientras un comando se ejecuta, su botón queda deshabilitado; cualquier error se muestra en la
-barra de estado. La configuración se guarda reemplazando `appsettings.json` de forma atómica; el
-archivo anterior se conserva como `appsettings.json.backup-<fecha>` (últimas 10 copias).
-
-### Archivo de configuración y aplicación inmediata
-
-- Tras la primera instalación, incluso sin volver a abrir la interfaz, la UI lee y guarda
-  `C:\Program Files\ParentalControl\appsettings.json`, el archivo que usa el servicio; antes usa
-  `appsettings.json` junto al ejecutable, que la instalación copia como configuración inicial. La
-  copia instalada se conserva al eliminar la tarea y nunca se sobrescribe al reinstalar o
-  actualizar.
-- Solo los administradores pueden modificar la carpeta instalada: sin elevación el guardado se
-  rechaza y la barra de estado pide ejecutar la interfaz como administrador.
-- El servicio aplica el archivo guardado en pocos segundos, sin reiniciar. Las listas se
-  descargan de nuevo solo si cambian dominios, categorías o la gestión del archivo hosts; idioma,
-  DNS upstream y seguimiento no requieren descargas.
-- El puerto del proxy DNS local no se puede cambiar desde la interfaz: Windows consulta los
-  servidores DNS de los adaptadores solo en el puerto 53. Un valor `Tracking.DnsPort` escrito a
-  mano en el archivo se conserva al guardar.
-
-## Capturas de pantalla
-
-### Panel principal
-![Panel WPF](screenshots/ui-dashboard.png)
-
-### Protección
-![Protección WPF](screenshots/ui-protection.png)
-
-### Configuración
-![Configuración WPF](screenshots/ui-settings.png)
-
-### Base de datos
-![Base de datos WPF](screenshots/ui-database.png)
-
-### Historial
-![Historial WPF](screenshots/ui-history.png)
-
-La página muestra un resumen de eventos, dominios distintos y categorías principales.
-Hay filtros por periodo, dominio, categoría, origen y resultado.
-Los resultados están paginados y al seleccionar una fila se muestran los detalles.
-El historial filtrado se puede exportar a CSV: la exportación contiene todas las filas que cumplen
-los filtros y neutraliza los valores que una hoja de cálculo interpretaría como fórmulas. El
-historial se lee con una conexión de solo lectura, por lo que consultarlo no crea copias ni
-modifica la base.
-
-## Flujo operativo
-
-```mermaid
-sequenceDiagram
-    actor Admin
-    participant UI as WPF
-    participant VM as MainViewModel
-    participant MGMT as Management
-    participant DB as SQLite
-
-    Admin->>UI: Selecciona acción
-    UI->>VM: Ejecuta comando
-    VM->>MGMT: Llama al servicio
-    MGMT->>DB: Integrity/Backup/Reset
-    MGMT-->>VM: Devuelve resultado
-    VM-->>UI: Actualiza StatusText
-```
-
-## Componentes UML
+## Arquitectura
 
 ```mermaid
 flowchart LR
-    Window["MainWindow"] --> ViewModel["MainViewModel"]
-    ViewModel --> Maintenance["TrackingMaintenanceService"]
-    ViewModel --> Query["TrackingQueryService"]
-    ViewModel --> TaskService["TaskSchedulerService"]
-    Maintenance --> Recovery["SQLiteRecoveryService"]
-    Query -->|solo lectura| Store["SQLite"]
-    TaskService --> Windows["ParentalControl.exe --install-task (UAC)"]
+    subgraph UI["ParentalControl.UI.WPF"]
+        Window["MainWindow (solo conexiones)"]
+        ViewModel["MainViewModel<br/>Settings · Protection · History"]
+        Services["MainViewModelServices"]
+        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>ConfirmationDialog · DesktopComposition"]
+        Preferences["UserPreferences"]
+    end
+
+    subgraph Management["ParentalControl.Management"]
+        TaskService["TaskSchedulerService"]
+        Probe["DnsProbe"]
+        Status["ServiceStatusFile"]
+        Query["TrackingQueryService"]
+        Maintenance["TrackingMaintenanceService"]
+    end
+
+    Window --> ViewModel
+    ViewModel --> Services
+    Desktop -->|diálogos y sesión| Services
+    Services --> Preferences
+    Services --> TaskService
+    Services --> Probe
+    Services --> Query
+    Services --> Maintenance
+    ViewModel -->|lee| Status
+    TaskService -->|"ParentalControl.exe (UAC)"| CLI["CLI"]
+    Query -->|solo lectura| SQLite[("SQLite")]
+    Maintenance --> SQLite
 ```
 
-## Clases UML
+`MainViewModel` se divide en archivos parciales (configuración, estado de la protección, historial,
+captura de pantallas) y recibe todo lo que toca el equipo desde `MainViewModelServices`: archivo de
+configuración, CLI, diálogos, sesión de Windows, preferencias, sonda DNS, reloj y esperas.
+`MainWindow.xaml.cs` solo contiene conexiones: cierre, foco, idioma y región activa.
+
+```mermaid
+sequenceDiagram
+    actor Padre
+    participant VM as MainViewModel
+    participant File as appsettings.json
+    participant Prot as Servicio o tarea
+    participant Estado as status.json
+
+    Padre->>VM: Guardar y aplicar (Ctrl+S)
+    VM->>VM: Valida los valores
+    VM->>File: Copia de seguridad y sustitución atómica
+    Prot->>File: Detecta el cambio
+    Prot->>Estado: SettingsLoadedAt
+    VM->>Estado: Lee cada segundo (2 minutos como máximo)
+    Prot->>Prot: Actualiza listas, hosts y filtro DNS
+    Prot->>Estado: SettingsAppliedAt
+    VM-->>Padre: Configuración aplicada a las 10:32
+```
 
 ```mermaid
 classDiagram
-    class MainWindow
-    class MainViewModel
-    class TrackingMaintenanceService
-    class TrackingQueryService
-    class TaskSchedulerService
-    class SQLiteRecoveryService
+    class MainViewModel {
+        +SelectedPageIndex
+        +ProtectionState
+        +HasUnsavedChanges
+        +CanEditSettings
+        +SaveSettingsCommand
+        +DiscardChangesCommand
+        +ActivateProtectionCommand
+        +DeactivateProtectionCommand
+        +ConfirmPendingChanges()
+        +InitializeAsync()
+    }
+    class MainViewModelServices
+    class IUserDialogs
+    class IDesktopSession
+    class UserPreferences
+    class CategorySettingViewModel
+    class SettingsSnapshot
+    class CategoryCatalog
 
-    MainWindow --> MainViewModel
-    MainViewModel --> TrackingMaintenanceService
-    MainViewModel --> TrackingQueryService
-    MainViewModel --> TaskSchedulerService
-    TrackingMaintenanceService --> SQLiteRecoveryService
+    MainViewModel --> MainViewModelServices
+    MainViewModelServices --> IUserDialogs
+    MainViewModelServices --> IDesktopSession
+    MainViewModelServices --> UserPreferences
+    MainViewModel --> CategorySettingViewModel
+    MainViewModel --> SettingsSnapshot
+    CategorySettingViewModel --> CategoryCatalog
 ```
 
-## Diagrama BPMN
+## Pruebas
 
-```mermaid
-flowchart TD
-    Start(["Abre UI"]) --> Action{"Elección"}
-    Action --> Elevated{"¿Administrativo?"}
-    Elevated -->|Sí| UAC["Solicita elevación"]
-    Elevated -->|No| Execute["Ejecuta"]
-    UAC --> Execute
-    Execute --> Result{"¿Éxito?"}
-    Result -->|Sí| Update["Muestra éxito"]
-    Result -->|No| Error["Muestra error"]
+Toda la lógica de la interfaz está en el view model y en sus clases auxiliares, verificadas por
+`MainViewModelTests` y `UiHelperTests` con servicios simulados: ninguna prueba abre ventanas, inicia
+procesos elevados, usa la red o el perfil del usuario, y los archivos se crean en carpetas
+temporales. Una prueba comprueba que cada texto usado por el XAML y el view model existe en los
+cuatro idiomas.
+
+Solo quedan fuera de la cobertura, como en SonarCloud y Codecov, los adaptadores mínimos hacia el
+escritorio: `App.xaml.cs`, `MainWindow.xaml.cs` y la carpeta `src/UI.WPF/Desktop/`.
+
+Las capturas se regeneran con datos de ejemplo, sin leer ni modificar el equipo:
+
+```powershell
+.\ParentalControl.UI.WPF.exe --capture-ui --capture-tab <dashboard|protezione|cronologia|impostazioni|manutenzione> `
+  --capture-output <archivo.png> --ui-language es-ES
 ```
-
-## Permisos
-
-Tarea, servicio, DNS, firewall, hosts y reset protegido requieren elevación.

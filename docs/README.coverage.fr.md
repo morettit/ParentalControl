@@ -32,28 +32,33 @@ Mesure du 2026-12-10.
 
 | Métrique | Résultat |
 |---|---:|
-| Couverture de lignes | 81,0 % |
-| Couverture de branches | 68,9 % |
-| Lignes couvertes | 2683 sur 3311 |
-| Branches couvertes | 780 sur 1131 |
-| Méthodes couvertes | 405 sur 467 (86,7 %) |
-| Couverture de lignes sans code d'intégration | 87,0 % |
-| Couverture de branches sans code d'intégration | 73,3 % |
-| Tests | 231 fonctionnels + 11 SAST |
+| Couverture de lignes | 85,9 % |
+| Couverture de branches | 77,4 % |
+| Lignes couvertes | 3729 sur 4339 |
+| Branches couvertes | 1258 sur 1624 |
+| Méthodes couvertes | 634 sur 702 (90,3 %) |
+| Couverture de lignes sans code d'intégration | 93,3 % |
+| Couverture de branches sans code d'intégration | 82,7 % |
+| Tests | 303 fonctionnels + 11 SAST |
 
-Le code d'intégration exclu, comme dans SonarCloud et Codecov, est `Program.cs`,
-`App.xaml.cs` et `WindowsRegistration.cs`.
+Le code d'intégration exclu, comme dans SonarCloud et Codecov, est `Program.cs`, `App.xaml.cs`,
+`MainWindow.xaml.cs`, le dossier `src/UI.WPF/Desktop/` et `WindowsRegistration.cs`. Les
+adaptateurs de l'interface ne font que relier fenêtres, dialogues et processus Windows : la logique
+se trouve dans `MainViewModel` et ses classes d'aide, vérifiées par les tests. Avec les seules
+exclusions précédentes (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`), la couverture est
+de 90,1 % des lignes et 79,7 % des branches.
 
 | Assembly | Couverture de lignes |
 |---|---:|
-| ParentalControl | 74,7 % |
+| ParentalControl | 75,5 % |
 | ParentalControl.Configuration | 100,0 % |
-| ParentalControl.Management | 97,8 % |
-| ParentalControl.Tracking | 90,2 % |
-| ParentalControl.UI.WPF | 76,1 % |
+| ParentalControl.Management | 98,9 % |
+| ParentalControl.Tracking | 90,3 % |
+| ParentalControl.UI.WPF | 86,6 % |
 
 | Composant | Couverture de lignes |
 |---|---:|
+| MainViewModel | 98,2 % |
 | SQLiteTrackingStore | 98,6 % |
 | SQLiteRecoveryService | 95,3 % |
 | BlocklistComposer | 100,0 % |
@@ -62,7 +67,8 @@ Le code d'intégration exclu, comme dans SonarCloud et Codecov, est `Program.cs`
 | DnsMessage | 93,2 % |
 | TrackingWorker | 79,1 % |
 
-Le seuil de 80 % est atteint pour les lignes, désormais aussi sur tout le code de production ; pas encore pour les branches.
+Le seuil de 80 % est atteint pour les lignes sur tout le code de production et, en excluant le
+code d'intégration, aussi pour les branches ; sur tout le code, les branches sont à 77,4 %.
 
 ## Rapports
 

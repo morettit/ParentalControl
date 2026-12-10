@@ -1,0 +1,51 @@
+using System.ComponentModel;
+using System.Globalization;
+using ParentalControl.UI.WPF.Localization;
+
+namespace ParentalControl.UI.WPF;
+
+// A blocked attempt as shown in the history. Only blocks are recorded, so the item carries
+// no outcome or source.
+public sealed class TrackingHistoryItem
+{
+    public DateTimeOffset Timestamp { get; init; }
+    public string Domain { get; init; } = "";
+    public string Category { get; init; } = "";
+    public string CategoryName => CategoryCatalog.GetDisplayName(Category);
+    public string WhenText => DisplayTime.Short(Timestamp);
+    public string WhenLongText => DisplayTime.Long(Timestamp);
+}
+
+public sealed record RecentBlockItem(string WhenText, string Domain, string CategoryName);
+
+// An entry of a filter list: the key is stable, the shown name follows the language.
+public sealed class FilterOption(string key, Func<string, string> describe) : INotifyPropertyChanged
+{
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string Key { get; } = key;
+
+    public string DisplayName => describe(Key);
+
+    public void RefreshTexts()
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DisplayName)));
+    }
+}
+
+public sealed class BlockedSiteViewModel(string domain) : INotifyPropertyChanged
+{
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string Domain { get; } = domain;
+
+    public string RemoveLabel => string.Format(
+        CultureInfo.CurrentCulture,
+        UiStrings.Get("RemoveSite"),
+        Domain);
+
+    public void RefreshTexts()
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(RemoveLabel)));
+    }
+}

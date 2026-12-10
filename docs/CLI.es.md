@@ -48,13 +48,19 @@ predeterminados incluidos en el ejecutable.
 La tarea inicia como SYSTEM.
 Los comandos de servicio instalan o eliminan el servicio Windows.
 Ambos comandos de instalación copian primero la aplicación en `C:\Program Files\ParentalControl`.
-La UI instala y elimina la tarea ejecutando `--install-task` y `--uninstall-task` con la solicitud
-de elevación UAC.
+La UI activa la protección ejecutando `--install-task` y la desactiva con `--uninstall-service` si
+está instalada como servicio o, si no, con `--uninstall-task`, siempre con la solicitud de
+elevación UAC.
 
 La tarea y el servicio vuelven a leer `C:\Program Files\ParentalControl\appsettings.json` pocos
 segundos después de cada guardado: no hace falta reinstalarlos ni reiniciarlos, salvo para cambiar
 `Tracking.DnsPort`. Reinstalar actualiza la aplicación pero conserva el archivo de configuración
 existente.
+
+Junto al archivo de configuración, la tarea o el servicio escriben `status.json`: cuándo leyeron la
+configuración, cuándo terminaron de aplicarla, cuándo actualizaron las listas y cuántos dominios
+bloquean. La UI lo usa para confirmar que un guardado está en vigor. El archivo es solo
+informativo: un error de escritura no detiene la protección y las reinstalaciones no lo copian.
 
 ## Base de datos
 

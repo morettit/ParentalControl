@@ -32,28 +32,33 @@ Medición del 2026-12-10.
 
 | Métrica | Resultado |
 |---|---:|
-| Cobertura de líneas | 81,0 % |
-| Cobertura de ramas | 68,9 % |
-| Líneas cubiertas | 2683 de 3311 |
-| Ramas cubiertas | 780 de 1131 |
-| Métodos cubiertos | 405 de 467 (86,7 %) |
-| Cobertura de líneas sin código de integración | 87,0 % |
-| Cobertura de ramas sin código de integración | 73,3 % |
-| Pruebas | 231 funcionales + 11 SAST |
+| Cobertura de líneas | 85,9 % |
+| Cobertura de ramas | 77,4 % |
+| Líneas cubiertas | 3729 de 4339 |
+| Ramas cubiertas | 1258 de 1624 |
+| Métodos cubiertos | 634 de 702 (90,3 %) |
+| Cobertura de líneas sin código de integración | 93,3 % |
+| Cobertura de ramas sin código de integración | 82,7 % |
+| Pruebas | 303 funcionales + 11 SAST |
 
 El código de integración excluido, como en SonarCloud y Codecov, es `Program.cs`,
-`App.xaml.cs` y `WindowsRegistration.cs`.
+`App.xaml.cs`, `MainWindow.xaml.cs`, la carpeta `src/UI.WPF/Desktop/` y `WindowsRegistration.cs`.
+Los adaptadores de la interfaz solo conectan ventanas, diálogos y procesos de Windows: la lógica
+está en `MainViewModel` y en sus clases auxiliares, verificadas por las pruebas. Con solo las
+exclusiones anteriores (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`) la cobertura es
+del 90,1 % de las líneas y del 79,7 % de las ramas.
 
 | Assembly | Cobertura de líneas |
 |---|---:|
-| ParentalControl | 74,7 % |
+| ParentalControl | 75,5 % |
 | ParentalControl.Configuration | 100,0 % |
-| ParentalControl.Management | 97,8 % |
-| ParentalControl.Tracking | 90,2 % |
-| ParentalControl.UI.WPF | 76,1 % |
+| ParentalControl.Management | 98,9 % |
+| ParentalControl.Tracking | 90,3 % |
+| ParentalControl.UI.WPF | 86,6 % |
 
 | Componente | Cobertura de líneas |
 |---|---:|
+| MainViewModel | 98,2 % |
 | SQLiteTrackingStore | 98,6 % |
 | SQLiteRecoveryService | 95,3 % |
 | BlocklistComposer | 100,0 % |
@@ -62,7 +67,8 @@ El código de integración excluido, como en SonarCloud y Codecov, es `Program.c
 | DnsMessage | 93,2 % |
 | TrackingWorker | 79,1 % |
 
-El objetivo del 80 % se alcanza en las líneas, ahora también en todo el código de producción; aún no en las ramas.
+El objetivo del 80 % se alcanza en las líneas en todo el código de producción y, excluyendo el
+código de integración, también en las ramas; en todo el código las ramas quedan en el 77,4 %.
 
 ## Informes
 

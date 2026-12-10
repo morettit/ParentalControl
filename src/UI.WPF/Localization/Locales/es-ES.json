@@ -2,144 +2,230 @@
   "Name": "Español",
   "Flag": "es.png",
   "AppTitle": "ParentalControl",
-  "AppSubtitle": "Protección y mantenimiento del dispositivo",
-  "Refresh": "Actualizar",
-  "InstallTask": "Instalar tarea",
-  "RemoveTask": "Eliminar tarea",
   "Language": "Idioma",
-  "NoErrors": "No se encontraron errores",
+  "Navigation": "Navegación",
+  "NavOverview": "Resumen",
+  "NavProtection": "Protección",
+  "NavHistory": "Historial",
+  "NavSettings": "Configuración",
+  "Ready": "Listo",
+  "Refresh": "Actualizar",
   "ToVerify": "Por verificar",
-  "Navigation": "NAVEGACIÓN",
-  "Dashboard": "Panel",
-  "Protection": "Protección",
-  "Settings": "Configuración",
-  "Database": "Base de datos",
-  "History": "Historial",
-  "StatusProtectionActive": "Protección activa",
-  "StatusProtectionDescription": "Revisa el estado, actualiza los dominios y verifica la base antes de modificar.",
-  "TaskStatus": "Tarea programada",
-  "TrackingStatus": "Seguimiento",
-  "DatabaseStatus": "Base de datos",
-  "HostsStatus": "Archivo hosts",
-  "QuickActions": "Acciones rápidas",
+  "OperationFailed": "La operación no se completó",
+  "LanguageNotSaved": "Idioma cambiado solo para esta sesión: no se pudo guardar",
+  "CliNotFound": "ParentalControl.exe no está en la carpeta de la aplicación: vuelve a instalar ParentalControl.",
+
+  "StateCheckingTitle": "Comprobando la protección",
+  "StateCheckingDescription": "Comprobando si la protección está activa en este equipo.",
+  "StateNotInstalledTitle": "La protección no está activa",
+  "StateNotInstalledDescription": "Actívala para filtrar la navegación en este equipo. Windows pedirá permiso de administrador.",
+  "StateServiceUnreachableTitle": "La protección no responde",
+  "StateServiceUnreachableDescription": "La protección está instalada, pero el filtro de sitios no responde. Vuelve a comprobarlo en unos minutos o reinicia el equipo.",
+  "StateNothingSelectedTitle": "No se bloquea ningún sitio",
+  "StateNothingSelectedDescription": "La protección está activa, pero todavía no has elegido categorías ni sitios que bloquear.",
+  "StateProtectedTitle": "Este equipo está protegido",
+  "ActiveCategoriesOne": "1 categoría bloqueada",
+  "ActiveCategoriesMany": "{0} categorías bloqueadas",
+  "ManualSitesOne": "1 sitio añadido a mano",
+  "ManualSitesMany": "{0} sitios añadidos a mano",
+  "InstallationLabel": "Modo",
+  "InstallationService": "servicio de Windows",
+  "InstallationTask": "tarea de inicio",
+  "InstallationNone": "no instalada",
+  "LastChecked": "comprobada a las {0}",
+  "StatusUpdated": "Estado de la protección actualizado.",
+  "ActivateProtection": "Activar la protección",
+  "DeactivateProtection": "Desactivar",
+  "ChooseCategories": "Elegir qué bloquear",
+  "CheckAgain": "Volver a comprobar",
+  "Activating": "Activando la protección…",
+  "ActivationOk": "Protección activada.",
+  "ActivationFailed": "La protección no se activó: se denegó el permiso de administrador o la instalación falló.",
+  "Deactivating": "Desactivando la protección…",
+  "DeactivationOk": "Protección desactivada: la navegación ya no se filtra.",
+  "DeactivationFailed": "La protección no se desactivó: se denegó el permiso de administrador o la eliminación falló.",
+  "DeactivateTitle": "¿Desactivar la protección?",
+  "DeactivateMessage": "La navegación en este equipo dejará de filtrarse hasta que vuelvas a activar la protección. La configuración y el historial se conservan.",
+  "DeactivateConfirm": "Desactivar la protección",
+
+  "ActivityTitle": "Actividad de los últimos 7 días",
+  "ShowHistory": "Ver todo el historial",
+  "OverviewBlockedToday": "Bloqueados hoy",
+  "OverviewBlockedWeek": "Bloqueados en 7 días",
+  "OverviewTopCategory": "Categoría más bloqueada",
+  "OverviewNoTopCategory": "Ninguna",
+  "BlocksOne": "1 bloqueo",
+  "BlocksMany": "{0} bloqueos",
+  "RecentBlocksTitle": "Últimos sitios bloqueados",
+  "RecentBlocksEmpty": "No se ha bloqueado ningún sitio en los últimos 7 días.",
+  "BlockSite": "Bloquear un sitio",
+  "TimeJustNow": "ahora",
+  "TimeMinutesAgo": "hace {0} min",
+  "TimeHoursAgo": "hace {0} h",
+
+  "ProtectionTitle": "Qué bloquear",
+  "ProtectionDescription": "Activa las categorías de sitios que quieres bloquear y añade sitios concretos. Los cambios se aplican al pulsar Guardar y aplicar.",
+  "UseRecommended": "Usar las categorías recomendadas",
+  "RecommendedApplied": "Categorías recomendadas seleccionadas. Revisa la selección y pulsa Guardar y aplicar para bloquearlas.",
+  "RecommendedAlreadyActive": "Las categorías recomendadas ya están activas.",
+  "RecommendedUnavailable": "Las categorías recomendadas no están en el archivo de configuración.",
+  "RecommendedBadge": "Recomendada",
+  "CategoriesTitle": "Categorías",
+  "CategoryCountText": "{0} de {1} activas",
+  "AddCategory": "Añadir categoría",
+  "RemoveCategory": "Quitar categoría",
+  "NewCategoryName": "Nueva categoría",
+  "CategoryEnabledLabel": "Bloquear esta categoría",
+  "CategoryNameLabel": "Nombre de la categoría",
+  "SourcesLabel": "Listas de sitios que bloquear",
+  "SourcesHint": "Una dirección por línea: listas públicas de dominios, en formato hosts o con un dominio por línea, descargadas por http o https.",
+  "SourceCountOne": "1 lista",
+  "SourceCountMany": "{0} listas",
+  "ToggleOn": "Activa",
+  "ToggleOff": "Desactivada",
+  "CustomCategoryDescription": "Categoría personalizada: bloquea los sitios de las listas que indiques.",
+  "CategoryName.adult": "Contenido para adultos",
+  "CategoryName.gambling": "Juegos de azar",
+  "CategoryName.malware": "Sitios peligrosos",
+  "CategoryName.fakenews": "Noticias falsas",
+  "CategoryName.social": "Redes sociales",
+  "CategoryName.tracking": "Telemetría de Microsoft",
+  "CategoryName.configured": "Añadidos a mano",
+  "CategoryDescription.adult": "Sitios pornográficos y otros contenidos explícitos.",
+  "CategoryDescription.gambling": "Casinos, apuestas y juegos con premios en línea.",
+  "CategoryDescription.malware": "Sitios que difunden virus, estafas y phishing.",
+  "CategoryDescription.fakenews": "Sitios conocidos por difundir noticias falsas.",
+  "CategoryDescription.social": "Facebook, Instagram, TikTok y otras redes sociales.",
+  "CategoryDescription.tracking": "Datos de uso que Windows y Office envían a Microsoft. Bloquearlos puede limitar algunas funciones de Windows y Office.",
+  "SitesTitle": "Sitios bloqueados a mano",
+  "SitesDescription": "Bloquea un sitio aunque no pertenezca a ninguna categoría. También se bloquean sus subdominios, como www.",
+  "SiteBoxLabel": "Sitio que bloquear",
+  "SiteHint": "Por ejemplo ejemplo.es. También puedes pegar la dirección completa de una página.",
+  "AddSite": "Bloquear sitio",
+  "RemoveSite": "Quitar {0}",
+  "SitesEmpty": "Todavía no has añadido ningún sitio.",
+  "SiteAdded": "{0} añadido. Pulsa Guardar y aplicar para bloquearlo.",
+  "SiteAlreadyBlocked": "{0} ya está en la lista.",
+  "SiteRemoved": "{0} quitado. Pulsa Guardar y aplicar para desbloquearlo.",
+
+  "UnsavedChangesOne": "1 cambio sin guardar: {0}",
+  "UnsavedChangesMany": "{0} cambios sin guardar: {1}",
+  "UnsavedChangesMore": "{0} cambios sin guardar: {1} y {2} más",
+  "SaveAndApply": "Guardar y aplicar",
+  "DiscardChanges": "Descartar cambios",
+  "ChangesDiscarded": "Cambios descartados: se ha recuperado la configuración guardada.",
+  "NoChangesToSave": "No hay cambios que guardar.",
+  "UnsavedChangesTitle": "¿Guardar los cambios?",
+  "UnsavedChangesQuestion": "Si no los guardas, se perderán.",
+  "SaveChoice": "Guardar",
+  "DontSaveChoice": "No guardar",
+  "Cancel": "Cancelar",
+  "Field.RefreshIntervalText": "intervalo de actualización",
+  "Field.UpstreamDns": "servidor DNS",
+  "Field.DatabasePath": "archivo del historial",
+  "Field.BackupDirectory": "carpeta de copias de seguridad",
+  "Field.BackupCountText": "copias que conservar",
+  "SettingsSavedNotInstalled": "Configuración guardada. Se usará cuando actives la protección.",
+  "SettingsSavedWaiting": "Configuración guardada. Esperando a que la protección la aplique…",
+  "SettingsLoadedApplying": "La protección ha recibido la configuración y está actualizando las listas…",
+  "SettingsApplied": "La protección aplicó la configuración a las {0}.",
+  "SettingsApplyTimeout": "Configuración guardada, pero la protección no ha confirmado que la haya aplicado. Revisa el estado en el Resumen.",
+  "SettingsStillApplying": "La protección sigue actualizando las listas: la nueva configuración se aplicará cuando termine.",
+  "SettingsApplyUnknown": "Configuración guardada, pero no se pudo comprobar si la protección la aplicó: {0}",
+  "SettingsRequireAdministrator": "No se pudo guardar {0}: se necesitan permisos de administrador.",
+  "SettingsChangedOutside": "Otro programa ha sustituido o modificado el archivo de configuración: la configuración se ha vuelto a cargar desde {0}. Repite los cambios y guarda de nuevo.",
+  "ReadOnlyMessage": "Solo lectura: para cambiar la configuración de este equipo se necesitan permisos de administrador.",
+  "ReadOnlyInvalidFile": "Solo lectura: el archivo de configuración no es válido y no se modificará. Corrígelo o restaura una copia de seguridad. Detalle: {0}",
+  "RestartAsAdministrator": "Reiniciar como administrador",
+  "ElevationCancelled": "Reinicio como administrador cancelado: la configuración sigue en solo lectura.",
+
+  "SettingsTitle": "Configuración",
+  "SettingsDescription": "Esta configuración se aplica a todos los usuarios del equipo. El idioma de la interfaz es personal.",
+  "GeneralSection": "General",
+  "RefreshIntervalLabel": "Actualizar las listas de sitios cada (minutos)",
+  "RefreshMinutesHint": "De 5 a 1440 minutos.",
+  "AdvancedSection": "Avanzado",
+  "AdvancedHint": "Servidor DNS, archivo del historial y copias de seguridad. Cámbialos solo si sabes para qué sirven.",
+  "DnsUpstreamLabel": "Servidor DNS que recibe las solicitudes permitidas",
+  "DnsAddressHint": "Dirección IP del servidor DNS, con puerto opcional (por ejemplo 1.1.1.1 o 1.1.1.1:53).",
+  "DatabasePathLabel": "Archivo del historial (base de datos SQLite)",
+  "BackupDirectoryLabel": "Carpeta de copias de seguridad",
+  "BackupCountLabel": "Copias que conservar",
+  "BackupCountHint": "De 1 a 365.",
+  "Browse": "Examinar…",
+  "ChooseDatabaseTitle": "Elegir el archivo del historial",
+  "ChooseBackupFolderTitle": "Elegir la carpeta de copias de seguridad",
+  "DatabaseFileFilter": "Base de datos SQLite (*.db)|*.db|Todos los archivos (*.*)|*.*",
+  "RestoreDefaults": "Restablecer valores predeterminados",
+  "DefaultsRestored": "Valores avanzados predeterminados restablecidos. Pulsa Guardar y aplicar para confirmarlos.",
+  "SettingsFileLabel": "Configuración",
+
+  "MaintenanceSection": "Mantenimiento del historial",
+  "MaintenanceDescription": "Comprueba, guarda o repara la base de datos donde la protección registra los sitios bloqueados.",
+  "DatabaseInfo": "{0} · {1} · modificado el {2}",
+  "DatabaseMissing": "La base de datos todavía no existe: se creará cuando la protección registre el primer bloqueo.",
   "IntegrityCheck": "Comprobar integridad",
-  "BackupDatabase": "Copia de seguridad",
-  "RepairDatabase": "Reparar base",
-  "ResetDatabase": "Restablecer base",
-  "SettingsTitle": "Configuración del sistema",
-  "SettingsDescription": "Modifica un campo a la vez. Los valores se validan antes de guardar.",
-  "RefreshBlocklist": "Actualización de blocklist (minutos)",
-  "DnsUpstream": "DNS upstream",
-  "DatabaseSqlite": "Base SQLite",
-  "BackupDirectory": "Directorio de copia",
-  "BackupCount": "Número de copias",
-  "SaveSettings": "Guardar ajustes",
-  "Installed": "Instalada",
-  "NotInstalled": "No instalada",
-  "ProtectionTitle": "Protección por categoría",
-  "ProtectionDescription": "Gestiona las listas, el dominio adicional y el estado de cada categoría.",
-  "CategoryCountLabel": "Categorías configuradas",
-  "Categories": "Categorías",
-  "Add": "Añadir",
-  "Remove": "Eliminar",
-  "Category": "Categoría",
-  "Active": "Activa",
-  "CategoryConfiguration": "Configuración de categoría",
-  "CategoryConfigurationDescription": "Modifica el nombre y las fuentes de la categoría seleccionada.",
-  "CategoryName": "Nombre de categoría",
-  "BlocklistUrls": "URL de blocklists",
-  "BlocklistUrlsHint": "Una URL por línea. Solo se aceptan direcciones HTTPS o HTTP.",
-  "SingleDomain": "Dominio único adicional",
-  "SingleDomainHint": "Ejemplo: example.com",
-  "AddDomain": "Añadir dominio",
-  "HistoryTitle": "Historial de protección",
-  "HistoryDescription": "Consulta los eventos registrados durante los últimos 30 días.",
-  "RefreshHistory": "Actualizar últimos 30 días",
-  "RecentEvents": "Eventos recientes",
-  "LastThirtyDays": "Últimos 30 días",
-  "DateTime": "Fecha y hora",
-  "Domain": "Dominio",
-  "Source": "Origen",
-  "Blocked": "Bloqueado"
-  ,"RefreshStatus": "Actualizar estado"
-  ,"QuickActionsDescription": "Comprueba los datos, crea una copia de seguridad o repara la base cuando sea necesario."
-  ,"RefreshMinutesHint": "Valor comprendido entre 5 y 1440 minutos."
-  ,"DnsAddressHint": "Dirección IP del servidor DNS, con puerto opcional (p. ej. 1.1.1.1 o 1.1.1.1:53)."
-  ,"DatabaseMaintenance": "Mantenimiento de base de datos"
-  ,"DatabaseMaintenanceDescription": "Estas operaciones modifican los datos locales. Conserva una copia antes de restablecer."
-  ,"CreateBackup": "Crear copia"
-  ,"LocalAdministration": "Administración local"
-  ,"AdminElevationRequired": "Los cambios requieren privilegios de administrador"
-  ,"Inactive": "Inactivo"
-  ,"Available": "Disponible"
-  ,"ToCreate": "Por crear"
-  ,"Configured": "Configurado"
-  ,"Disabled": "Desactivado"
-  ,"Ready": "Listo"
-  ,"IntegrityOk": "Integridad de la base: OK"
-  ,"IntegrityInvalid": "Integridad de la base: NO VÁLIDA"
-  ,"BackupCreated": "Copia creada"
-  ,"RepairOk": "Base reparada: OK"
-  ,"RepairRestored": "Base restaurada desde la copia de seguridad válida más reciente"
-  ,"RepairRecreated": "Ninguna copia de seguridad válida: base recreada vacía"
-  ,"ResetConfirm": "¿Restablecer la base de seguimiento?"
-  ,"ResetOk": "Base restablecida: OK"
-  ,"TaskInstalledOk": "Tarea programada instalada: OK"
-  ,"TaskInstallFailed": "Instalación de tarea programada: NO REALIZADA"
-  ,"TaskRemovedOk": "Tarea programada eliminada: OK"
-  ,"TaskRemoveFailed": "Eliminación de tarea programada: NO REALIZADA"
-  ,"SettingsSaved": "Configuración guardada"
-  ,"HistoryLoaded": "Historial cargado"
-  ,"BlockedDomainAdded": "Dominio bloqueado añadido"
-  ,"ValidationRefreshInterval": "Intervalo de actualización"
-  ,"ValidationDnsAddress": "Introduce la dirección IPv4/IPv6 del servidor DNS, con puerto opcional."
-  ,"ValidationDatabasePath": "Introduce una ruta absoluta válida para la base."
-  ,"ValidationBackupDirectory": "Introduce una ruta absoluta válida para las copias."
-  ,"ValidationBackupCount": "Número de copias"
-  ,"ValidationDomain": "Introduce un nombre de dominio válido."
-  ,"TaskLabel": "Tarea"
-  ,"TrackingLabel": "Seguimiento"
-  ,"DatabaseLabel": "Base de datos"
-  ,"HostsLabel": "Archivo hosts"
-  ,"AllStatuses": "Todos los estados"
-  ,"BlockedStatus": "Solo bloqueados"
-  ,"AllowedStatus": "Solo permitidos"
-  ,"AllCategories": "Todas las categorías"
-  ,"AllSources": "Todos los orígenes"
-  ,"HistoryLoadError": "Error al cargar el historial"
-  ,"HistoryExported": "Historial exportado"
-  ,"ExportHistory": "Exportar historial"
-  ,"EventsTotal": "Eventos totales"
-  ,"EventsBlocked": "Eventos bloqueados"
-  ,"EventsAllowed": "Eventos permitidos"
-  ,"DistinctDomains": "Dominios distintos"
-  ,"Period": "Periodo"
-  ,"DomainSearch": "Buscar dominio"
-  ,"CategoryFilter": "Categoría"
-  ,"SourceFilter": "Origen"
-  ,"StatusFilter": "Resultado"
-  ,"ApplyFilters": "Aplicar filtros"
-  ,"ResetFilters": "Restablecer"
-  ,"ExportCsv": "Exportar CSV"
-  ,"PreviousPage": "Anterior"
-  ,"NextPage": "Siguiente"
-  ,"TopCategories": "Categorías principales"
-  ,"TopDomains": "Dominios principales"
-  ,"EventCount": "Eventos"
-  ,"SelectedEvent": "Evento seleccionado"
-  ,"NoHistorySelection": "Selecciona un evento para ver los detalles."
-  ,"CustomPeriod": "Personalizado"
-  ,"From": "Desde"
-  ,"To": "Hasta"
-  ,"Period24Hours": "24 horas"
-  ,"Period7Days": "7 días"
-  ,"Period30Days": "30 días"
-  ,"OperationFailed": "La operación ha fallado"
-  ,"CliNotFound": "No se encontró ParentalControl.exe en la carpeta de la aplicación"
-  ,"ValidationDnsLoop": "El DNS upstream no puede ser el proxy DNS local."
-  ,"ValidationWholeNumber": "{0}: introduce un número entero."
-  ,"ValidationRange": "{0}: introduce un valor entre {1} y {2}."
-  ,"ValidationCategoryName": "El nombre de la categoría es obligatorio."
-  ,"ValidationCategoryUrl": "URL de categoría no válida: {0}"
-  ,"SettingsRequireAdministrator": "Ejecute la interfaz como administrador para modificar el archivo de configuración"
+  "CreateBackup": "Crear copia de seguridad",
+  "RepairDatabase": "Reparar",
+  "ResetDatabase": "Borrar historial",
+  "IntegrityOk": "La base de datos está íntegra.",
+  "IntegrityInvalid": "La base de datos está dañada: usa Reparar para recuperarla.",
+  "BackupCreated": "Copia de seguridad creada: {0}",
+  "RepairOk": "La base de datos está íntegra y lista para usarse.",
+  "RepairRestored": "La base de datos estaba dañada: se ha restaurado desde la última copia de seguridad válida.",
+  "RepairRecreated": "La base de datos estaba dañada y no había ninguna copia válida: se ha vuelto a crear vacía.",
+  "ResetTitle": "¿Borrar el historial?",
+  "ResetConfirm": "Se borrarán todos los bloqueos registrados. Si la base de datos está íntegra, antes se crea una copia de seguridad.",
+  "ResetConfirmButton": "Borrar historial",
+  "ResetOk": "Historial borrado.",
+
+  "HistoryTitle": "Historial de bloqueos",
+  "HistoryDescription": "Los sitios bloqueados en este equipo. Los filtros se aplican al instante.",
+  "Period": "Período",
+  "Period.24h": "Últimas 24 horas",
+  "Period.7d": "Últimos 7 días",
+  "Period.30d": "Últimos 30 días",
+  "Period.custom": "Fechas personalizadas",
+  "From": "Desde",
+  "To": "Hasta",
+  "DomainSearch": "Buscar un sitio",
+  "CategoryFilter": "Categoría",
+  "AllCategories": "Todas las categorías",
+  "ResetFilters": "Restablecer filtros",
+  "ExportCsv": "Exportar CSV",
+  "ExportHistory": "Exportar el historial",
+  "CsvFileFilter": "Archivo CSV (*.csv)|*.csv",
+  "HistoryExported": "Se exportaron {0} bloqueos a {1}",
+  "HistoryLoadError": "No se pudo leer el historial",
+  "HistoryPageText": "Página {0} de {1}",
+  "HistoryEmpty": "No se ha bloqueado ningún sitio en el período elegido.",
+  "HistoryEmptyFiltered": "Ningún bloqueo coincide con los filtros. Prueba a restablecerlos.",
+  "PreviousPage": "Anterior",
+  "NextPage": "Siguiente",
+  "ColumnWhen": "Cuándo",
+  "ColumnSite": "Sitio",
+  "ColumnCategory": "Categoría",
+  "DetailTitle": "Detalle",
+  "DetailSite": "Sitio bloqueado",
+  "DetailCategory": "Bloqueado por la categoría",
+  "DetailWhen": "Cuándo",
+  "DetailExplanation": "La solicitud se bloqueó: el sitio no se abrió en este equipo.",
+  "NoHistorySelection": "Selecciona un bloqueo en la tabla para ver su detalle.",
+
+  "ValidationRefreshInterval": "Intervalo de actualización",
+  "ValidationDnsAddress": "Escribe la dirección IP del servidor DNS (IPv4 o IPv6), con puerto opcional.",
+  "ValidationDnsLoop": "El servidor DNS no puede ser el filtro local de ParentalControl: indica un servidor externo, por ejemplo 1.1.1.1.",
+  "ValidationDatabasePath": "Escribe la ruta completa del archivo, por ejemplo C:\\ProgramData\\ParentalControl\\data\\tracking.db.",
+  "ValidationBackupDirectory": "Escribe la ruta completa de una carpeta, por ejemplo C:\\ProgramData\\ParentalControl\\backups.",
+  "ValidationBackupCount": "Copias que conservar",
+  "ValidationDomain": "Escribe un nombre de sitio válido, por ejemplo ejemplo.es.",
+  "ValidationWholeNumber": "{0}: escribe un número entero.",
+  "ValidationRange": "{0}: escribe un valor de {1} a {2}.",
+  "ValidationCategoryName": "Ponle un nombre a la categoría.",
+  "ValidationCategoryNameFormat": "Usa de 1 a 40 caracteres: letras, números, espacios, puntos, guiones y guiones bajos.",
+  "ValidationCategoryNameReserved": "Este nombre está reservado para una categoría predefinida: elige otro.",
+  "ValidationCategoryNameTaken": "Ya existe una categoría con este nombre.",
+  "ValidationCategoryUrl": "Dirección no válida: {0}. Usa una dirección que empiece por http:// o https://.",
+  "ValidationCategoryNoSources": "Una categoría activa necesita al menos una lista de sitios.",
+  "ValidationCategoryProblem": "{0}: {1}"
 }

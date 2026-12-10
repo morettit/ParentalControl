@@ -51,7 +51,7 @@ jobs:
             /d:sonar.host.url="https://sonarcloud.io" `
             /d:sonar.token="$env:SONAR_TOKEN" `
             /d:sonar.cs.opencover.reportsPaths="TestResults/sonar/**/coverage.opencover.xml" `
-            /d:sonar.coverage.exclusions="src/Application/Program.cs,src/UI.WPF/App.xaml.cs,src/Windows/WindowsRegistration.cs,src/Tests/**,src/Tests.SAST/**,docs/**,scripts/**,.github/**" `
+            /d:sonar.coverage.exclusions="src/Application/Program.cs,src/UI.WPF/App.xaml.cs,src/UI.WPF/MainWindow.xaml.cs,src/UI.WPF/Desktop/**,src/Windows/WindowsRegistration.cs,src/Tests/**,src/Tests.SAST/**,docs/**,scripts/**,.github/**" `
             /d:sonar.exclusions="docs/coverage/**,**/bin/**,**/obj/**"
 
       - name: Restore
