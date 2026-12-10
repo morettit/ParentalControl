@@ -11,7 +11,11 @@ public sealed class TrackingHistoryItem
     public DateTimeOffset Timestamp { get; init; }
     public string Domain { get; init; } = "";
     public string Category { get; init; } = "";
+    public string UserSid { get; init; } = "";
+    public string UserName { get; init; } = "";
     public string CategoryName => CategoryCatalog.GetDisplayName(Category);
+    // Blocks recorded before the users were tracked have no user.
+    public string UserText => UserName.Length > 0 ? UserName : UiStrings.Get("UserNotRecorded");
     public string WhenText => DisplayTime.Short(Timestamp);
     public string WhenLongText => DisplayTime.Long(Timestamp);
 }

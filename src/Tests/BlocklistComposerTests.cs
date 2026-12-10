@@ -42,8 +42,8 @@ public sealed class BlocklistComposerTests
         await server;
         listener.Stop();
 
-        Assert.Equal(BlocklistComposer.ConfiguredCategory, map["configured.example"]);
-        Assert.Equal("gambling", map["casino.example"]);
+        Assert.Equal(BlocklistComposer.ConfiguredCategory, Assert.Single(map.GetCategories("configured.example")));
+        Assert.Equal("gambling", Assert.Single(map.GetCategories("casino.example")));
         Assert.Equal(2, map.Count);
     }
 
@@ -66,7 +66,8 @@ public sealed class BlocklistComposerTests
             }
         }, CancellationToken.None);
 
-        Assert.Equal(BlocklistComposer.ConfiguredCategory, Assert.Single(map).Value);
+        Assert.Equal("configured.example", Assert.Single(map.Domains));
+        Assert.Equal(BlocklistComposer.ConfiguredCategory, Assert.Single(map.GetCategories("configured.example")));
     }
 
     [Fact]
@@ -88,8 +89,42 @@ public sealed class BlocklistComposerTests
             }
         }, CancellationToken.None);
 
-        Assert.Single(map);
+        Assert.Single(map.Domains);
         Assert.Empty(Directory.GetFiles(cache.Path));
+    }
+
+    [Fact]
+    public async Task ComposeCachedAsync_UsesOnlyTheCopiesOfPreviousDownloads()
+    {
+        using var cache = new TemporaryDirectory();
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var url = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/adult.txt";
+        var server = TestNetwork.ServeHttpOnceAsync(listener, "0.0.0.0 cached.example\n");
+        await new CategoryListDownloader(NullLogger<CategoryListDownloader>.Instance, cache.Path)
+            .DownloadAsync("adult", url, CancellationToken.None);
+        await server;
+        listener.Stop();
+
+        var map = await CreateComposer(cache).ComposeCachedAsync(new ProtectionOptions
+        {
+            BlockedDomains = ["configured.example"],
+            CategoryLists = new Dictionary<string, CategoryListOptions>
+            {
+                ["adult"] = new() { Enabled = true, Urls = [url] },
+                ["gambling"] = new()
+                {
+                    Enabled = true,
+                    Urls = [$"http://127.0.0.1:{TestNetwork.FindClosedTcpPort()}/list.txt"]
+                }
+            }
+        }, CancellationToken.None);
+
+        // The list server is closed: the domains come from the copy, and a source that was never
+        // downloaded adds nothing.
+        Assert.Equal("adult", Assert.Single(map.GetCategories("cached.example")));
+        Assert.Equal(BlocklistComposer.ConfiguredCategory, Assert.Single(map.GetCategories("configured.example")));
+        Assert.Equal(2, map.Count);
     }
 
     [Fact]
@@ -120,7 +155,7 @@ public sealed class BlocklistComposerTests
         var worker = new ProtectionWorker(
             NullLogger<ProtectionWorker>.Instance,
             options,
-            new HostsBlocker(NullLogger<HostsBlocker>.Instance),
+            TestHosts.CreateBlocker(),
             CreateComposer(cache),
             tracking);
 
@@ -148,14 +183,14 @@ public sealed class BlocklistComposerTests
         using var cache = new TemporaryDirectory();
         var options = TestOptionsMonitor.Create(new ProtectionOptions());
         var tracking = new TrackingWorker(NullLogger<TrackingWorker>.Instance, options);
-        tracking.UpdateBlockedDomains(new Dictionary<string, string>
+        tracking.UpdateBlockedDomains(BlockedDomainMap.FromCategories(new Dictionary<string, string>
         {
             ["previous.example"] = "adult"
-        });
+        }));
         var worker = new ProtectionWorker(
             NullLogger<ProtectionWorker>.Instance,
             options,
-            new HostsBlocker(NullLogger<HostsBlocker>.Instance),
+            TestHosts.CreateBlocker(),
             CreateComposer(cache),
             tracking);
 
@@ -187,10 +222,10 @@ public sealed class BlocklistComposerTests
         var flushes = 0;
         var options = TestOptionsMonitor.Create(new ProtectionOptions());
         var tracking = new TrackingWorker(NullLogger<TrackingWorker>.Instance, options);
-        tracking.UpdateBlockedDomains(new Dictionary<string, string>
+        tracking.UpdateBlockedDomains(BlockedDomainMap.FromCategories(new Dictionary<string, string>
         {
             ["previous.example"] = "adult"
-        });
+        }));
         var worker = new ProtectionWorker(
             NullLogger<ProtectionWorker>.Instance,
             options,
@@ -229,7 +264,7 @@ public sealed class BlocklistComposerTests
         var worker = new ProtectionWorker(
             NullLogger<ProtectionWorker>.Instance,
             options,
-            new HostsBlocker(NullLogger<HostsBlocker>.Instance),
+            TestHosts.CreateBlocker(),
             CreateComposer(cache),
             tracking);
 
@@ -269,7 +304,7 @@ public sealed class BlocklistComposerTests
         var worker = new ProtectionWorker(
             NullLogger<ProtectionWorker>.Instance,
             options,
-            new HostsBlocker(NullLogger<HostsBlocker>.Instance),
+            TestHosts.CreateBlocker(),
             CreateComposer(directory),
             tracking,
             statusFile);
@@ -315,7 +350,7 @@ public sealed class BlocklistComposerTests
         var worker = new ProtectionWorker(
             NullLogger<ProtectionWorker>.Instance,
             options,
-            new HostsBlocker(NullLogger<HostsBlocker>.Instance),
+            TestHosts.CreateBlocker(),
             CreateComposer(directory),
             tracking,
             new ServiceStatusFile(directory.Combine(Path.Combine("missing", "status.json"))));
@@ -408,7 +443,7 @@ public sealed class BlocklistComposerTests
         var worker = new ProtectionWorker(
             NullLogger<ProtectionWorker>.Instance,
             options,
-            new HostsBlocker(NullLogger<HostsBlocker>.Instance),
+            TestHosts.CreateBlocker(),
             CreateComposer(cache),
             tracking);
 
@@ -422,6 +457,68 @@ public sealed class BlocklistComposerTests
 
         Assert.Equal("configured", tracking.FindCategory("configured.example"));
         Assert.True(worker.ExecuteTask?.IsCompleted);
+    }
+
+    [Fact]
+    public async Task ProtectionWorker_BlocksWithTheCachedListsWhileDownloadingThemAgain()
+    {
+        using var cache = new TemporaryDirectory();
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            var url = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/adult.txt";
+            var server = TestNetwork.ServeHttpOnceAsync(listener, "0.0.0.0 cached.example\n");
+            await new CategoryListDownloader(NullLogger<CategoryListDownloader>.Instance, cache.Path)
+                .DownloadAsync("adult", url, CancellationToken.None);
+            await server;
+
+            // From now on the list server accepts connections but never answers.
+            var options = TestOptionsMonitor.Create(new ProtectionOptions
+            {
+                UpdateHostsFile = false,
+                CategoryLists = new Dictionary<string, CategoryListOptions>
+                {
+                    ["adult"] = new() { Enabled = true, Urls = [url] }
+                },
+                Tracking = new TrackingOptions { Enabled = false }
+            });
+            var tracking = new TrackingWorker(NullLogger<TrackingWorker>.Instance, options);
+            var flushes = 0;
+            var worker = new ProtectionWorker(
+                NullLogger<ProtectionWorker>.Instance,
+                options,
+                new HostsBlocker(NullLogger<HostsBlocker>.Instance)
+                {
+                    HostsPath = cache.Combine("hosts"),
+                    FlushDnsCache = () =>
+                    {
+                        Interlocked.Increment(ref flushes);
+                        // Even an unexpected failure at start-up must not stop the protection.
+                        return Task.FromException(new IOException("The DNS cache could not be cleared."));
+                    }
+                },
+                CreateComposer(cache),
+                tracking);
+
+            await worker.StartAsync(CancellationToken.None);
+            try
+            {
+                Assert.True(await WaitUntilAsync(() => tracking.FindCategory("cached.example") is not null));
+                // The answers Windows cached before the blocks were in place are cleared.
+                Assert.True(await WaitUntilAsync(() => Volatile.Read(ref flushes) == 1));
+                Assert.Null(worker.Status.ListsUpdatedAt);
+                Assert.False(worker.ExecuteTask!.IsCompleted);
+            }
+            finally
+            {
+                await worker.StopAsync(CancellationToken.None);
+            }
+        }
+        finally
+        {
+            listener.Stop();
+        }
     }
 
     private static BlocklistComposer CreateComposer(TemporaryDirectory cache)

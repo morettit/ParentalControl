@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using ParentalControl.Configuration;
+using ParentalControl.Tracking;
 
 namespace ParentalControl.Blocklists;
 
@@ -15,17 +16,34 @@ public sealed class BlocklistComposer(
             new EventId(1, "CategorySourceFailed"),
             "Skipping source {Url} of category {Category}: no download and no cached copy.");
 
-    // Builds the domain -> category map from the configured domains and every enabled
-    // category. A failing source is skipped, so it cannot prevent the other blocks.
-    public async Task<IReadOnlyDictionary<string, string>> ComposeAsync(
+    // Builds the blocked domains from the configured domains and every enabled category, with
+    // all the categories that list each domain. A failing source is skipped, so it cannot
+    // prevent the other blocks.
+    public Task<BlockedDomainMap> ComposeAsync(
         ProtectionOptions options,
         CancellationToken cancellationToken)
     {
-        var categoryByDomain = new Dictionary<string, string>(
-            StringComparer.OrdinalIgnoreCase);
+        return ComposeAsync(options, downloader.DownloadAsync, cancellationToken);
+    }
+
+    // The same blocks from the copies kept by the last downloads, without using the network:
+    // available at once when the protection starts.
+    public Task<BlockedDomainMap> ComposeCachedAsync(
+        ProtectionOptions options,
+        CancellationToken cancellationToken)
+    {
+        return ComposeAsync(options, downloader.ReadCachedAsync, cancellationToken);
+    }
+
+    private async Task<BlockedDomainMap> ComposeAsync(
+        ProtectionOptions options,
+        Func<string, string, CancellationToken, Task<IReadOnlyCollection<string>>> readSource,
+        CancellationToken cancellationToken)
+    {
+        var blocked = new BlockedDomainMap.Builder();
         foreach (var domain in NormalizeDomains(options.BlockedDomains))
         {
-            categoryByDomain[domain] = ConfiguredCategory;
+            blocked.Add(domain, ConfiguredCategory);
         }
 
         foreach (var (category, source) in options.CategoryLists)
@@ -39,12 +57,9 @@ public sealed class BlocklistComposer(
             {
                 try
                 {
-                    foreach (var domain in await downloader.DownloadAsync(
-                                 category,
-                                 url,
-                                 cancellationToken))
+                    foreach (var domain in await readSource(category, url, cancellationToken))
                     {
-                        categoryByDomain[domain] = category;
+                        blocked.Add(domain, category);
                     }
                 }
                 catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
@@ -56,7 +71,7 @@ public sealed class BlocklistComposer(
             }
         }
 
-        return categoryByDomain;
+        return blocked.Build();
     }
 
     public static string[] NormalizeDomains(IEnumerable<string> domains)

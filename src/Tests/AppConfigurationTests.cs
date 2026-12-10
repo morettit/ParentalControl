@@ -147,6 +147,9 @@ public sealed class AppConfigurationTests
         Assert.Equal(60, options.RefreshIntervalMinutes);
         Assert.Contains("adult", options.CategoryLists.Keys);
         Assert.All(options.CategoryLists.Values, category => Assert.False(category.Enabled));
+        // Without exempt users every account is filtered, as before users could be exempted.
+        Assert.False(options.Users.HasExemptions);
+        Assert.Equal(UserFilterMode.ActiveSession, options.Users.Mode);
     }
 
     [Fact]
@@ -181,5 +184,34 @@ public sealed class AppConfigurationTests
 
         Assert.Contains(hostedServices, service => service is TrackingWorker);
         Assert.Contains(hostedServices, service => service is ProtectionWorker);
+        Assert.Contains(hostedServices, service => service is UserFilterMonitor);
+    }
+
+    [Fact]
+    public void LoadOptions_ReadsWhoTheFilterAppliesTo()
+    {
+        using var directory = new TemporaryDirectory();
+        File.WriteAllText(directory.Combine(AppConfiguration.SettingsFileName), """
+            {
+              "ParentalControl": {
+                "Users": {
+                  "Mode": "AnySession",
+                  "Exempt": [ { "Sid": "S-1-5-21-1-2-3-1001", "Name": "Mamma" } ],
+                  "Everyone": [ "malware", "configured" ]
+                }
+              }
+            }
+            """);
+
+        var users = AppConfiguration.LoadOptions(directory.Path).Users;
+
+        Assert.Equal(UserFilterMode.AnySession, users.Mode);
+        Assert.True(users.HasExemptions);
+        Assert.True(users.IsExempt("s-1-5-21-1-2-3-1001"));
+        Assert.False(users.IsExempt("S-1-5-21-1-2-3-1002"));
+        Assert.False(users.IsExempt(null));
+        Assert.True(users.AppliesToEveryone("MALWARE"));
+        Assert.True(users.AppliesToEveryone(ProtectionOptions.ManualCategory));
+        Assert.False(users.AppliesToEveryone("adult"));
     }
 }

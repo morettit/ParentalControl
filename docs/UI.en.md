@@ -25,7 +25,7 @@ The window has four pages, opened from the side menu or with Ctrl+1…Ctrl+4:
 | Overview | protection state and activity of the last 7 days |
 | Protection | categories and sites to block |
 | History | blocked sites, with filters and export |
-| Settings | list refresh, advanced values and history maintenance |
+| Settings | list refresh, filtered users, advanced values and history maintenance |
 
 At the bottom the message bar shows the result of the last operation, with a different icon for
 information, confirmations, warnings and errors, and the path of the settings file in use.
@@ -50,6 +50,10 @@ The check asks `sc.exe` and `schtasks.exe` whether the protection is installed a
 a startup task, then sends a test DNS query to the local filter (`127.0.0.1`, port
 `Tracking.DnsPort`). When the protection is installed, **Turn off** is available too and asks for
 confirmation.
+
+When some accounts are exempt from the filter, the panel says so: *Your account is exempt from the
+filter: only the categories blocked for everyone apply to you.* when the interface runs in an
+exempt account, otherwise *Exempt from the filter: Mom, Dad*.
 
 Below, *Activity in the last 7 days* shows the sites blocked today and in the last 7 days, the most
 blocked category and the latest five blocks with a relative time ("5 min ago"). From here you open
@@ -83,9 +87,14 @@ Every category is off by default. **Use recommended categories** (and **Choose w
 the overview) turns on the four recommended categories without saving them: the choice takes
 effect only with **Save and apply**.
 
+The details of each category also have **Block for exempt users too**: the category, when on, is
+blocked for the accounts exempt from the filter as well (see [Settings](#settings)). The switch is
+off by default.
+
 *Sites blocked by hand* blocks a domain outside the categories; its subdomains are blocked too. You
 can paste the full address of a page: only the site name is kept, in lowercase and without
-duplicates. Each site is removed with the button next to its name.
+duplicates. Each site is removed with the button next to its name. **Block these sites for exempt
+users too** applies to every site added by hand.
 
 ### History
 
@@ -93,19 +102,33 @@ duplicates. Each site is removed with the button next to its name.
 
 The protection records only blocked sites, so the history has no outcome or source. Filters apply
 immediately: period (24 hours, 7 days, 30 days or custom dates; reversed dates are swapped), site
-search (after a short pause in typing) and category. Results come in pages of 25 rows, with the
-When / Site / Category table and a details panel with the site, the category and the full date.
+search (after a short pause in typing), category and user; **Reset filters**, next to the number of
+blocks, restores their initial values. Results come in pages of 25 rows, with the When / Site /
+Category / User table and a details panel with the site, the category, the user and the full date.
+
+The user is the Windows account that was using the computer when the block happened
+([what is recorded](Database.en.md#what-is-recorded)); blocks recorded before the protection saved
+the user show *Not recorded*. The filter lists the users found in the history, with the latest name
+of an account that was renamed.
 
 **Export CSV** saves every row matching the filters with the columns `Timestamp`, `Domain`,
-`Category` (key) and `CategoryName` (translated name); values that a spreadsheet would interpret as
-formulas are neutralized. The history is read through a read-only connection: browsing it never
-creates backups or modifies the database.
+`Category` (key), `CategoryName` (translated name) and `User` (user name); values that a
+spreadsheet would interpret as formulas are neutralized. The history is read through a read-only
+connection: browsing it never creates backups or modifies the database.
 
 ### Settings
 
 ![WPF settings](screenshots/ui-settings.png)
 
 - **General**: how many minutes between list downloads (5 to 1440).
+- **Computer users**: the enabled accounts of the computer, each with a Filtered/Exempt switch; the
+  account running the interface is marked *Your account*. A new account is filtered until it is
+  made exempt. An exempt account that no longer exists stays in the list as *No longer on this
+  computer* until it is filtered again, which removes it from the settings. **When several users
+  are signed in** chooses *Filter according to who is using the computer* (default) or *Filter
+  while a filtered user is signed in*, which with fast user switching also filters the parents
+  while a child's session stays open. How it works is described in
+  [Filtered users](../README.en.md#filtered-users).
 - **Advanced** (collapsible section): DNS server that receives the allowed requests (IP address
   with an optional port, different from the local filter), history file and backup folder with
   **Browse…**, number of backups to keep (1 to 365) and **Restore default values**.
@@ -220,8 +243,8 @@ globe.
   focus.
 - Page and section titles are exposed as headings; every field is linked to its label and its
   error message is read as the field help text.
-- Switches are check boxes named after their category; table rows, list items and the site removal
-  buttons have readable names. Icons are hidden from screen readers.
+- Switches are check boxes named after their category or account; table rows, list items and the
+  site removal buttons have readable names. Icons are hidden from screen readers.
 - Keyboard focus is always visible. Text contrast is at least 4.5:1, field borders and switches at
   least 3:1, and states always use an icon and text besides colour.
 - In destructive confirmations (turning off, deleting the history) the default button is Cancel.
@@ -234,7 +257,7 @@ flowchart LR
         Window["MainWindow (glue only)"]
         ViewModel["MainViewModel<br/>Settings · Protection · History"]
         Services["MainViewModelServices"]
-        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>ConfirmationDialog · DesktopComposition"]
+        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>DesktopComposition"]
         Preferences["UserPreferences"]
     end
 
@@ -248,7 +271,7 @@ flowchart LR
 
     Window --> ViewModel
     ViewModel --> Services
-    Desktop -->|dialogs and session| Services
+    Desktop -->|dialogs, session and accounts| Services
     Services --> Preferences
     Services --> TaskService
     Services --> Probe
@@ -260,9 +283,9 @@ flowchart LR
     Maintenance --> SQLite
 ```
 
-`MainViewModel` is split into partial files (settings, protection state, history, screenshot
+`MainViewModel` is split into partial files (settings, users, protection state, history, screenshot
 capture) and receives everything that touches the computer from `MainViewModelServices`: settings
-file, CLI, dialogs, Windows session, preferences, DNS probe, clock and waits.
+file, CLI, dialogs, Windows session, computer accounts, preferences, DNS probe, clock and waits.
 `MainWindow.xaml.cs` only contains glue: closing, focus, language and live region.
 
 ```mermaid
@@ -301,16 +324,20 @@ classDiagram
     class MainViewModelServices
     class IUserDialogs
     class IDesktopSession
+    class IUserAccounts
     class UserPreferences
     class CategorySettingViewModel
+    class UserAccountViewModel
     class SettingsSnapshot
     class CategoryCatalog
 
     MainViewModel --> MainViewModelServices
     MainViewModelServices --> IUserDialogs
     MainViewModelServices --> IDesktopSession
+    MainViewModelServices --> IUserAccounts
     MainViewModelServices --> UserPreferences
     MainViewModel --> CategorySettingViewModel
+    MainViewModel --> UserAccountViewModel
     MainViewModel --> SettingsSnapshot
     CategorySettingViewModel --> CategoryCatalog
 ```

@@ -49,22 +49,18 @@ public sealed class CoverageExpansionTests
     }
 
     [Fact]
-    public void FindCategoryForDomain_FindsDirectAndParentCategories()
+    public void BlockedDomainView_FindsDirectAndParentCategories()
     {
-        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        var view = BlockedDomainMap.FromCategories(new Dictionary<string, string>
         {
             ["example.com"] = "adult",
             ["other.example"] = "gambling"
-        };
+        }).CreateView(_ => true);
 
-        Assert.Equal("adult",
-            TrackingWorker.FindCategoryForDomain(map, "www.example.com"));
-        Assert.Equal("gambling",
-            TrackingWorker.FindCategoryForDomain(map, "deep.other.example."));
-        Assert.Null(
-            TrackingWorker.FindCategoryForDomain(map, "unlisted.test"));
-        Assert.Null(
-            TrackingWorker.FindCategoryForDomain(map, "example"));
+        Assert.Equal("adult", view.FindCategory("www.example.com"));
+        Assert.Equal("gambling", view.FindCategory("deep.other.example."));
+        Assert.Null(view.FindCategory("unlisted.test"));
+        Assert.Null(view.FindCategory("example"));
     }
 
     [Fact]
@@ -74,13 +70,13 @@ public sealed class CoverageExpansionTests
             NullLogger<TrackingWorker>.Instance,
             TestOptionsMonitor.Create(new ProtectionOptions()));
 
-        worker.UpdateBlockedDomains(new Dictionary<string, string>
+        worker.UpdateBlockedDomains(BlockedDomainMap.FromCategories(new Dictionary<string, string>
         {
             ["example.com"] = "adult"
-        });
+        }));
         Assert.Equal("adult", worker.FindCategory("cdn.Example.com"));
 
-        worker.UpdateBlockedDomains(new Dictionary<string, string>());
+        worker.UpdateBlockedDomains(BlockedDomainMap.Empty);
         Assert.Null(worker.FindCategory("cdn.example.com"));
         Assert.True(worker.TryEnqueue(new TrackingRecord(
             DateTimeOffset.UtcNow,

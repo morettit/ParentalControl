@@ -39,9 +39,10 @@ peuvent faire perdre les dernières transactions sans endommager la base.
 
 ## Ce qui est enregistré
 
-Pour chaque requête DNS bloquée par le filtre DNS local, la date et l'heure UTC, le nom demandé et
-la catégorie sont enregistrés. Les requêtes autorisées ne sont pas enregistrées et la base ne
-contient ni utilisateur Windows, ni programme, ni adresse IP, ni adresse complète de page.
+Pour chaque requête DNS bloquée par le filtre DNS local, la date et l'heure UTC, le nom demandé, la
+catégorie et l'utilisateur Windows qui utilisait l'ordinateur (SID et nom du compte) sont
+enregistrés. Les requêtes autorisées ne sont pas enregistrées et la base ne contient ni programme,
+ni adresse IP, ni adresse complète de page.
 
 - Chaque requête bloquée est une ligne : ouvrir un site peut en produire plusieurs (par exemple des
   requêtes `A`, `AAAA` et `HTTPS`, ou des nouvelles tentatives). Les comptes sont des requêtes DNS,
@@ -52,7 +53,16 @@ contient ni utilisateur Windows, ni programme, ni adresse IP, ni adresse complè
   fichier `hosts` et Windows les résout depuis ce fichier sans interroger le serveur DNS
   ([client DNS de Windows](https://learn.microsoft.com/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues)) :
   ces blocages ont lieu mais ne sont pas enregistrés. Le filtre enregistre les requêtes qui lui
-  parviennent, par exemple les sous-domaines absents du fichier `hosts`.
+  parviennent, par exemple les sous-domaines absents du fichier `hosts`. Avec des comptes exemptés,
+  le fichier `hosts` ne contient que les catégories bloquées pour tous
+  ([utilisateurs filtrés](../README.fr.md#utilisateurs-filtrés)) : les blocages des autres
+  catégories passent donc tous par le filtre et sont enregistrés.
+- Windows n'indique pas au filtre DNS quel compte a envoyé la requête : c'est l'utilisateur de la
+  session active au moment du blocage qui est enregistré, en privilégiant la console. Avec le
+  changement rapide d'utilisateur, une requête d'un programme resté ouvert dans la session en
+  arrière-plan d'un autre compte est attribuée à la personne qui utilise l'ordinateur. Sans
+  personne de connecté, l'utilisateur reste vide, comme pour les blocages enregistrés avant la
+  migration `003`.
 - Avec `Tracking.Enabled = false`, le filtre continue de bloquer mais n'enregistre rien.
 - Si la base ne peut pas être ouverte, la protection continue de bloquer sans enregistrer, écrit
   l'erreur dans le journal et réessaie au bout de 15 minutes, ou aussitôt si le chemin change.
@@ -93,14 +103,18 @@ Les requêtes bloquées des 30 derniers jours.
 | `category` | TEXT | NOT NULL | Clé de la catégorie qui bloque le domaine |
 | `source` | TEXT | NOT NULL | Toujours `hosts-blocklist` |
 | `blocked` | INTEGER | NOT NULL, `CHECK (blocked IN (0,1))` | Toujours `1` |
+| `user_sid` | TEXT | NOT NULL, par défaut `''` | SID de l'utilisateur qui utilisait l'ordinateur, vide si personne n'était connecté |
+| `user_name` | TEXT | NOT NULL, par défaut `''` | Nom du compte au moment du blocage |
 
-Index : `ix_blocked_attempts_timestamp(timestamp_utc)` et `ix_blocked_attempts_domain(domain)`.
+Index : `ix_blocked_attempts_timestamp(timestamp_utc)`, `ix_blocked_attempts_domain(domain)` et
+`ix_blocked_attempts_user(user_sid, timestamp_utc)`.
 
 `category` contient la clé fixe d'une catégorie prédéfinie (`adult`, `gambling`, `malware`,
 `fakenews`, `social`, `tracking`), `configured` pour les sites ajoutés à la main ou le nom d'une
 catégorie personnalisée ; l'interface affiche le nom traduit. `source` et `blocked` font partie du
 schéma d'origine : la protection écrit toujours `hosts-blocklist` et `1`, et l'interface ne lit que
-les lignes avec `blocked = 1`.
+les lignes avec `blocked = 1`. L'interface filtre les utilisateurs par `user_sid` et affiche le
+`user_name` le plus récent de chaque SID : un compte renommé apparaît avec son nom actuel.
 
 ### `domain_daily_aggregates`
 
@@ -139,8 +153,8 @@ Les migrations appliquées (voir [Migrations SQL](#migrations-sql)).
 | `applied_utc` | TEXT | NOT NULL | Date d'application en UTC, ISO 8601 |
 
 Ni l'interface ni la CLI n'affichent les agrégats : ils conservent les statistiques après
-l'effacement des requêtes et se consultent avec n'importe quel client SQLite, en ouvrant la base en
-lecture seule :
+l'effacement des requêtes, sans distinguer les utilisateurs, et se consultent avec n'importe quel
+client SQLite, en ouvrant la base en lecture seule :
 
 ```powershell
 sqlite3 -readonly "C:\ProgramData\ParentalControl\data\tracking.db" `
@@ -242,7 +256,9 @@ La vue d'ensemble et l'historique ouvrent une connexion en lecture seule pour ch
 pendant que la protection écrit. Ils ne créent pas la base si elle manque (l'historique est vide),
 n'appliquent pas de migration et ne créent pas de sauvegarde. Les pages de l'historique comptent 25
 lignes ; l'export CSV contient toutes les lignes correspondant aux filtres, avec l'heure UTC au
-format ISO 8601.
+format ISO 8601 et le nom de l'utilisateur. Une base que la protection n'a pas encore mise à jour
+avec la migration `003`, par exemple avec `Tracking.Enabled = false`, reste lisible : ses blocages
+apparaissent sans utilisateur.
 
 ## Maintenance
 
@@ -269,7 +285,8 @@ La protection s'exécute en tant que SYSTEM et crée dossiers et fichiers dans
 les utilisateurs standard peuvent lire les fichiers et en créer de nouveaux dans les dossiers, mais
 ne peuvent ni modifier ni supprimer ceux créés par la protection. Par conséquent :
 
-- l'historique est lisible par tous les utilisateurs de l'ordinateur ;
+- l'historique, y compris l'utilisateur de chaque blocage, est lisible par tous les utilisateurs de
+  l'ordinateur ;
 - lire l'historique et vérifier son intégrité ne demandent pas d'élévation ;
 - il faut un administrateur (l'interface redémarrée en tant qu'administrateur ou un terminal
   élevé) pour tout ce qui modifie ou supprime des fichiers de la protection : la rotation des
@@ -283,8 +300,9 @@ Le schéma est défini par des scripts SQL versionnés, pas par le code C# :
 
 ```text
 database/migrations/
-  001_initial_schema.sql   tables
-  002_indexes.sql          index
+  001_initial_schema.sql          tables
+  002_indexes.sql                 index
+  003_blocked_attempts_user.sql   utilisateur des requêtes bloquées
 ```
 
 - Les scripts sont embarqués comme ressources dans `ParentalControl.Tracking`, donc dans

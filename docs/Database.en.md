@@ -38,9 +38,10 @@ without damaging the database.
 
 ## What is recorded
 
-For every DNS request blocked by the local DNS filter, the UTC date and time, the requested name
-and the category are stored. Allowed requests are not stored, and the database holds no Windows
-user, program, IP address or full page address.
+For every DNS request blocked by the local DNS filter, the UTC date and time, the requested name,
+the category and the Windows user who was using the computer (account SID and name) are stored.
+Allowed requests are not stored, and the database holds no program, IP address or full page
+address.
 
 - Every blocked request is one row: opening a site can produce several (for example `A`, `AAAA`
   and `HTTPS` requests, or retries). Counts are DNS requests, not visits.
@@ -50,7 +51,14 @@ user, program, IP address or full page address.
   Windows resolves them from there without querying the DNS server
   ([Windows DNS client](https://learn.microsoft.com/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues)):
   those blocks happen but are not recorded. The filter records the requests that reach it, for
-  example subdomains not listed in the `hosts` file.
+  example subdomains not listed in the `hosts` file. With exempt accounts the `hosts` file holds
+  only the categories blocked for everyone ([filtered users](../README.en.md#filtered-users)), so
+  the blocks of the other categories all go through the filter and are recorded.
+- Windows does not tell the DNS filter which account sent a request: the user of the session that
+  is active when the block happens is recorded, preferring the console. With fast user switching, a
+  request from a program left open in the background session of another account is attributed to
+  the person using the computer. With nobody signed in the user stays empty, as in the blocks
+  recorded before migration `003`.
 - With `Tracking.Enabled = false` the filter keeps blocking but records nothing.
 - If the database cannot be opened, the protection keeps blocking without recording, logs the
   error and retries after 15 minutes, or at once when the path changes.
@@ -90,14 +98,18 @@ Blocked requests of the last 30 days.
 | `category` | TEXT | NOT NULL | Key of the category that blocks the domain |
 | `source` | TEXT | NOT NULL | Always `hosts-blocklist` |
 | `blocked` | INTEGER | NOT NULL, `CHECK (blocked IN (0,1))` | Always `1` |
+| `user_sid` | TEXT | NOT NULL, default `''` | SID of the user who was using the computer, empty when nobody was signed in |
+| `user_name` | TEXT | NOT NULL, default `''` | Account name at the time of the block |
 
-Indexes: `ix_blocked_attempts_timestamp(timestamp_utc)` and `ix_blocked_attempts_domain(domain)`.
+Indexes: `ix_blocked_attempts_timestamp(timestamp_utc)`, `ix_blocked_attempts_domain(domain)` and
+`ix_blocked_attempts_user(user_sid, timestamp_utc)`.
 
 `category` holds the fixed key of a predefined category (`adult`, `gambling`, `malware`,
 `fakenews`, `social`, `tracking`), `configured` for sites added by hand, or the name of a custom
 category; the interface shows the translated name. `source` and `blocked` belong to the original
 schema: the protection always writes `hosts-blocklist` and `1`, and the interface reads only rows
-with `blocked = 1`.
+with `blocked = 1`. The interface filters users by `user_sid` and shows the latest `user_name` of
+each SID, so a renamed account appears with its current name.
 
 ### `domain_daily_aggregates`
 
@@ -136,7 +148,8 @@ The applied migrations (see [SQL migrations](#sql-migrations)).
 | `applied_utc` | TEXT | NOT NULL | Application time in UTC, ISO 8601 |
 
 The aggregates are not shown by the interface or the CLI: they keep statistics after requests are
-deleted and can be queried with any SQLite client, opening the database read-only:
+deleted, without distinguishing users, and can be queried with any SQLite client, opening the
+database read-only:
 
 ```powershell
 sqlite3 -readonly "C:\ProgramData\ParentalControl\data\tracking.db" `
@@ -234,7 +247,9 @@ local filter as DNS.
 The overview and the history open a read-only connection for every request, even while the
 protection writes. They do not create the database when it is missing (the history is empty), apply
 migrations or create backups. History pages hold 25 rows; the CSV export contains every row
-matching the filters, with the UTC time in ISO 8601 format.
+matching the filters, with the UTC time in ISO 8601 format and the user name. A database the
+protection has not upgraded to migration `003` yet, for example with `Tracking.Enabled = false`,
+can still be read: its blocks have no user.
 
 ## Maintenance
 
@@ -260,7 +275,7 @@ which inherit the default permissions of `C:\ProgramData`: standard users can re
 create new ones in the folders, but cannot modify or delete those created by the protection.
 As a consequence:
 
-- the history can be read by every user of the computer;
+- the history, including the user of each block, can be read by every user of the computer;
 - reading the history and checking its integrity need no elevation;
 - an administrator (the interface restarted as administrator or an elevated terminal) is needed
   for everything that modifies or deletes files of the protection: backup rotation (without
@@ -273,8 +288,9 @@ The schema is defined by versioned SQL scripts, not by C# code:
 
 ```text
 database/migrations/
-  001_initial_schema.sql   tables
-  002_indexes.sql          indexes
+  001_initial_schema.sql          tables
+  002_indexes.sql                 indexes
+  003_blocked_attempts_user.sql   user of the blocked requests
 ```
 
 - The scripts are embedded as resources in `ParentalControl.Tracking`, hence in the published

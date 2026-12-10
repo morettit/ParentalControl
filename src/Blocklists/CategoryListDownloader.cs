@@ -49,10 +49,7 @@ public sealed class CategoryListDownloader(
         CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(_cacheDirectory);
-        var urlHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..12];
-        var safeCategory = string.Concat(category.Select(
-            character => char.IsLetterOrDigit(character) ? character : '-'));
-        var cachePath = Path.Combine(_cacheDirectory, safeCategory + "-" + urlHash + ".txt");
+        var cachePath = GetCachePath(category, url);
 
         IReadOnlyCollection<string> domains;
         try
@@ -76,14 +73,7 @@ public sealed class CategoryListDownloader(
             {
                 throw;
             }
-
-            var cached = await File.ReadAllLinesAsync(cachePath, cancellationToken);
-            CachedLog(logger, category, cached.Length, null);
-            return cached
-                .Where(IsDomain)
-                .Select(NormalizeDomain)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
+            return await ReadCacheFileAsync(category, cachePath, cancellationToken);
         }
 
         try
@@ -97,6 +87,41 @@ public sealed class CategoryListDownloader(
         }
         DownloadedLog(logger, category, domains.Count, null);
         return domains;
+    }
+
+    // The copy kept from the last successful download, without using the network; nothing when
+    // the source has never been downloaded.
+    public async Task<IReadOnlyCollection<string>> ReadCachedAsync(
+        string category,
+        string url,
+        CancellationToken cancellationToken)
+    {
+        var cachePath = GetCachePath(category, url);
+        return File.Exists(cachePath)
+            ? await ReadCacheFileAsync(category, cachePath, cancellationToken)
+            : [];
+    }
+
+    private string GetCachePath(string category, string url)
+    {
+        var urlHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..12];
+        var safeCategory = string.Concat(category.Select(
+            character => char.IsLetterOrDigit(character) ? character : '-'));
+        return Path.Combine(_cacheDirectory, safeCategory + "-" + urlHash + ".txt");
+    }
+
+    private async Task<IReadOnlyCollection<string>> ReadCacheFileAsync(
+        string category,
+        string cachePath,
+        CancellationToken cancellationToken)
+    {
+        var cached = await File.ReadAllLinesAsync(cachePath, cancellationToken);
+        CachedLog(logger, category, cached.Length, null);
+        return cached
+            .Where(IsDomain)
+            .Select(NormalizeDomain)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 
     public static IReadOnlyCollection<string> ParseDomains(string content)

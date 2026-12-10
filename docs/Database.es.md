@@ -40,8 +40,9 @@ pueden perder las últimas transacciones sin dañar la base.
 ## Qué se registra
 
 Por cada solicitud DNS bloqueada por el filtro DNS local se guardan la fecha y hora UTC, el nombre
-solicitado y la categoría. Las solicitudes permitidas no se guardan y la base no contiene usuario
-de Windows, programa, direcciones IP ni direcciones completas de páginas.
+solicitado, la categoría y el usuario de Windows que usaba el equipo (SID y nombre de la cuenta).
+Las solicitudes permitidas no se guardan y la base no contiene programa, direcciones IP ni
+direcciones completas de páginas.
 
 - Cada solicitud bloqueada es una fila: abrir un sitio puede producir varias (por ejemplo
   solicitudes `A`, `AAAA` y `HTTPS`, o reintentos). Los recuentos son solicitudes DNS, no visitas.
@@ -51,7 +52,15 @@ de Windows, programa, direcciones IP ni direcciones completas de páginas.
   en el archivo `hosts` y Windows los resuelve desde allí sin consultar el servidor DNS
   ([cliente DNS de Windows](https://learn.microsoft.com/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues)):
   esos bloqueos ocurren, pero no se registran. El filtro registra las solicitudes que le llegan,
-  por ejemplo los subdominios que no figuran en el archivo `hosts`.
+  por ejemplo los subdominios que no figuran en el archivo `hosts`. Con cuentas exentas el archivo
+  `hosts` solo contiene las categorías bloqueadas para todos
+  ([usuarios filtrados](../README.es.md#usuarios-filtrados)), así que los bloqueos de las demás
+  categorías pasan todos por el filtro y se registran.
+- Windows no indica al filtro DNS qué cuenta envió la solicitud: se registra el usuario de la sesión
+  activa en el momento del bloqueo, con preferencia por la consola. Con el cambio rápido de usuario,
+  una solicitud de un programa que sigue abierto en la sesión en segundo plano de otra cuenta se
+  atribuye a quien usa el equipo. Sin nadie conectado el usuario queda vacío, como en los bloqueos
+  registrados antes de la migración `003`.
 - Con `Tracking.Enabled = false` el filtro sigue bloqueando, pero no registra nada.
 - Si la base no se puede abrir, la protección sigue bloqueando sin registrar, escribe el error en
   el log y lo vuelve a intentar a los 15 minutos, o en seguida si cambia la ruta.
@@ -91,14 +100,18 @@ Las solicitudes bloqueadas de los últimos 30 días.
 | `category` | TEXT | NOT NULL | Clave de la categoría que bloquea el dominio |
 | `source` | TEXT | NOT NULL | Siempre `hosts-blocklist` |
 | `blocked` | INTEGER | NOT NULL, `CHECK (blocked IN (0,1))` | Siempre `1` |
+| `user_sid` | TEXT | NOT NULL, predeterminado `''` | SID del usuario que usaba el equipo, vacío si no había nadie conectado |
+| `user_name` | TEXT | NOT NULL, predeterminado `''` | Nombre de la cuenta en el momento del bloqueo |
 
-Índices: `ix_blocked_attempts_timestamp(timestamp_utc)` e `ix_blocked_attempts_domain(domain)`.
+Índices: `ix_blocked_attempts_timestamp(timestamp_utc)`, `ix_blocked_attempts_domain(domain)` e
+`ix_blocked_attempts_user(user_sid, timestamp_utc)`.
 
 `category` contiene la clave fija de una categoría predefinida (`adult`, `gambling`, `malware`,
 `fakenews`, `social`, `tracking`), `configured` para los sitios añadidos a mano o el nombre de una
 categoría personalizada; la interfaz muestra el nombre traducido. `source` y `blocked` forman parte
 del esquema original: la protección siempre escribe `hosts-blocklist` y `1`, y la interfaz solo lee
-las filas con `blocked = 1`.
+las filas con `blocked = 1`. La interfaz filtra los usuarios por `user_sid` y muestra el `user_name`
+más reciente de cada SID, de modo que una cuenta renombrada aparece con su nombre actual.
 
 ### `domain_daily_aggregates`
 
@@ -138,7 +151,8 @@ Las migraciones aplicadas (véase [Migraciones SQL](#migraciones-sql)).
 | `applied_utc` | TEXT | NOT NULL | Fecha de aplicación en UTC, ISO 8601 |
 
 Ni la interfaz ni la CLI muestran los agregados: conservan las estadísticas después de borrar las
-solicitudes y se pueden consultar con cualquier cliente SQLite, abriendo la base en solo lectura:
+solicitudes, sin distinguir usuarios, y se pueden consultar con cualquier cliente SQLite, abriendo
+la base en solo lectura:
 
 ```powershell
 sqlite3 -readonly "C:\ProgramData\ParentalControl\data\tracking.db" `
@@ -238,7 +252,9 @@ filtro local como DNS.
 El resumen y el historial abren una conexión de solo lectura para cada solicitud, incluso mientras
 la protección escribe. No crean la base si falta (el historial aparece vacío), no aplican
 migraciones y no crean copias. Las páginas del historial tienen 25 filas; la exportación CSV
-contiene todas las filas que cumplen los filtros, con la hora UTC en formato ISO 8601.
+contiene todas las filas que cumplen los filtros, con la hora UTC en formato ISO 8601 y el nombre
+del usuario. Una base que la protección todavía no ha actualizado a la migración `003`, por ejemplo
+con `Tracking.Enabled = false`, se puede leer igualmente: sus bloqueos aparecen sin usuario.
 
 ## Mantenimiento
 
@@ -265,7 +281,7 @@ La protección se ejecuta como SYSTEM y crea carpetas y archivos en
 los usuarios estándar pueden leer los archivos y crear otros nuevos en las carpetas, pero no
 modificar ni borrar los creados por la protección. Por lo tanto:
 
-- todos los usuarios del equipo pueden leer el historial;
+- todos los usuarios del equipo pueden leer el historial, incluido el usuario de cada bloqueo;
 - leer el historial y comprobar su integridad no requiere elevación;
 - hace falta un administrador (la interfaz reiniciada como administrador o un terminal elevado)
   para todo lo que modifica o borra archivos de la protección: la rotación de las copias (sin
@@ -278,8 +294,9 @@ El esquema lo definen scripts SQL versionados, no el código C#:
 
 ```text
 database/migrations/
-  001_initial_schema.sql   tablas
-  002_indexes.sql          índices
+  001_initial_schema.sql          tablas
+  002_indexes.sql                 índices
+  003_blocked_attempts_user.sql   usuario de las solicitudes bloqueadas
 ```
 
 - Los scripts están incrustados como recursos en `ParentalControl.Tracking`, y por tanto en el

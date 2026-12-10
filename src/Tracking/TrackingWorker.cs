@@ -32,10 +32,10 @@ public sealed class TrackingWorker(
         new(MaxConcurrentQueries, MaxConcurrentQueries);
     private readonly SemaphoreSlim _settingsChanged = new(0, 1);
     private readonly Lock _upstreamGate = new();
+    private readonly Lock _blocksGate = new();
     private readonly TaskCompletionSource<bool> _dnsProxyReady =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private IReadOnlyDictionary<string, string> _blockedCategories =
-        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private ActiveBlocks _blocks = new(BlockedDomainMap.Empty, FilterScope.Complete);
     private IPEndPoint? _upstream;
     private Socket? _udpSocket;
     private Socket? _tcpSocket;
@@ -52,10 +52,20 @@ public sealed class TrackingWorker(
     public Task<bool> DnsProxyReady => _dnsProxyReady.Task;
     public IPEndPoint? DnsEndpoint { get; private set; }
 
-    public void UpdateBlockedDomains(
-        IReadOnlyDictionary<string, string> categoryByDomain)
+    // Which categories apply to the people at the computer, and who is recorded with a block.
+    public FilterScope Scope => Volatile.Read(ref _blocks).Scope;
+
+    // The blocked domains in force, with all their categories.
+    public BlockedDomainMap BlockedDomains => Volatile.Read(ref _blocks).Map;
+
+    public void UpdateBlockedDomains(BlockedDomainMap blockedDomains)
     {
-        Volatile.Write(ref _blockedCategories, categoryByDomain);
+        UpdateBlocks(blockedDomains, null);
+    }
+
+    public void SetScope(FilterScope scope)
+    {
+        UpdateBlocks(null, scope);
     }
 
     public bool TryEnqueue(TrackingRecord record)
@@ -65,31 +75,7 @@ public sealed class TrackingWorker(
 
     public string? FindCategory(string domain)
     {
-        return FindCategoryForDomain(
-            Volatile.Read(ref _blockedCategories),
-            domain);
-    }
-
-    public static string? FindCategoryForDomain(
-        IReadOnlyDictionary<string, string> blockedCategories,
-        string domain)
-    {
-        var candidate = domain.Trim().TrimStart('.', '*').TrimEnd('.').ToLowerInvariant();
-        while (candidate.Length > 0)
-        {
-            if (blockedCategories.TryGetValue(candidate, out var category))
-            {
-                return category;
-            }
-
-            var separator = candidate.IndexOf('.');
-            if (separator < 0)
-            {
-                break;
-            }
-            candidate = candidate[(separator + 1)..];
-        }
-        return null;
+        return Volatile.Read(ref _blocks).View.FindCategory(domain);
     }
 
     public static async Task<bool> ReceiveExactlyAsync(
@@ -304,7 +290,7 @@ public sealed class TrackingWorker(
         }
     }
 
-    private void RecordBlocked(string domain, string category)
+    private void RecordBlocked(string domain, string category, FilterScope scope)
     {
         if (settings.CurrentValue.Tracking.Enabled && !_storeUnavailable)
         {
@@ -313,7 +299,21 @@ public sealed class TrackingWorker(
                 domain,
                 category,
                 BlockedSource,
-                true));
+                true,
+                scope.UserSid,
+                scope.UserName));
+        }
+    }
+
+    // The lists and the scope change from different workers: each update keeps the other part.
+    private void UpdateBlocks(BlockedDomainMap? blockedDomains, FilterScope? scope)
+    {
+        lock (_blocksGate)
+        {
+            var current = _blocks;
+            Volatile.Write(
+                ref _blocks,
+                new ActiveBlocks(blockedDomains ?? current.Map, scope ?? current.Scope));
         }
     }
 
@@ -513,13 +513,14 @@ public sealed class TrackingWorker(
             return DnsMessage.BuildFailureDnsResponse(query.Span);
         }
 
-        var category = FindCategory(question.Name);
+        var blocks = Volatile.Read(ref _blocks);
+        var category = blocks.View.FindCategory(question.Name);
         if (category is null)
         {
             return await forward(query, cancellationToken);
         }
 
-        RecordBlocked(question.Name, category);
+        RecordBlocked(question.Name, category, blocks.Scope);
         return DnsMessage.BuildBlockedDnsResponse(query.Span);
     }
 
@@ -688,5 +689,15 @@ public sealed class TrackingWorker(
             logger.LogDebug(ex, "Could not forward an allowed DNS query over TCP.");
         }
         return DnsMessage.BuildFailureDnsResponse(query.Span);
+    }
+
+    // The lists together with the scope they are seen through, replaced as a whole.
+    private sealed class ActiveBlocks(BlockedDomainMap map, FilterScope scope)
+    {
+        public BlockedDomainMap Map { get; } = map;
+
+        public FilterScope Scope { get; } = scope;
+
+        public BlockedDomainView View { get; } = map.CreateView(scope.Includes);
     }
 }

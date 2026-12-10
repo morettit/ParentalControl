@@ -26,7 +26,7 @@ La fenêtre comporte quatre pages, ouvertes depuis le menu latéral ou avec Ctrl
 | Vue d'ensemble | état de la protection et activité des 7 derniers jours |
 | Protection | catégories et sites à bloquer |
 | Historique | sites bloqués, avec filtres et export |
-| Paramètres | actualisation des listes, valeurs avancées et maintenance de l'historique |
+| Paramètres | actualisation des listes, utilisateurs filtrés, valeurs avancées et maintenance de l'historique |
 
 En bas, la barre des messages affiche le résultat de la dernière opération, avec une icône
 différente pour les informations, les confirmations, les avertissements et les erreurs, ainsi que
@@ -52,6 +52,10 @@ La vérification interroge `sc.exe` et `schtasks.exe` pour savoir si la protecti
 comme service ou comme tâche au démarrage, puis envoie une requête DNS de test au filtre local
 (`127.0.0.1`, port `Tracking.DnsPort`). Quand la protection est installée, **Désactiver** est aussi
 disponible et demande une confirmation.
+
+Si des comptes sont exemptés du filtre, le panneau le rappelle : *Votre compte est exempté du
+filtre : seules les catégories bloquées pour tous s'appliquent à vous.* quand l'interface est
+ouverte depuis un compte exempté, sinon *Exemptés du filtre : Maman, Papa*.
 
 En dessous, *Activité des 7 derniers jours* affiche les sites bloqués aujourd'hui et sur 7 jours,
 la catégorie la plus bloquée et les cinq derniers blocages avec l'heure relative (« il y a 5 min »).
@@ -86,9 +90,14 @@ Toutes les catégories sont désactivées par défaut. **Utiliser les catégorie
 **Choisir quoi bloquer** dans la vue d'ensemble) active les quatre catégories recommandées sans les
 enregistrer : le choix ne s'applique qu'avec **Enregistrer et appliquer**.
 
+Le détail de chaque catégorie propose aussi **Bloquer aussi pour les utilisateurs exemptés** : la
+catégorie, si elle est active, est aussi bloquée pour les comptes exemptés du filtre (voir
+[Paramètres](#paramètres)). L'interrupteur est désactivé par défaut.
+
 *Sites bloqués à la main* bloque un domaine en dehors des catégories ; ses sous-domaines sont aussi
 bloqués. On peut coller l'adresse complète d'une page : seul le nom du site est conservé, en
-minuscules et sans doublon. Chaque site se retire avec le bouton à côté de son nom.
+minuscules et sans doublon. Chaque site se retire avec le bouton à côté de son nom. **Bloquer ces
+sites aussi pour les utilisateurs exemptés** s'applique à tous les sites ajoutés à la main.
 
 ### Historique
 
@@ -96,20 +105,37 @@ minuscules et sans doublon. Chaque site se retire avec le bouton à côté de so
 
 La protection n'enregistre que les sites bloqués : l'historique n'a donc ni résultat ni source. Les
 filtres s'appliquent immédiatement : période (24 heures, 7 jours, 30 jours ou dates personnalisées ;
-des dates inversées sont échangées), recherche du site (après une courte pause dans la saisie) et
-catégorie. Les résultats sont paginés par 25 lignes, avec le tableau Quand / Site / Catégorie et un
-panneau de détail avec le site, la catégorie et la date complète.
+des dates inversées sont échangées), recherche du site (après une courte pause dans la saisie),
+catégorie et utilisateur ; **Réinitialiser les filtres**, à côté du nombre de blocages, rétablit
+leurs valeurs initiales. Les résultats sont paginés par 25 lignes, avec le tableau Quand / Site /
+Catégorie / Utilisateur et un panneau de détail avec le site, la catégorie, l'utilisateur et la date
+complète.
+
+L'utilisateur est le compte Windows qui utilisait l'ordinateur au moment du blocage
+([ce qui est enregistré](Database.fr.md#ce-qui-est-enregistré)) ; les blocages enregistrés avant que
+la protection n'enregistre l'utilisateur apparaissent comme *Non enregistré*. Le filtre liste les
+utilisateurs présents dans l'historique, avec le nom le plus récent d'un compte renommé.
 
 **Exporter en CSV** enregistre toutes les lignes correspondant aux filtres avec les colonnes
-`Timestamp`, `Domain`, `Category` (clé) et `CategoryName` (nom traduit) ; les valeurs qu'un tableur
-interpréterait comme des formules sont neutralisées. L'historique est lu par une connexion en
-lecture seule : le consulter ne crée aucune sauvegarde et ne modifie pas la base de données.
+`Timestamp`, `Domain`, `Category` (clé), `CategoryName` (nom traduit) et `User` (nom de
+l'utilisateur) ; les valeurs qu'un tableur interpréterait comme des formules sont neutralisées.
+L'historique est lu par une connexion en lecture seule : le consulter ne crée aucune sauvegarde et
+ne modifie pas la base de données.
 
 ### Paramètres
 
 ![Paramètres WPF](screenshots/ui-settings.png)
 
 - **Général** : toutes les combien de minutes les listes sont retéléchargées (de 5 à 1440).
+- **Utilisateurs de l'ordinateur** : les comptes activés de l'ordinateur, chacun avec l'interrupteur
+  Filtré/Exempté ; le compte qui utilise l'interface est indiqué comme *Votre compte*. Un nouveau
+  compte est filtré tant qu'il n'est pas exempté. Un compte exempté qui n'existe plus reste dans la
+  liste comme *N'est plus sur cet ordinateur* jusqu'à ce qu'il soit filtré de nouveau, ce qui le
+  retire des paramètres. **Quand plusieurs utilisateurs sont connectés** choisit *Filtrer selon qui
+  utilise l'ordinateur* (par défaut) ou *Filtrer tant qu'un utilisateur filtré est connecté*, qui,
+  avec le changement rapide d'utilisateur, filtre aussi les parents tant que la session d'un enfant
+  reste ouverte. Le fonctionnement est décrit dans
+  [Utilisateurs filtrés](../README.fr.md#utilisateurs-filtrés).
 - **Avancé** (section repliable) : serveur DNS qui reçoit les requêtes autorisées (adresse IP avec
   un port facultatif, différente du filtre local), fichier de l'historique et dossier des
   sauvegardes avec **Parcourir…**, nombre de sauvegardes à conserver (de 1 à 365) et **Rétablir les
@@ -231,9 +257,9 @@ défaut est utilisé.
   message sans déplacer le focus.
 - Les titres de page et de section sont exposés comme des en-têtes ; chaque champ est associé à son
   étiquette et son message d'erreur est lu comme texte d'aide du champ.
-- Les interrupteurs sont des cases à cocher portant le nom de leur catégorie ; les lignes du
-  tableau, les éléments des listes et les boutons de retrait des sites ont des noms lisibles. Les
-  icônes sont masquées aux lecteurs d'écran.
+- Les interrupteurs sont des cases à cocher portant le nom de leur catégorie ou de leur compte ; les
+  lignes du tableau, les éléments des listes et les boutons de retrait des sites ont des noms
+  lisibles. Les icônes sont masquées aux lecteurs d'écran.
 - Le focus clavier est toujours visible. Le texte a un contraste d'au moins 4,5:1, les bordures des
   champs et les interrupteurs d'au moins 3:1, et les états utilisent toujours une icône et du texte
   en plus de la couleur.
@@ -248,7 +274,7 @@ flowchart LR
         Window["MainWindow (liaisons uniquement)"]
         ViewModel["MainViewModel<br/>Settings · Protection · History"]
         Services["MainViewModelServices"]
-        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>ConfirmationDialog · DesktopComposition"]
+        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>DesktopComposition"]
         Preferences["UserPreferences"]
     end
 
@@ -262,7 +288,7 @@ flowchart LR
 
     Window --> ViewModel
     ViewModel --> Services
-    Desktop -->|dialogues et session| Services
+    Desktop -->|dialogues, session et comptes| Services
     Services --> Preferences
     Services --> TaskService
     Services --> Probe
@@ -274,9 +300,10 @@ flowchart LR
     Maintenance --> SQLite
 ```
 
-`MainViewModel` est découpé en fichiers partiels (paramètres, état de la protection, historique,
-capture d'écran) et reçoit tout ce qui touche l'ordinateur via `MainViewModelServices` : fichier des
-paramètres, CLI, dialogues, session Windows, préférences, sonde DNS, horloge et attentes.
+`MainViewModel` est découpé en fichiers partiels (paramètres, utilisateurs, état de la protection,
+historique, capture d'écran) et reçoit tout ce qui touche l'ordinateur via `MainViewModelServices` :
+fichier des paramètres, CLI, dialogues, session Windows, comptes de l'ordinateur, préférences, sonde
+DNS, horloge et attentes.
 `MainWindow.xaml.cs` ne contient que des liaisons : fermeture, focus, langue et région active.
 
 ```mermaid
@@ -315,16 +342,20 @@ classDiagram
     class MainViewModelServices
     class IUserDialogs
     class IDesktopSession
+    class IUserAccounts
     class UserPreferences
     class CategorySettingViewModel
+    class UserAccountViewModel
     class SettingsSnapshot
     class CategoryCatalog
 
     MainViewModel --> MainViewModelServices
     MainViewModelServices --> IUserDialogs
     MainViewModelServices --> IDesktopSession
+    MainViewModelServices --> IUserAccounts
     MainViewModelServices --> UserPreferences
     MainViewModel --> CategorySettingViewModel
+    MainViewModel --> UserAccountViewModel
     MainViewModel --> SettingsSnapshot
     CategorySettingViewModel --> CategoryCatalog
 ```

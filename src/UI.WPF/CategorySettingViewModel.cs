@@ -11,6 +11,7 @@ public sealed partial class CategorySettingViewModel : INotifyPropertyChanged, I
     private static int _lastId;
     private string _name = "";
     private bool _enabled;
+    private bool _forEveryone;
     private string _urlsText = "";
 
     public CategorySettingViewModel()
@@ -70,6 +71,17 @@ public sealed partial class CategorySettingViewModel : INotifyPropertyChanged, I
     }
 
     public string StateText => UiStrings.Get(Enabled ? "ToggleOn" : "ToggleOff");
+
+    // Blocked for the exempt users too, while the category is enabled.
+    public bool ForEveryone
+    {
+        get => _forEveryone;
+        set
+        {
+            _forEveryone = value;
+            OnPropertyChanged();
+        }
+    }
 
     public string UrlsText
     {

@@ -38,6 +38,8 @@ ParentalControl is a C#/.NET 10 Windows application that:
 
 - downloads and merges category blocklists;
 - blocks domains through the Windows `hosts` file;
+- filters by Windows user: exempt accounts, such as the parents', are not filtered except for the
+  categories blocked for everyone;
 - runs as a Windows service or startup scheduled task;
 - provides a loopback DNS TCP/UDP proxy for blocked-domain tracking;
 - stores recent events and aggregated counters in embedded SQLite.
@@ -63,6 +65,11 @@ Configure `appsettings.json`:
     },
     "RefreshIntervalMinutes": 60,
     "UpdateHostsFile": true,
+    "Users": {
+      "Mode": "ActiveSession",
+      "Exempt": [],
+      "Everyone": []
+    },
     "Tracking": {
       "Enabled": true,
       "DatabasePath": "C:\\ProgramData\\ParentalControl\\data\\tracking.db",
@@ -98,6 +105,46 @@ Downloaded lists are cached under:
 C:\ProgramData\ParentalControl\lists
 ```
 
+At start-up the protection blocks with these copies at once, until the new downloads finish, and
+uses them when the network is unavailable.
+
+### Filtered users
+
+By default the filter applies to every account of the computer. The `Users` section lists who is
+exempt, like **Settings > Computer users** in the interface:
+
+```json
+"Users": {
+  "Mode": "ActiveSession",
+  "Exempt": [
+    { "Sid": "S-1-5-21-1111111111-2222222222-3333333333-1001", "Name": "Mom" }
+  ],
+  "Everyone": [ "malware", "configured" ]
+}
+```
+
+- `Exempt`: the exempt accounts, identified by their SID; the name only helps to recognise them. A
+  new account is filtered until it is made exempt.
+- `Everyone`: the categories also blocked for exempt accounts, provided they are enabled;
+  `configured` stands for the sites added by hand.
+- `Mode`: with `ActiveSession` (default) only the person using the computer counts, that is the
+  user of the active session; with `AnySession` the blocks stay while a filtered account is signed
+  in, also in a background session.
+
+The protection checks the signed-in users every 2 seconds. When the users that the mode considers
+are all exempt, the DNS filter blocks only the categories in `Everyone`; in every other case, also
+with nobody signed in or with an account that cannot be identified, it blocks everything. When the
+rules or the blocked sites change, the Windows DNS cache is cleared. The `hosts` file applies to
+every account: with at least one exempt account it holds only the categories in `Everyone`, while
+the DNS filter blocks the others. Without exempt accounts nothing changes. Without hosts entries
+those other categories rely on the DNS filter alone: a browser where the user turns on encrypted DNS
+(DNS over HTTPS) does not query it and bypasses them, so turn it off with browser policies.
+
+Windows does not tell the DNS filter which account sent a request: with fast user switching and
+`ActiveSession`, the programs left open in the background session of a filtered account follow the
+rules of the person using the computer. `AnySession` avoids this, but also filters the exempt
+accounts until that session is closed.
+
 ## Additional sources
 
 - **StevenBlack/hosts**: consolidated hosts-file collection maintained by a long-running public
@@ -117,7 +164,7 @@ database in WAL mode written only by the protection and read by the interface th
 connections. It has four tables:
 
 - `blocked_attempts`: blocked DNS requests of the last 30 days (UTC date and time, domain,
-  category);
+  category and Windows user);
 - `domain_daily_aggregates`: daily counts per domain, kept up to 90 days;
 - `category_monthly_aggregates`: monthly counts per category, kept for about one year;
 - `schema_migrations`: the applied SQL migrations.
@@ -144,6 +191,9 @@ At runtime the proxy:
 - handles every query independently: when the upstream does not answer within 5 seconds the
   client receives `SERVFAIL` and other resolutions are not delayed;
 - answers blocked queries with `0.0.0.0` (`A`), `::` (`AAAA`) or an empty answer for other types;
+- while only exempt accounts are at the computer, blocks only the categories blocked for everyone
+  (see [Filtered users](#filtered-users)), and clears the Windows DNS cache with
+  `ipconfig /flushdns` when the rules change;
 - keeps running when `Tracking.Enabled` is `false`, because Windows resolves every name through
   `127.0.0.1`; in that case blocked attempts are simply not recorded.
 
@@ -196,8 +246,19 @@ classDiagram
     }
     class TrackingWorker {
         +UpdateBlockedDomains()
+        +SetScope()
         +TryEnqueue()
         +ExecuteAsync()
+    }
+    class UserFilterMonitor {
+        +ExecuteAsync()
+        +RefreshAsync()
+    }
+    class UserFilterPolicy {
+        +Decide()
+    }
+    class WindowsUserSessions {
+        +GetSessions()
     }
     class SQLiteTrackingStore {
         +InitializeAsync()
@@ -232,10 +293,14 @@ classDiagram
 
     ProtectionSettingsMonitor <-- ProtectionWorker
     ProtectionSettingsMonitor <-- TrackingWorker
+    ProtectionSettingsMonitor <-- UserFilterMonitor
     ProtectionWorker --> HostsBlocker
     ProtectionWorker --> BlocklistComposer
     BlocklistComposer --> CategoryListDownloader
     ProtectionWorker --> TrackingWorker
+    UserFilterMonitor --> WindowsUserSessions
+    UserFilterMonitor --> UserFilterPolicy
+    UserFilterMonitor --> TrackingWorker
     TrackingWorker --> SQLiteTrackingStore
     SQLiteTrackingStore --> SQLiteRecoveryService
 ```
@@ -250,13 +315,15 @@ flowchart TD
     Start(["Windows service/task starts"])
     Saved(["appsettings.json saved"])
     Config["Load appsettings.json"]
+    Cached["Block at once with the cached lists\n(DNS filter)"]
     Sources["Download category blocklists"]
     Parse["Normalize and deduplicate domains"]
-    Hosts["Update hosts file"]
+    Hosts["Update hosts file\n(with exempt users: categories for everyone only)"]
     Mapping["Update domain -> category map"]
     DNS["Listen on DNS UDP/TCP 127.0.0.1:53"]
-    Query{"Is domain blocked?"}
-    Block["Return 0.0.0.0 or ::\nEnqueue tracking event"]
+    Users["Every 2 seconds: signed-in users\n-> categories in force"]
+    Query{"Is domain blocked\nfor the person at the computer?"}
+    Block["Return 0.0.0.0 or ::\nEnqueue tracking event with the user"]
     Forward["Forward to upstream DNS"]
     Open["Open tracking.db\n(recovery and backup)"]
     Write["Write the queue to SQLite\n(transactions of 1,000 rows)"]
@@ -264,8 +331,10 @@ flowchart TD
     Retention["Aggregate after 30 days\nApply 90/365-day retention"]
     Wait["Wait FlushIntervalSeconds\nor a settings save"]
 
-    Start --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    Start --> Cached --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
+    Start --> Users
+    Users -.->|categories in force| Query
     DNS --> Query
     Query -->|Yes| Block --> DNS
     Query -->|No| Forward --> DNS
@@ -335,7 +404,9 @@ history maintenance. Changes are saved explicitly with **Save and apply** (Ctrl+
 protection applies them without restarts, confirming it in the message bar. Without administrator
 rights the settings are read-only, with a **Restart as administrator** button. The language
 (Italian, English, Spanish or French) is a personal preference of each Windows user and does not
-change `appsettings.json`.
+change `appsettings.json`. **Settings > Computer users** chooses the accounts exempt from the
+filter, the Protection page the categories blocked for them too, and the history shows the user of
+each block.
 
 ### WPF screenshots
 
@@ -359,19 +430,19 @@ change `appsettings.json`.
 
 The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The updated measurement reports:
 
-- 303 passing functional tests;
+- 329 passing functional tests;
 - 11 passing SAST tests;
-- 85.9% line coverage and 77.4% branch coverage across all production code;
-- 93.3% line coverage and 82.7% branch coverage excluding non-testable integration code
+- 86.8% line coverage and 77.6% branch coverage across all production code;
+- 94.2% line coverage and 83.5% branch coverage excluding non-testable integration code
   (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and
   `WindowsRegistration.cs`), as in SonarCloud and Codecov;
-- `MainViewModel`: 98.2%;
-- `SQLiteTrackingStore`: 98.6%;
+- `MainViewModel`: 98.7%;
+- `SQLiteTrackingStore`: 98.7%;
 - `SQLiteRecoveryService`: 95.3%;
-- `CategoryListDownloader`: 99.0%;
-- `HostsBlocker`: 97.1%;
+- `CategoryListDownloader`: 99.1%;
+- `HostsBlocker`: 98.5%;
 - `DnsMessage`: 93.2%;
-- `TrackingWorker`: 79.1%.
+- `TrackingWorker`: 80.4%.
 
 The complete report and repeatable commands are in
 [docs/README.coverage.en.md](docs/README.coverage.en.md).
@@ -380,7 +451,7 @@ SAST findings and applied fixes are documented in
 
 The solution is considered effectively covered only at or above 80% line coverage and
 80% branch coverage across production source code. Both targets are met on testable code; across
-all production code lines are above 80% while branches are at 77.4%: the remainder requires
+all production code lines are above 80% while branches are at 77.6%: the remainder requires
 Windows integration tests for the installer, firewall, service and WPF windows.
 
 Coverage reports:

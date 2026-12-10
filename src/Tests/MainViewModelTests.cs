@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
@@ -272,6 +273,106 @@ public sealed class MainViewModelTests
         Assert.Equal(6, viewModel.Categories.Count);
         Assert.All(viewModel.Categories, category => Assert.False(category.Enabled));
         Assert.Equal(UiStrings.Get("ChangesDiscarded"), viewModel.StatusText);
+    }
+
+    [Fact]
+    public async Task Users_CanBeExemptedAndSavedWithTheBlocksForEveryone()
+    {
+        using var harness = new ViewModelHarness();
+        var viewModel = harness.Create();
+        Assert.Equal(["Genitore", "Marco"], viewModel.Users.Select(user => user.Name));
+        Assert.All(viewModel.Users, user => Assert.True(user.IsFiltered));
+        var parent = viewModel.Users[0];
+        Assert.True(parent.HasDetail);
+        Assert.Equal("Il tuo account", parent.DetailText);
+        Assert.False(viewModel.Users[1].HasDetail);
+        Assert.Equal("", viewModel.Users[1].DetailText);
+        Assert.False(viewModel.HasExemptNotice);
+        Assert.Equal(nameof(UserFilterMode.ActiveSession), viewModel.SelectedUserFilterMode!.Key);
+
+        parent.IsFiltered = false;
+        viewModel.Categories.Single(category => category.Name == "malware").ForEveryone = true;
+        viewModel.SitesForEveryone = true;
+        viewModel.SelectedUserFilterMode = viewModel.UserFilterModeOptions
+            .Single(option => option.Key == nameof(UserFilterMode.AnySession));
+        Assert.Equal("Esente", parent.StateText);
+        Assert.Equal(
+            "4 modifiche non salvate: regola con più utenti, siti aggiunti a mano per tutti, Siti pericolosi, Genitore",
+            viewModel.UnsavedChangesText);
+
+        await viewModel.SaveSettingsCommand.ExecuteAsync();
+        await viewModel.PendingApplyConfirmation;
+
+        var users = harness.ReadSettings()["ParentalControl"]!["Users"]!;
+        Assert.Equal("AnySession", users["Mode"]!.GetValue<string>());
+        var exempt = Assert.Single(users["Exempt"]!.AsArray())!;
+        Assert.Equal(FakeAccounts.ParentSid, exempt["Sid"]!.GetValue<string>());
+        Assert.Equal("Genitore", exempt["Name"]!.GetValue<string>());
+        Assert.Equal(
+            ["configured", "malware"],
+            users["Everyone"]!.AsArray().Select(category => category!.GetValue<string>()));
+        Assert.False(viewModel.HasUnsavedChanges);
+        Assert.Equal(UiStrings.Get("ExemptNoticeSelf"), viewModel.ExemptNoticeText);
+
+        var reopened = harness.Create();
+        Assert.False(reopened.Users.Single(user => user.Sid == FakeAccounts.ParentSid).IsFiltered);
+        Assert.True(reopened.Users.Single(user => user.Sid == FakeAccounts.ChildSid).IsFiltered);
+        Assert.True(reopened.Categories.Single(category => category.Name == "malware").ForEveryone);
+        Assert.True(reopened.SitesForEveryone);
+        Assert.Equal(nameof(UserFilterMode.AnySession), reopened.SelectedUserFilterMode!.Key);
+        Assert.False(reopened.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public async Task Users_RemovedAccountsStayExemptUntilFilteredAgain()
+    {
+        using var harness = new ViewModelHarness();
+        harness.WriteSettings(root => root["ParentalControl"]!["Users"] = new JsonObject
+        {
+            ["Mode"] = "AnySession",
+            ["Exempt"] = new JsonArray(new JsonObject
+            {
+                ["Sid"] = "S-1-5-21-100-200-300-1009",
+                ["Name"] = "Nonna"
+            }),
+            ["Everyone"] = new JsonArray()
+        });
+        var viewModel = harness.Create();
+
+        var removed = viewModel.Users[^1];
+        Assert.Equal("Nonna", removed.Name);
+        Assert.True(removed.IsMissing);
+        Assert.True(removed.HasDetail);
+        Assert.False(removed.IsFiltered);
+        Assert.Equal("Non più presente su questo computer", removed.DetailText);
+        Assert.Equal("Esenti dal filtro: Nonna", viewModel.ExemptNoticeText);
+
+        viewModel.Users[0].IsFiltered = false;
+        viewModel.SelectedUserFilterMode = viewModel.UserFilterModeOptions[0];
+        await viewModel.DiscardChangesCommand.ExecuteAsync();
+        Assert.True(viewModel.Users[0].IsFiltered);
+        Assert.Equal(nameof(UserFilterMode.AnySession), viewModel.SelectedUserFilterMode.Key);
+
+        viewModel.Users.Single(user => user.IsMissing).IsFiltered = true;
+        Assert.Equal("1 modifica non salvata: Nonna", viewModel.UnsavedChangesText);
+        await viewModel.SaveSettingsCommand.ExecuteAsync();
+        await viewModel.PendingApplyConfirmation;
+
+        Assert.Empty(harness.ReadSettings()["ParentalControl"]!["Users"]!["Exempt"]!.AsArray());
+        Assert.DoesNotContain(viewModel.Users, user => user.IsMissing);
+        Assert.False(viewModel.HasExemptNotice);
+    }
+
+    [Fact]
+    public void Users_WithoutTheListOfAccountsOnlyTheCurrentOneIsShown()
+    {
+        using var harness = new ViewModelHarness();
+        harness.Accounts.Failure = new Win32Exception(5);
+
+        Assert.Equal(FakeAccounts.ParentSid, Assert.Single(harness.Create().Users).Sid);
+
+        harness.Accounts.Current = null;
+        Assert.Empty(harness.Create().Users);
     }
 
     [Fact]
@@ -983,6 +1084,8 @@ public sealed class MainViewModelTests
         var viewModel = harness.Create();
         var raised = new List<string?>();
         viewModel.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        var userTexts = new List<string?>();
+        viewModel.Users[0].PropertyChanged += (_, e) => userTexts.Add(e.PropertyName);
 
         viewModel.SelectedLanguage = "en-US";
 
@@ -992,6 +1095,10 @@ public sealed class MainViewModelTests
         Assert.Equal("Gambling", viewModel.Categories.Single(category => category.Name == "gambling").DisplayName);
         Assert.Equal("Last 30 days", viewModel.SelectedHistoryPeriod!.DisplayName);
         Assert.Equal("All categories", viewModel.HistoryCategoryOptions[0].DisplayName);
+        Assert.Equal("All users", viewModel.HistoryUserOptions[0].DisplayName);
+        Assert.Equal("Filter according to who is using the computer", viewModel.SelectedUserFilterMode!.DisplayName);
+        Assert.Equal("Filtered", viewModel.Users[0].StateText);
+        Assert.Contains(nameof(UserAccountViewModel.StateText), userTexts);
         Assert.Equal("Checking the protection", viewModel.StateTitle);
 
         raised.Clear();
@@ -1207,6 +1314,51 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
+    public async Task History_FiltersAndExportsTheBlocksOfOneUser()
+    {
+        using var harness = new ViewModelHarness();
+        var history = new FakeHistory();
+        harness.History = history;
+        history.Add(harness.Now.AddHours(-1), "casino.example", "gambling", FakeAccounts.ChildSid, "Marco");
+        history.Add(harness.Now.AddHours(-2), "adult.example", "adult", "S-1-5-21-100-200-300-1003", "Giulia");
+        history.Add(harness.Now.AddHours(-3), "old.example", "adult");
+        var viewModel = harness.Create();
+        viewModel.SelectedPageIndex = (int)AppPage.History;
+        await viewModel.PendingHistoryRefresh;
+
+        Assert.Equal(
+            ["Tutti gli utenti", "Giulia", "Marco"],
+            viewModel.HistoryUserOptions.Select(option => option.DisplayName));
+        Assert.Equal("Marco", viewModel.History[0].UserText);
+        Assert.Equal("Non registrato", viewModel.History[2].UserText);
+
+        viewModel.SelectedHistoryUser = viewModel.HistoryUserOptions[2];
+        await viewModel.PendingHistoryRefresh;
+        Assert.Equal(FakeAccounts.ChildSid, history.Queries[^1].UserSid);
+        Assert.Equal("casino.example", Assert.Single(viewModel.History).Domain);
+
+        // A renamed account keeps its filter and shows its latest name.
+        history.Add(harness.Now.AddMinutes(-1), "poker.example", "gambling", FakeAccounts.ChildSid, "Marco R.");
+        await viewModel.RefreshHistoryCommand.ExecuteAsync();
+        Assert.Equal("Marco R.", viewModel.SelectedHistoryUser.DisplayName);
+        Assert.Equal(3, viewModel.HistoryUserOptions.Count);
+
+        var exportPath = harness.Directory.Combine("export.csv");
+        harness.Dialogs.SaveFilePath = exportPath;
+        await viewModel.ExportHistoryCommand.ExecuteAsync();
+        var csv = await File.ReadAllTextAsync(exportPath);
+        Assert.Contains("\"poker.example\",\"gambling\",\"Gioco d'azzardo\",\"Marco R.\"", csv);
+        Assert.Contains("\"casino.example\",\"gambling\",\"Gioco d'azzardo\",\"Marco\"", csv);
+        Assert.DoesNotContain("adult.example", csv);
+
+        // The user filter alone can hide every block.
+        history.Records.RemoveAll(record => record.UserSid == FakeAccounts.ChildSid);
+        await viewModel.RefreshHistoryCommand.ExecuteAsync();
+        Assert.False(viewModel.HasHistory);
+        Assert.Equal(UiStrings.Get("HistoryEmptyFiltered"), viewModel.HistoryEmptyText);
+    }
+
+    [Fact]
     public async Task History_ReportsAnUnreadableDatabase()
     {
         using var harness = new ViewModelHarness();
@@ -1336,6 +1488,11 @@ public sealed class MainViewModelTests
         Assert.Equal(87, viewModel.HistoryTotal);
         Assert.Equal(5, viewModel.RecentBlocks.Count);
         Assert.Contains(viewModel.HistoryCategoryOptions, option => option.Key == "configured");
+        Assert.Equal("Mamma, Papà, Marco, Giulia", string.Join(", ", viewModel.Users.Select(user => user.Name)));
+        Assert.Equal("Il tuo account", viewModel.Users[0].DetailText);
+        Assert.Equal(UiStrings.Get("ExemptNoticeSelf"), viewModel.ExemptNoticeText);
+        Assert.Equal("Tutti gli utenti, Giulia, Marco", string.Join(", ", viewModel.HistoryUserOptions.Select(option => option.DisplayName)));
+        Assert.Equal("Marco", viewModel.History[0].UserText);
         Assert.Equal(original, File.ReadAllText(harness.SettingsPath));
         Assert.Equal(Path.Combine(InstallationPaths.ProtectedDirectory, "appsettings.json"), viewModel.SettingsPath);
         Assert.StartsWith(@"C:\ProgramData\ParentalControl\data\tracking.db · 2,3 MB · ", viewModel.DatabaseInfoText);

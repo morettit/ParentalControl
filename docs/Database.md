@@ -39,8 +39,9 @@ possono far perdere le ultime transazioni, senza danneggiare il database.
 ## Cosa viene registrato
 
 Per ogni richiesta DNS bloccata dal filtro DNS locale vengono salvati data e ora UTC, nome
-richiesto e categoria. Le richieste consentite non vengono salvate e il database non contiene
-utente Windows, programma, indirizzi IP o indirizzi completi delle pagine.
+richiesto, categoria e utente Windows che usava il computer (SID e nome dell'account). Le richieste
+consentite non vengono salvate e il database non contiene programma, indirizzi IP o indirizzi
+completi delle pagine.
 
 - Ogni richiesta bloccata è una riga: aprire un sito può produrne più d'una (per esempio richieste
   `A`, `AAAA` e `HTTPS`, o tentativi ripetuti). I conteggi sono richieste DNS, non visite.
@@ -50,7 +51,15 @@ utente Windows, programma, indirizzi IP o indirizzi completi delle pagine.
   file `hosts` e Windows li risolve da lì senza interrogare il server DNS
   ([client DNS di Windows](https://learn.microsoft.com/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues)):
   quei blocchi avvengono ma non vengono registrati. Il filtro registra le richieste che lo
-  raggiungono, per esempio i sottodomini non elencati nel file `hosts`.
+  raggiungono, per esempio i sottodomini non elencati nel file `hosts`. Con account esenti il file
+  `hosts` contiene solo le categorie bloccate per tutti
+  ([utenti filtrati](../README.md#utenti-filtrati)), quindi i blocchi delle altre categorie passano
+  tutti dal filtro e vengono registrati.
+- Windows non indica al filtro DNS quale account ha inviato la richiesta: viene registrato l'utente
+  della sessione attiva al momento del blocco, preferendo la console. Con il cambio rapido utente,
+  una richiesta di un programma rimasto aperto nella sessione in background di un altro account
+  viene attribuita a chi usa il computer. Senza nessuno collegato l'utente resta vuoto, come nei
+  blocchi registrati prima della migrazione `003`.
 - Con `Tracking.Enabled = false` il filtro continua a bloccare ma non registra nulla.
 - Se il database non si può aprire, la protezione continua a bloccare senza registrare, scrive
   l'errore nel log e riprova dopo 15 minuti, o subito se il percorso cambia.
@@ -90,14 +99,18 @@ Le richieste bloccate degli ultimi 30 giorni.
 | `category` | TEXT | NOT NULL | Chiave della categoria che blocca il dominio |
 | `source` | TEXT | NOT NULL | Sempre `hosts-blocklist` |
 | `blocked` | INTEGER | NOT NULL, `CHECK (blocked IN (0,1))` | Sempre `1` |
+| `user_sid` | TEXT | NOT NULL, predefinito `''` | SID dell'utente che usava il computer, vuoto se nessuno era collegato |
+| `user_name` | TEXT | NOT NULL, predefinito `''` | Nome dell'account al momento del blocco |
 
-Indici: `ix_blocked_attempts_timestamp(timestamp_utc)` e `ix_blocked_attempts_domain(domain)`.
+Indici: `ix_blocked_attempts_timestamp(timestamp_utc)`, `ix_blocked_attempts_domain(domain)` e
+`ix_blocked_attempts_user(user_sid, timestamp_utc)`.
 
 `category` contiene la chiave fissa di una categoria predefinita (`adult`, `gambling`, `malware`,
 `fakenews`, `social`, `tracking`), `configured` per i siti aggiunti a mano oppure il nome di una
 categoria personalizzata; l'interfaccia mostra il nome tradotto. `source` e `blocked` fanno parte
 dello schema originale: la protezione scrive sempre `hosts-blocklist` e `1`, e l'interfaccia legge
-solo le righe con `blocked = 1`.
+solo le righe con `blocked = 1`. L'interfaccia filtra gli utenti per `user_sid` e mostra per ogni
+SID il `user_name` più recente, così un account rinominato compare con il nome attuale.
 
 ### `domain_daily_aggregates`
 
@@ -137,8 +150,8 @@ Le migrazioni applicate (vedi [Migrazioni SQL](#migrazioni-sql)).
 | `applied_utc` | TEXT | NOT NULL | Data di applicazione in UTC, ISO 8601 |
 
 Gli aggregati non sono mostrati dall'interfaccia né dalla CLI: conservano le statistiche dopo
-l'eliminazione delle richieste e si possono consultare con un client SQLite, aprendo il database
-in sola lettura:
+l'eliminazione delle richieste, senza distinguere gli utenti, e si possono consultare con un client
+SQLite, aprendo il database in sola lettura:
 
 ```powershell
 sqlite3 -readonly "C:\ProgramData\ParentalControl\data\tracking.db" `
@@ -237,7 +250,9 @@ locale come DNS.
 La panoramica e la cronologia aprono una connessione in sola lettura per ogni richiesta, anche
 mentre la protezione scrive. Non creano il database se manca (la cronologia risulta vuota), non
 applicano migrazioni e non creano backup. Le pagine della cronologia hanno 25 righe; l'esportazione
-CSV contiene tutte le righe che corrispondono ai filtri, con l'orario UTC in formato ISO 8601.
+CSV contiene tutte le righe che corrispondono ai filtri, con l'orario UTC in formato ISO 8601 e il
+nome dell'utente. Un database che la protezione non ha ancora aggiornato alla migrazione `003`, per
+esempio con `Tracking.Enabled = false`, si legge comunque: i blocchi risultano senza utente.
 
 ## Manutenzione
 
@@ -263,7 +278,7 @@ ereditano i permessi predefiniti di `C:\ProgramData`: gli utenti standard posson
 crearne di nuovi nelle cartelle, ma non modificare né eliminare quelli creati dalla protezione.
 Di conseguenza:
 
-- la cronologia è leggibile da tutti gli utenti del computer;
+- la cronologia, compresi gli utenti di ogni blocco, è leggibile da tutti gli utenti del computer;
 - leggere la cronologia e verificarne l'integrità non richiede elevazione;
 - serve un amministratore (l'interfaccia riavviata come amministratore o un terminale elevato) per
   tutto ciò che modifica o elimina file della protezione: la rotazione dei backup (senza
@@ -276,8 +291,9 @@ Lo schema è definito da script SQL versionati, non dal codice C#:
 
 ```text
 database/migrations/
-  001_initial_schema.sql   tabelle
-  002_indexes.sql          indici
+  001_initial_schema.sql          tabelle
+  002_indexes.sql                 indici
+  003_blocked_attempts_user.sql   utente delle richieste bloccate
 ```
 
 - Gli script sono incorporati come risorse in `ParentalControl.Tracking`, quindi nell'eseguibile

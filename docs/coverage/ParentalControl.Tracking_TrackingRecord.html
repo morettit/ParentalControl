@@ -41,7 +41,7 @@
 <table>
 <tr>
 <th>Covered lines:</th>
-<td class="limit-width right" title="6">6</td>
+<td class="limit-width right" title="8">8</td>
 </tr>
 <tr>
 <th>Uncovered lines:</th>
@@ -49,15 +49,15 @@
 </tr>
 <tr>
 <th>Coverable lines:</th>
-<td class="limit-width right" title="6">6</td>
-</tr>
-<tr>
-<th>Total lines:</th>
 <td class="limit-width right" title="8">8</td>
 </tr>
 <tr>
+<th>Total lines:</th>
+<td class="limit-width right" title="12">12</td>
+</tr>
+<tr>
 <th>Line coverage:</th>
-<td class="limit-width right" title="6 of 6">100%</td>
+<td class="limit-width right" title="8 of 8">100%</td>
 </tr>
 </table>
 </div>
@@ -107,12 +107,14 @@
 </colgroup>
 <thead><tr><th>Method</th><th>Branch coverage <a href="https://en.wikipedia.org/wiki/Code_coverage" target="_blank"><i class="icon-info-circled"></i></a></th><th>Crap Score <a href="https://googletesting.blogspot.de/2011/02/this-code-is-crap.html" target="_blank"><i class="icon-info-circled"></i></a></th><th>Cyclomatic complexity <a href="https://en.wikipedia.org/wiki/Cyclomatic_complexity" target="_blank"><i class="icon-info-circled"></i></a></th><th>Line coverage <a href="https://en.wikipedia.org/wiki/Code_coverage" target="_blank"><i class="icon-info-circled"></i></a></th></tr></thead>
 <tbody>
-<tr><td title=".ctor(System.DateTimeOffset,System.String,System.String,System.String,System.Boolean)"><a href="#file0_line3" class="navigatetohash">.ctor(...)</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
-<tr><td title="get_Timestamp()"><a href="#file0_line4" class="navigatetohash">get_Timestamp()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
-<tr><td title="get_Domain()"><a href="#file0_line5" class="navigatetohash">get_Domain()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
-<tr><td title="get_Category()"><a href="#file0_line6" class="navigatetohash">get_Category()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
-<tr><td title="get_Source()"><a href="#file0_line7" class="navigatetohash">get_Source()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
-<tr><td title="get_Blocked()"><a href="#file0_line8" class="navigatetohash">get_Blocked()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title=".ctor(System.DateTimeOffset,System.String,System.String,System.String,System.Boolean,System.String,System.String)"><a href="#file0_line5" class="navigatetohash">.ctor(...)</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="get_Timestamp()"><a href="#file0_line6" class="navigatetohash">get_Timestamp()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="get_Domain()"><a href="#file0_line7" class="navigatetohash">get_Domain()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="get_Category()"><a href="#file0_line8" class="navigatetohash">get_Category()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="get_Source()"><a href="#file0_line9" class="navigatetohash">get_Source()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="get_Blocked()"><a href="#file0_line10" class="navigatetohash">get_Blocked()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="get_UserSid()"><a href="#file0_line11" class="navigatetohash">get_UserSid()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
+<tr><td title="get_UserName()"><a href="#file0_line12" class="navigatetohash">get_UserName()</a></td><td>100%</td><td>1</td><td>1</td><td>100%</td></tr>
 </tbody>
 </table>
 </div>
@@ -124,25 +126,31 @@
 <tbody>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line1"></a><code>1</code></td><td></td><td class="lightgray"><code>namespace&nbsp;ParentalControl.Tracking;</code></td></tr>
 <tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line2"></a><code>2</code></td><td></td><td class="lightgray"><code></code></td></tr>
-<tr class="coverableline" title="Covered (7133 visits)" data-coverage="{'AllTestMethods': {'VC': '7133', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">7133</td><td class="rightmargin right"><a id="file0_line3"></a><code>3</code></td><td></td><td class="lightgreen"><code>public&nbsp;sealed&nbsp;record&nbsp;TrackingRecord(</code></td></tr>
-<tr class="coverableline" title="Covered (4302 visits)" data-coverage="{'AllTestMethods': {'VC': '4302', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">4302</td><td class="rightmargin right"><a id="file0_line4"></a><code>4</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;DateTimeOffset&nbsp;Timestamp,</code></td></tr>
-<tr class="coverableline" title="Covered (3719 visits)" data-coverage="{'AllTestMethods': {'VC': '3719', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">3719</td><td class="rightmargin right"><a id="file0_line5"></a><code>5</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;string&nbsp;Domain,</code></td></tr>
-<tr class="coverableline" title="Covered (4024 visits)" data-coverage="{'AllTestMethods': {'VC': '4024', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">4024</td><td class="rightmargin right"><a id="file0_line6"></a><code>6</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;string&nbsp;Category,</code></td></tr>
-<tr class="coverableline" title="Covered (3269 visits)" data-coverage="{'AllTestMethods': {'VC': '3269', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">3269</td><td class="rightmargin right"><a id="file0_line7"></a><code>7</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;string&nbsp;Source,</code></td></tr>
-<tr class="coverableline" title="Covered (11259 visits)" data-coverage="{'AllTestMethods': {'VC': '11259', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">11259</td><td class="rightmargin right"><a id="file0_line8"></a><code>8</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;bool&nbsp;Blocked);</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line3"></a><code>3</code></td><td></td><td class="lightgray"><code>//&nbsp;The&nbsp;user&nbsp;is&nbsp;the&nbsp;one&nbsp;of&nbsp;the&nbsp;active&nbsp;Windows&nbsp;session&nbsp;when&nbsp;the&nbsp;request&nbsp;was&nbsp;blocked;&nbsp;rows&nbsp;written</code></td></tr>
+<tr class="" title="Not coverable" data-coverage="{'AllTestMethods': {'VC': '', 'LVS': 'gray'}}"><td class="gray">&nbsp;</td><td class="leftmargin rightmargin right"></td><td class="rightmargin right"><a id="file0_line4"></a><code>4</code></td><td></td><td class="lightgray"><code>//&nbsp;before&nbsp;users&nbsp;were&nbsp;recorded&nbsp;have&nbsp;empty&nbsp;values.</code></td></tr>
+<tr class="coverableline" title="Covered (7148 visits)" data-coverage="{'AllTestMethods': {'VC': '7148', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">7148</td><td class="rightmargin right"><a id="file0_line5"></a><code>5</code></td><td></td><td class="lightgreen"><code>public&nbsp;sealed&nbsp;record&nbsp;TrackingRecord(</code></td></tr>
+<tr class="coverableline" title="Covered (4360 visits)" data-coverage="{'AllTestMethods': {'VC': '4360', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">4360</td><td class="rightmargin right"><a id="file0_line6"></a><code>6</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;DateTimeOffset&nbsp;Timestamp,</code></td></tr>
+<tr class="coverableline" title="Covered (3739 visits)" data-coverage="{'AllTestMethods': {'VC': '3739', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">3739</td><td class="rightmargin right"><a id="file0_line7"></a><code>7</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;string&nbsp;Domain,</code></td></tr>
+<tr class="coverableline" title="Covered (4055 visits)" data-coverage="{'AllTestMethods': {'VC': '4055', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">4055</td><td class="rightmargin right"><a id="file0_line8"></a><code>8</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;string&nbsp;Category,</code></td></tr>
+<tr class="coverableline" title="Covered (3274 visits)" data-coverage="{'AllTestMethods': {'VC': '3274', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">3274</td><td class="rightmargin right"><a id="file0_line9"></a><code>9</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;string&nbsp;Source,</code></td></tr>
+<tr class="coverableline" title="Covered (4159 visits)" data-coverage="{'AllTestMethods': {'VC': '4159', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">4159</td><td class="rightmargin right"><a id="file0_line10"></a><code>10</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;bool&nbsp;Blocked,</code></td></tr>
+<tr class="coverableline" title="Covered (3751 visits)" data-coverage="{'AllTestMethods': {'VC': '3751', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">3751</td><td class="rightmargin right"><a id="file0_line11"></a><code>11</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;string&nbsp;UserSid&nbsp;=&nbsp;&quot;&quot;,</code></td></tr>
+<tr class="coverableline" title="Covered (10574 visits)" data-coverage="{'AllTestMethods': {'VC': '10574', 'LVS': 'green'}}"><td class="green">&nbsp;</td><td class="leftmargin rightmargin right">10574</td><td class="rightmargin right"><a id="file0_line12"></a><code>12</code></td><td></td><td class="lightgreen"><code>&nbsp;&nbsp;&nbsp;&nbsp;string&nbsp;UserName&nbsp;=&nbsp;&quot;&quot;);</code></td></tr>
 </tbody>
 </table>
 </div>
-<div class="footer">Generated by: ReportGenerator 5.6.3.0<br />10/12/2026 - 16:04:39<br /><a href="https://github.com/danielpalme/ReportGenerator">GitHub</a> | <a href="https://reportgenerator.io">reportgenerator.io</a></div></div>
+<div class="footer">Generated by: ReportGenerator 5.6.3.0<br />11/12/2026 - 00:08:07<br /><a href="https://github.com/danielpalme/ReportGenerator">GitHub</a> | <a href="https://reportgenerator.io">reportgenerator.io</a></div></div>
 <div class="containerright">
 <div class="containerrightfixed">
 <h1>Methods/Properties</h1>
-<a href="#file0_line3" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - .ctor(System.DateTimeOffset,System.String,System.String,System.String,System.Boolean)"><i class="icon-cube"></i>.ctor(System.DateTimeOffset,System.String,System.String,System.String,System.Boolean)</a><br />
-<a href="#file0_line4" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_Timestamp()"><i class="icon-wrench"></i>get_Timestamp()</a><br />
-<a href="#file0_line5" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_Domain()"><i class="icon-wrench"></i>get_Domain()</a><br />
-<a href="#file0_line6" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_Category()"><i class="icon-wrench"></i>get_Category()</a><br />
-<a href="#file0_line7" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_Source()"><i class="icon-wrench"></i>get_Source()</a><br />
-<a href="#file0_line8" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_Blocked()"><i class="icon-wrench"></i>get_Blocked()</a><br />
+<a href="#file0_line5" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - .ctor(System.DateTimeOffset,System.String,System.String,System.String,System.Boolean,System.String,System.String)"><i class="icon-cube"></i>.ctor(System.DateTimeOffset,System.String,System.String,System.String,System.Boolean,System.String,System.String)</a><br />
+<a href="#file0_line6" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_Timestamp()"><i class="icon-wrench"></i>get_Timestamp()</a><br />
+<a href="#file0_line7" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_Domain()"><i class="icon-wrench"></i>get_Domain()</a><br />
+<a href="#file0_line8" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_Category()"><i class="icon-wrench"></i>get_Category()</a><br />
+<a href="#file0_line9" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_Source()"><i class="icon-wrench"></i>get_Source()</a><br />
+<a href="#file0_line10" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_Blocked()"><i class="icon-wrench"></i>get_Blocked()</a><br />
+<a href="#file0_line11" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_UserSid()"><i class="icon-wrench"></i>get_UserSid()</a><br />
+<a href="#file0_line12" class="navigatetohash percentagebar percentagebar100" title="Line coverage: 100% - get_UserName()"><i class="icon-wrench"></i>get_UserName()</a><br />
 <br/></div>
 </div></div>
 <script type="text/javascript" src="class.js"></script>

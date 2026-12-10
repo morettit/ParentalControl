@@ -32,42 +32,42 @@ Measurement date: 2026-12-10.
 
 | Metric | Result |
 |---|---:|
-| Line coverage | 85.9% |
-| Branch coverage | 77.4% |
-| Covered lines | 3729 of 4339 |
-| Covered branches | 1258 of 1624 |
-| Covered methods | 634 of 702 (90.3%) |
-| Line coverage without integration code | 93.3% |
-| Branch coverage without integration code | 82.7% |
-| Test count | 303 functional + 11 SAST |
+| Line coverage | 86.8% |
+| Branch coverage | 77.6% |
+| Covered lines | 4245 of 4888 |
+| Covered branches | 1421 of 1830 |
+| Covered methods | 755 of 821 (91.9%) |
+| Line coverage without integration code | 94.2% |
+| Branch coverage without integration code | 83.5% |
+| Test count | 329 functional + 11 SAST |
 
 The excluded integration code, as in SonarCloud and Codecov, is `Program.cs`, `App.xaml.cs`,
 `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and `WindowsRegistration.cs`. The interface
 adapters only connect Windows windows, dialogs and processes: the logic lives in `MainViewModel`
 and its helper classes, verified by the tests. With the previous exclusions only (`Program.cs`,
-`App.xaml.cs`, `WindowsRegistration.cs`) coverage is 90.1% of lines and 79.7% of branches.
+`App.xaml.cs`, `WindowsRegistration.cs`) coverage is 90.5% of lines and 79.6% of branches.
 
 | Assembly | Line coverage |
 |---|---:|
-| ParentalControl | 75.5% |
+| ParentalControl | 78.1% |
 | ParentalControl.Configuration | 100.0% |
 | ParentalControl.Management | 98.9% |
-| ParentalControl.Tracking | 90.3% |
-| ParentalControl.UI.WPF | 86.6% |
+| ParentalControl.Tracking | 91.7% |
+| ParentalControl.UI.WPF | 86.8% |
 
 | Component | Line coverage |
 |---|---:|
-| MainViewModel | 98.2% |
-| SQLiteTrackingStore | 98.6% |
+| MainViewModel | 98.7% |
+| SQLiteTrackingStore | 98.7% |
 | SQLiteRecoveryService | 95.3% |
 | BlocklistComposer | 100.0% |
-| CategoryListDownloader | 99.0% |
-| HostsBlocker | 97.1% |
+| CategoryListDownloader | 99.1% |
+| HostsBlocker | 98.5% |
 | DnsMessage | 93.2% |
-| TrackingWorker | 79.1% |
+| TrackingWorker | 80.4% |
 
 The 80% gate is met for lines across all production code and, excluding integration code, for
-branches too; across all code branches are at 77.4%.
+branches too; across all code branches are at 77.6%.
 
 ## Reports
 

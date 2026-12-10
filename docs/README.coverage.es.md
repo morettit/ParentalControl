@@ -32,43 +32,43 @@ Medición del 2026-12-10.
 
 | Métrica | Resultado |
 |---|---:|
-| Cobertura de líneas | 85,9 % |
-| Cobertura de ramas | 77,4 % |
-| Líneas cubiertas | 3729 de 4339 |
-| Ramas cubiertas | 1258 de 1624 |
-| Métodos cubiertos | 634 de 702 (90,3 %) |
-| Cobertura de líneas sin código de integración | 93,3 % |
-| Cobertura de ramas sin código de integración | 82,7 % |
-| Pruebas | 303 funcionales + 11 SAST |
+| Cobertura de líneas | 86,8 % |
+| Cobertura de ramas | 77,6 % |
+| Líneas cubiertas | 4245 de 4888 |
+| Ramas cubiertas | 1421 de 1830 |
+| Métodos cubiertos | 755 de 821 (91,9 %) |
+| Cobertura de líneas sin código de integración | 94,2 % |
+| Cobertura de ramas sin código de integración | 83,5 % |
+| Pruebas | 329 funcionales + 11 SAST |
 
 El código de integración excluido, como en SonarCloud y Codecov, es `Program.cs`,
 `App.xaml.cs`, `MainWindow.xaml.cs`, la carpeta `src/UI.WPF/Desktop/` y `WindowsRegistration.cs`.
 Los adaptadores de la interfaz solo conectan ventanas, diálogos y procesos de Windows: la lógica
 está en `MainViewModel` y en sus clases auxiliares, verificadas por las pruebas. Con solo las
 exclusiones anteriores (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`) la cobertura es
-del 90,1 % de las líneas y del 79,7 % de las ramas.
+del 90,5 % de las líneas y del 79,6 % de las ramas.
 
 | Assembly | Cobertura de líneas |
 |---|---:|
-| ParentalControl | 75,5 % |
+| ParentalControl | 78,1 % |
 | ParentalControl.Configuration | 100,0 % |
 | ParentalControl.Management | 98,9 % |
-| ParentalControl.Tracking | 90,3 % |
-| ParentalControl.UI.WPF | 86,6 % |
+| ParentalControl.Tracking | 91,7 % |
+| ParentalControl.UI.WPF | 86,8 % |
 
 | Componente | Cobertura de líneas |
 |---|---:|
-| MainViewModel | 98,2 % |
-| SQLiteTrackingStore | 98,6 % |
+| MainViewModel | 98,7 % |
+| SQLiteTrackingStore | 98,7 % |
 | SQLiteRecoveryService | 95,3 % |
 | BlocklistComposer | 100,0 % |
-| CategoryListDownloader | 99,0 % |
-| HostsBlocker | 97,1 % |
+| CategoryListDownloader | 99,1 % |
+| HostsBlocker | 98,5 % |
 | DnsMessage | 93,2 % |
-| TrackingWorker | 79,1 % |
+| TrackingWorker | 80,4 % |
 
 El objetivo del 80 % se alcanza en las líneas en todo el código de producción y, excluyendo el
-código de integración, también en las ramas; en todo el código las ramas quedan en el 77,4 %.
+código de integración, también en las ramas; en todo el código las ramas quedan en el 77,6 %.
 
 ## Informes
 

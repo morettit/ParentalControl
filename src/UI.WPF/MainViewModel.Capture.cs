@@ -40,6 +40,7 @@ public sealed partial class MainViewModel
             BlockedSites.Add(new BlockedSiteViewModel("games-online.example"));
             BlockedSites.Add(new BlockedSiteViewModel("short-videos.example"));
         }
+        ShowSampleUsers();
         _savedSnapshot = CaptureSnapshot();
         UpdatePendingChanges();
         _canEditSettings = true;
@@ -53,13 +54,17 @@ public sealed partial class MainViewModel
             FormatSize(2_400_000),
             DisplayTime.Short(now.AddMinutes(-3)));
 
+        // The children's blocks alternate, as on a computer they share.
+        var children = SampleUsers.Where(user => !user.Exempt).ToArray();
         var records = SampleBlocks
-            .Select(sample => new TrackingRecord(
+            .Select((sample, index) => new TrackingRecord(
                 now.AddMinutes(-sample.Minutes),
                 sample.Domain,
                 sample.Category,
                 "hosts-blocklist",
-                true))
+                true,
+                children[index % children.Length].Sid,
+                children[index % children.Length].Name))
             .ToArray();
         _installation = ProtectionInstallation.Service;
         _lastCheckedAt = now;
@@ -72,6 +77,7 @@ public sealed partial class MainViewModel
         OnOverviewChanged();
 
         MergeCategoryOptions(records.Select(record => record.Category));
+        MergeUserOptions(children.Select(user => new HistoryUser(user.Sid, user.Name)));
         _historyLoaded = true;
         _historyTotal = 87;
         _historyRecords = records;

@@ -48,6 +48,8 @@ public static class AppConfiguration
         builder.Services.AddHostedService(provider =>
             provider.GetRequiredService<TrackingWorker>());
         builder.Services.AddHostedService<ProtectionWorker>();
+        builder.Services.AddSingleton<IUserSessionSource, WindowsUserSessions>();
+        builder.Services.AddHostedService<UserFilterMonitor>();
         builder.Services.AddWindowsService(options =>
         {
             options.ServiceName = WindowsRegistration.ServiceName;

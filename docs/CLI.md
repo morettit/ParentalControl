@@ -38,8 +38,11 @@ ogni operazione viene eseguita dal terminale e termina con un codice di uscita.
 
 `--block-now` scarica o usa le blocklist cache, normalizza i domini, aggiorna il file hosts e
 stampa il numero di domini bloccati. Una fonte non scaricabile e senza copia in cache viene
-saltata, quindi le altre categorie vengono comunque applicate. Senza elevazione termina con
-codice `5`.
+saltata, quindi le altre categorie vengono comunque applicate. Con account esenti dal filtro il
+file hosts riceve solo le categorie bloccate per tutti, e se nessuna lo è i blocchi gestiti vengono
+rimossi: il file hosts vale per ogni account, mentre le altre categorie sono bloccate dalla
+protezione installata ([utenti filtrati](../README.md#utenti-filtrati)). Senza elevazione termina
+con codice `5`.
 `--unblock-now` rimuove esclusivamente le righe inserite dal software.
 
 La CLI legge `appsettings.json` accanto all'eseguibile; le chiavi assenti mantengono i valori

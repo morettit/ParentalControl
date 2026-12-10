@@ -16,6 +16,8 @@ public sealed class MainViewModelServices
 
     public required IDesktopSession Session { get; init; }
 
+    public required IUserAccounts Accounts { get; init; }
+
     public required UserPreferences Preferences { get; init; }
 
     public IDnsProbe DnsProbe { get; init; } = new DnsProbe();

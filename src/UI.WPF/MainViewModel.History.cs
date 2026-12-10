@@ -18,6 +18,8 @@ public sealed partial class MainViewModel
     private IReadOnlyCollection<TrackingRecord> _historyRecords = [];
     private FilterOption? _selectedHistoryPeriod;
     private FilterOption? _selectedHistoryCategory;
+    private FilterOption? _selectedHistoryUser;
+    private readonly Dictionary<string, string> _historyUserNames = new(StringComparer.OrdinalIgnoreCase);
     private string _historyDomainFilter = "";
     private DateTime? _historyDateFrom;
     private DateTime? _historyDateTo;
@@ -34,6 +36,8 @@ public sealed partial class MainViewModel
     public ObservableCollection<FilterOption> HistoryPeriodOptions { get; } = [];
 
     public ObservableCollection<FilterOption> HistoryCategoryOptions { get; } = [];
+
+    public ObservableCollection<FilterOption> HistoryUserOptions { get; } = [];
 
     public RelayCommand RefreshHistoryCommand { get; }
     public RelayCommand ResetHistoryFiltersCommand { get; }
@@ -72,6 +76,21 @@ public sealed partial class MainViewModel
                 return;
             }
             _selectedHistoryCategory = value;
+            OnPropertyChanged();
+            ScheduleHistoryRefresh();
+        }
+    }
+
+    public FilterOption? SelectedHistoryUser
+    {
+        get => _selectedHistoryUser;
+        set
+        {
+            if (ReferenceEquals(_selectedHistoryUser, value))
+            {
+                return;
+            }
+            _selectedHistoryUser = value;
             OnPropertyChanged();
             ScheduleHistoryRefresh();
         }
@@ -130,7 +149,9 @@ public sealed partial class MainViewModel
     public bool HasHistory => History.Count > 0;
 
     public string HistoryEmptyText => UiStrings.Get(
-        _historyDomainFilter.Trim().Length > 0 || (SelectedHistoryCategory?.Key.Length ?? 0) > 0
+        _historyDomainFilter.Trim().Length > 0 ||
+        (SelectedHistoryCategory?.Key.Length ?? 0) > 0 ||
+        (SelectedHistoryUser?.Key.Length ?? 0) > 0
             ? "HistoryEmptyFiltered"
             : "HistoryEmpty");
 
@@ -149,18 +170,20 @@ public sealed partial class MainViewModel
         var (since, until) = ResolveHistoryPeriod(now);
         var domain = _historyDomainFilter.Trim();
         var category = SelectedHistoryCategory?.Key ?? "";
+        var user = SelectedHistoryUser?.Key ?? "";
         return new HistoryFilter(
             since,
             until,
             domain.Length == 0 ? null : domain,
             category.Length == 0 ? null : category,
-            Blocked: true);
+            Blocked: true,
+            UserSid: user.Length == 0 ? null : user);
     }
 
     public static string BuildHistoryCsv(IEnumerable<TrackingHistoryItem> items)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("\"Timestamp\",\"Domain\",\"Category\",\"CategoryName\"");
+        builder.AppendLine("\"Timestamp\",\"Domain\",\"Category\",\"CategoryName\",\"User\"");
         foreach (var item in items)
         {
             builder.AppendLine(string.Join(
@@ -168,7 +191,8 @@ public sealed partial class MainViewModel
                 Quote(item.Timestamp.ToString("O", CultureInfo.InvariantCulture)),
                 Quote(item.Domain),
                 Quote(item.Category),
-                Quote(item.CategoryName)));
+                Quote(item.CategoryName),
+                Quote(item.UserName)));
         }
         return builder.ToString();
     }
@@ -183,6 +207,7 @@ public sealed partial class MainViewModel
                 HistoryPeriodOptions.Add(new FilterOption(key, period => UiStrings.Get("Period." + period)));
             }
             HistoryCategoryOptions.Add(new FilterOption("", DescribeCategoryFilter));
+            HistoryUserOptions.Add(new FilterOption("", DescribeUserFilter));
             ResetHistoryFilterValues();
         }
         finally
@@ -196,6 +221,7 @@ public sealed partial class MainViewModel
         var today = _services.UtcNow().ToLocalTime().Date;
         SelectedHistoryPeriod = HistoryPeriodOptions.First(option => option.Key == "30d");
         SelectedHistoryCategory = HistoryCategoryOptions[0];
+        SelectedHistoryUser = HistoryUserOptions[0];
         HistoryDomainFilter = "";
         HistoryDateFrom = today.AddDays(-29);
         HistoryDateTo = today;
@@ -206,6 +232,13 @@ public sealed partial class MainViewModel
         return key.Length == 0
             ? UiStrings.Get("AllCategories")
             : CategoryCatalog.GetDisplayName(key);
+    }
+
+    private string DescribeUserFilter(string sid)
+    {
+        return sid.Length == 0
+            ? UiStrings.Get("AllUsers")
+            : _historyUserNames.GetValueOrDefault(sid, sid);
     }
 
     private void ScheduleHistoryRefresh(TimeSpan delay = default)
@@ -255,6 +288,7 @@ public sealed partial class MainViewModel
                 (_historyPage - 1) * HistoryPageSize,
                 CancellationToken.None);
             var categories = await _history.ReadFilterOptionsAsync("category", CancellationToken.None);
+            var users = await _history.ReadUsersAsync(CancellationToken.None);
             UseSelectedLanguage();
             if (version != _historyVersion)
             {
@@ -264,6 +298,7 @@ public sealed partial class MainViewModel
 
             _historyLoaded = true;
             MergeCategoryOptions(categories);
+            MergeUserOptions(users);
             _historyTotal = result.Summary.Total;
             if (_historyPage > HistoryTotalPages)
             {
@@ -315,6 +350,31 @@ public sealed partial class MainViewModel
         return byOrder != 0
             ? byOrder
             : StringComparer.CurrentCultureIgnoreCase.Compare(left, right);
+    }
+
+    // The users of the history, by name; an account renamed since keeps its latest name.
+    private void MergeUserOptions(IEnumerable<HistoryUser> users)
+    {
+        foreach (var user in users.Where(user => !string.IsNullOrWhiteSpace(user.Sid)))
+        {
+            _historyUserNames[user.Sid] = user.Name;
+            if (HistoryUserOptions.FirstOrDefault(option =>
+                    option.Key.Equals(user.Sid, StringComparison.OrdinalIgnoreCase)) is { } existing)
+            {
+                existing.RefreshTexts();
+                continue;
+            }
+
+            var index = 1;
+            while (index < HistoryUserOptions.Count &&
+                   StringComparer.CurrentCultureIgnoreCase.Compare(
+                       HistoryUserOptions[index].DisplayName,
+                       user.Name) < 0)
+            {
+                index++;
+            }
+            HistoryUserOptions.Insert(index, new FilterOption(user.Sid, DescribeUserFilter));
+        }
     }
 
     private void RebuildHistoryItems()
@@ -447,7 +507,9 @@ public sealed partial class MainViewModel
         {
             Timestamp = record.Timestamp,
             Domain = record.Domain,
-            Category = record.Category
+            Category = record.Category,
+            UserSid = record.UserSid,
+            UserName = record.UserName
         };
     }
 

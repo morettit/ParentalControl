@@ -6,6 +6,8 @@ namespace ParentalControl.Tests;
 
 public sealed class SQLiteRecoveryServiceTests
 {
+    private static readonly int[] AllMigrations = [1, 2, 3];
+
     [Fact]
     public void MigrationScripts_AreEmbeddedAndVersioned()
     {
@@ -179,8 +181,16 @@ public sealed class SQLiteRecoveryServiceTests
         await fixture.Recovery.InitializeAsync();
 
         var applied = await ReadAppliedMigrationsAsync(fixture.DatabasePath);
-        Assert.Equal(new[] { 1, 2 }, applied);
+        Assert.Equal(AllMigrations, applied);
         Assert.Equal(1, await CountTableAsync(fixture.DatabasePath, "domain_daily_aggregates"));
+        await using var upgraded = new SqliteConnection($"Data Source={fixture.DatabasePath};Pooling=false");
+        await upgraded.OpenAsync();
+        await using var columns = upgraded.CreateCommand();
+        columns.CommandText = """
+            SELECT COUNT(*) FROM pragma_table_info('blocked_attempts')
+            WHERE name IN ('user_sid', 'user_name');
+            """;
+        Assert.Equal(2L, await columns.ExecuteScalarAsync());
     }
 
     private static async Task InsertAttemptAsync(string databasePath, string domain)

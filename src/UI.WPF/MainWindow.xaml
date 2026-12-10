@@ -205,6 +205,11 @@
                 <TextBlock Text="{Binding StateTitle}" Style="{StaticResource PageTitle}"/>
                 <TextBlock Text="{Binding StateDescription}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                 <TextBlock Text="{Binding StateDetailsText}" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding ExemptNoticeText}"
+                           Margin="0,4,0,0"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding HasExemptNotice, Converter={StaticResource VisibilityConverter}}"/>
               </StackPanel>
               <WrapPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" MaxWidth="360">
                 <Button Style="{StaticResource PrimaryButton}"
@@ -402,6 +407,13 @@
                           Content="{DynamicResource CategoryEnabledLabel}"
                           IsChecked="{Binding Enabled}"
                           IsEnabled="{Binding DataContext.CanEditSettings, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                <CheckBox Style="{StaticResource ToggleSwitch}"
+                          Margin="0,10,0,0"
+                          HorizontalAlignment="Left"
+                          Content="{DynamicResource CategoryForEveryoneLabel}"
+                          IsChecked="{Binding ForEveryone}"
+                          IsEnabled="{Binding DataContext.CanEditSettings, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                <TextBlock Text="{DynamicResource CategoryForEveryoneHint}" Style="{StaticResource Hint}"/>
 
                 <StackPanel Visibility="{Binding IsCustom, Converter={StaticResource VisibilityConverter}}">
                   <TextBlock x:Name="CategoryNameLabel" Text="{DynamicResource CategoryNameLabel}" Style="{StaticResource FieldLabelSpaced}"/>
@@ -510,6 +522,12 @@
                          Style="{StaticResource Hint}"
                          Margin="0,14,0,0"
                          Visibility="{Binding HasBlockedSites, Converter={StaticResource VisibilityConverter}, ConverterParameter=Invert}"/>
+              <CheckBox Style="{StaticResource ToggleSwitch}"
+                        Margin="0,16,0,0"
+                        HorizontalAlignment="Left"
+                        Content="{DynamicResource SitesForEveryoneLabel}"
+                        IsChecked="{Binding SitesForEveryone}"
+                        IsEnabled="{Binding CanEditSettings}"/>
             </StackPanel>
           </Border>
         </StackPanel>
@@ -537,7 +555,7 @@
         </DockPanel>
 
         <WrapPanel Grid.Row="1" Margin="0,18,0,0">
-          <StackPanel Width="180" Margin="0,0,16,10">
+          <StackPanel Width="170" Margin="0,0,16,10">
             <TextBlock x:Name="PeriodLabel" Text="{DynamicResource Period}" Style="{StaticResource FieldLabel}"/>
             <ComboBox ItemsSource="{Binding HistoryPeriodOptions}"
                       SelectedItem="{Binding SelectedHistoryPeriod}"
@@ -557,12 +575,12 @@
             <TextBlock x:Name="ToLabel" Text="{DynamicResource To}" Style="{StaticResource FieldLabel}"/>
             <DatePicker SelectedDate="{Binding HistoryDateTo}" AutomationProperties.LabeledBy="{Binding ElementName=ToLabel}"/>
           </StackPanel>
-          <StackPanel Width="240" Margin="0,0,16,10">
+          <StackPanel Width="200" Margin="0,0,16,10">
             <TextBlock x:Name="SearchLabel" Text="{DynamicResource DomainSearch}" Style="{StaticResource FieldLabel}"/>
             <TextBox Text="{Binding HistoryDomainFilter, UpdateSourceTrigger=PropertyChanged}"
                      AutomationProperties.LabeledBy="{Binding ElementName=SearchLabel}"/>
           </StackPanel>
-          <StackPanel Width="220" Margin="0,0,16,10">
+          <StackPanel Width="180" Margin="0,0,16,10">
             <TextBlock x:Name="CategoryFilterLabel" Text="{DynamicResource CategoryFilter}" Style="{StaticResource FieldLabel}"/>
             <ComboBox ItemsSource="{Binding HistoryCategoryOptions}"
                       SelectedItem="{Binding SelectedHistoryCategory}"
@@ -570,11 +588,14 @@
                       ItemContainerStyle="{StaticResource FilterOptionItem}"
                       AutomationProperties.LabeledBy="{Binding ElementName=CategoryFilterLabel}"/>
           </StackPanel>
-          <Button Style="{StaticResource LinkButton}"
-                  VerticalAlignment="Bottom"
-                  Margin="0,0,0,14"
-                  Content="{DynamicResource ResetFilters}"
-                  Command="{Binding ResetHistoryFiltersCommand}"/>
+          <StackPanel Width="170" Margin="0,0,16,10">
+            <TextBlock x:Name="UserFilterLabel" Text="{DynamicResource UserFilter}" Style="{StaticResource FieldLabel}"/>
+            <ComboBox ItemsSource="{Binding HistoryUserOptions}"
+                      SelectedItem="{Binding SelectedHistoryUser}"
+                      DisplayMemberPath="DisplayName"
+                      ItemContainerStyle="{StaticResource FilterOptionItem}"
+                      AutomationProperties.LabeledBy="{Binding ElementName=UserFilterLabel}"/>
+          </StackPanel>
         </WrapPanel>
 
         <DockPanel Grid.Row="2" Margin="0,2,0,10">
@@ -586,14 +607,21 @@
                        Text="{Binding HistoryPageText}"/>
             <Button Content="{DynamicResource NextPage}" Command="{Binding NextHistoryPageCommand}"/>
           </StackPanel>
-          <TextBlock Text="{Binding HistoryResultText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="{Binding HistoryResultText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <Button Style="{StaticResource LinkButton}"
+                    Margin="16,0,0,0"
+                    VerticalAlignment="Center"
+                    Content="{DynamicResource ResetFilters}"
+                    Command="{Binding ResetHistoryFiltersCommand}"/>
+          </StackPanel>
         </DockPanel>
 
         <Grid Grid.Row="3">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="20"/>
-            <ColumnDefinition Width="280"/>
+            <ColumnDefinition Width="240"/>
           </Grid.ColumnDefinitions>
           <Grid>
             <DataGrid ItemsSource="{Binding History}"
@@ -606,9 +634,10 @@
                 </Style>
               </DataGrid.RowStyle>
               <DataGrid.Columns>
-                <DataGridTextColumn Header="{DynamicResource ColumnWhen}" Binding="{Binding WhenText}" Width="170"/>
-                <DataGridTextColumn Header="{DynamicResource ColumnSite}" Binding="{Binding Domain}" Width="*"/>
-                <DataGridTextColumn Header="{DynamicResource ColumnCategory}" Binding="{Binding CategoryName}" Width="200"/>
+                <DataGridTextColumn Header="{DynamicResource ColumnWhen}" Binding="{Binding WhenText}" Width="165"/>
+                <DataGridTextColumn Header="{DynamicResource ColumnSite}" Binding="{Binding Domain}" Width="*" MinWidth="150"/>
+                <DataGridTextColumn Header="{DynamicResource ColumnCategory}" Binding="{Binding CategoryName}" Width="170"/>
+                <DataGridTextColumn Header="{DynamicResource ColumnUser}" Binding="{Binding UserText}" Width="110"/>
               </DataGrid.Columns>
             </DataGrid>
             <TextBlock Margin="24"
@@ -639,6 +668,8 @@
                          AutomationProperties.LabeledBy="{Binding ElementName=DetailSiteLabel}"/>
                 <TextBlock Text="{DynamicResource DetailCategory}" Style="{StaticResource Hint}" Margin="0,14,0,0"/>
                 <TextBlock Text="{Binding CategoryName}" Margin="0,2,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Text="{DynamicResource DetailUser}" Style="{StaticResource Hint}" Margin="0,14,0,0"/>
+                <TextBlock Text="{Binding UserText}" Margin="0,2,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
                 <TextBlock Text="{DynamicResource DetailWhen}" Style="{StaticResource Hint}" Margin="0,14,0,0"/>
                 <TextBlock Text="{Binding WhenLongText}" Margin="0,2,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
                 <TextBlock Text="{DynamicResource DetailExplanation}" Style="{StaticResource Hint}" Margin="0,16,0,0"/>
@@ -678,6 +709,55 @@
                              Text="{Binding ElementName=RefreshIntervalTextBox, Path=(Validation.Errors).CurrentItem.ErrorContent}"
                              Visibility="{Binding ElementName=RefreshIntervalTextBox, Path=(Validation.HasError), Converter={StaticResource VisibilityConverter}}"/>
                   <TextBlock Text="{DynamicResource RefreshMinutesHint}" Style="{StaticResource Hint}"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border x:Name="UsersSection" Style="{StaticResource Panel}" Margin="0,16,0,0">
+              <StackPanel>
+                <TextBlock Text="{DynamicResource UsersSection}" Style="{StaticResource SectionTitle}"/>
+                <TextBlock Text="{DynamicResource UsersDescription}" Style="{StaticResource PageDescription}"/>
+                <ItemsControl Margin="0,12,0,0"
+                              ItemsSource="{Binding Users}"
+                              AutomationProperties.Name="{DynamicResource UsersSection}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding DetailText}"
+                                       Margin="0,2,0,0"
+                                       FontSize="12"
+                                       Foreground="{StaticResource MutedBrush}"
+                                       Visibility="{Binding HasDetail, Converter={StaticResource VisibilityConverter}}"/>
+                          </StackPanel>
+                          <CheckBox Grid.Column="1"
+                                    Style="{StaticResource ToggleSwitch}"
+                                    VerticalAlignment="Center"
+                                    Content="{Binding StateText}"
+                                    IsChecked="{Binding IsFiltered}"
+                                    IsEnabled="{Binding DataContext.CanEditSettings, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    AutomationProperties.Name="{Binding Name}"/>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel IsEnabled="{Binding CanEditSettings}">
+                  <TextBlock x:Name="UserFilterModeLabel" Text="{DynamicResource UserFilterModeLabel}" Style="{StaticResource FieldLabelSpaced}"/>
+                  <ComboBox MaxWidth="460"
+                            HorizontalAlignment="Left"
+                            ItemsSource="{Binding UserFilterModeOptions}"
+                            SelectedItem="{Binding SelectedUserFilterMode}"
+                            DisplayMemberPath="DisplayName"
+                            ItemContainerStyle="{StaticResource FilterOptionItem}"
+                            AutomationProperties.LabeledBy="{Binding ElementName=UserFilterModeLabel}"/>
+                  <TextBlock Text="{DynamicResource UserFilterModeHint}" Style="{StaticResource Hint}"/>
                 </StackPanel>
               </StackPanel>
             </Border>

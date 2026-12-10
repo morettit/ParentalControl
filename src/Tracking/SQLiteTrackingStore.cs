@@ -9,6 +9,19 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
     private const int MaxPageSize = 500;
     private const int TopValuesLimit = 8;
 
+    // History reads go through this temporary view, so that a database the protection has not
+    // upgraded yet (migration 003 adds the users) can still be read, with blocks without a user.
+    private const string HistoryViewSql = """
+        CREATE TEMP VIEW IF NOT EXISTS history_attempts AS
+        SELECT timestamp_utc, domain, category, source, blocked, user_sid, user_name
+        FROM main.blocked_attempts;
+        """;
+    private const string HistoryViewWithoutUsersSql = """
+        CREATE TEMP VIEW IF NOT EXISTS history_attempts AS
+        SELECT timestamp_utc, domain, category, source, blocked, '' AS user_sid, '' AS user_name
+        FROM main.blocked_attempts;
+        """;
+
     private readonly TrackingOptions _options;
     private readonly string _databasePath;
     private SqliteConnection? _connection;
@@ -45,6 +58,7 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
             command.CommandText = pragma;
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
+        await CreateHistoryViewAsync(cancellationToken);
     }
 
     // Opens an existing database for history queries only: unlike InitializeAsync it never
@@ -63,7 +77,25 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
             Pooling = false
         }.ToString());
         await _connection.OpenAsync(cancellationToken);
+        await CreateHistoryViewAsync(cancellationToken);
         return true;
+    }
+
+    // The view lives in the temporary database of the connection, which stays writable when the
+    // database itself is opened read-only.
+    private async Task CreateHistoryViewAsync(CancellationToken cancellationToken)
+    {
+        await using var probe = Connection.CreateCommand();
+        probe.CommandText = """
+            SELECT COUNT(*) FROM pragma_table_info('blocked_attempts') WHERE name = 'user_sid';
+            """;
+        var hasUsers = Convert.ToInt64(
+            await probe.ExecuteScalarAsync(cancellationToken),
+            CultureInfo.InvariantCulture) > 0;
+
+        await using var command = Connection.CreateCommand();
+        command.CommandText = hasUsers ? HistoryViewSql : HistoryViewWithoutUsersSql;
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     public async Task WriteAsync(
@@ -81,14 +113,16 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
         command.Transaction = transaction;
         command.CommandText = """
             INSERT INTO blocked_attempts
-                (timestamp_utc, domain, category, source, blocked)
-            VALUES ($timestamp, $domain, $category, $source, $blocked);
+                (timestamp_utc, domain, category, source, blocked, user_sid, user_name)
+            VALUES ($timestamp, $domain, $category, $source, $blocked, $userSid, $userName);
             """;
         var timestamp = command.Parameters.Add("$timestamp", SqliteType.Text);
         var domain = command.Parameters.Add("$domain", SqliteType.Text);
         var category = command.Parameters.Add("$category", SqliteType.Text);
         var source = command.Parameters.Add("$source", SqliteType.Text);
         var blocked = command.Parameters.Add("$blocked", SqliteType.Integer);
+        var userSid = command.Parameters.Add("$userSid", SqliteType.Text);
+        var userName = command.Parameters.Add("$userName", SqliteType.Text);
 
         foreach (var record in records)
         {
@@ -97,6 +131,8 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
             category.Value = record.Category;
             source.Value = record.Source;
             blocked.Value = record.Blocked ? 1 : 0;
+            userSid.Value = record.UserSid;
+            userName.Value = record.UserName;
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);
@@ -173,8 +209,8 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
     {
         await using var command = Connection.CreateCommand();
         command.CommandText = """
-            SELECT timestamp_utc, domain, category, source, blocked
-            FROM blocked_attempts
+            SELECT timestamp_utc, domain, category, source, blocked, user_sid, user_name
+            FROM history_attempts
             WHERE timestamp_utc >= $since
             ORDER BY timestamp_utc DESC;
             """;
@@ -248,6 +284,28 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
         return values;
     }
 
+    // Every user found in the history, named after the most recent block: SQLite takes the
+    // other columns of a MAX() aggregate from the row holding the maximum.
+    public async Task<IReadOnlyCollection<HistoryUser>> ReadUsersAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var users = new List<HistoryUser>();
+        await using var command = Connection.CreateCommand();
+        command.CommandText = """
+            SELECT user_sid, user_name, MAX(timestamp_utc)
+            FROM history_attempts
+            WHERE user_sid <> ''
+            GROUP BY user_sid
+            ORDER BY user_name;
+            """;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            users.Add(new HistoryUser(reader.GetString(0), reader.GetString(1)));
+        }
+        return users;
+    }
+
     private async Task<HistorySummary> ReadSummaryAsync(
         HistoryFilter filter,
         CancellationToken cancellationToken)
@@ -258,13 +316,14 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
                    COALESCE(SUM(CASE WHEN blocked = 1 THEN 1 ELSE 0 END), 0),
                    COALESCE(SUM(CASE WHEN blocked = 0 THEN 1 ELSE 0 END), 0),
                    COUNT(DISTINCT domain)
-            FROM blocked_attempts
+            FROM history_attempts
             WHERE timestamp_utc >= $since
               AND timestamp_utc <= $until
               AND ($domain = '' OR instr(lower(domain), lower($domain)) > 0)
               AND ($category = '' OR category = $category)
               AND ($source = '' OR source = $source)
-              AND ($blocked = -1 OR blocked = $blocked);
+              AND ($blocked = -1 OR blocked = $blocked)
+              AND ($user = '' OR user_sid = $user);
             """;
         AddFilterParameters(command, filter);
 
@@ -286,14 +345,15 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
     {
         await using var command = Connection.CreateCommand();
         command.CommandText = """
-            SELECT timestamp_utc, domain, category, source, blocked
-            FROM blocked_attempts
+            SELECT timestamp_utc, domain, category, source, blocked, user_sid, user_name
+            FROM history_attempts
             WHERE timestamp_utc >= $since
               AND timestamp_utc <= $until
               AND ($domain = '' OR instr(lower(domain), lower($domain)) > 0)
               AND ($category = '' OR category = $category)
               AND ($source = '' OR source = $source)
               AND ($blocked = -1 OR blocked = $blocked)
+              AND ($user = '' OR user_sid = $user)
             ORDER BY timestamp_utc DESC
             LIMIT $limit OFFSET $offset;
             """;
@@ -361,7 +421,9 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
                 reader.GetString(1),
                 reader.GetString(2),
                 reader.GetString(3),
-                reader.GetInt32(4) == 1));
+                reader.GetInt32(4) == 1,
+                reader.GetString(5),
+                reader.GetString(6)));
         }
         return records;
     }
@@ -392,6 +454,7 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
             false => 0,
             null => -1
         });
+        command.Parameters.AddWithValue("$user", NormalizeOptionalFilter(filter.UserSid));
     }
 
     private static string FormatTimestamp(DateTimeOffset value)

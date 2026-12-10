@@ -25,7 +25,7 @@ La ventana tiene cuatro páginas, que se abren desde el menú lateral o con Ctrl
 | Resumen | estado de la protección y actividad de los últimos 7 días |
 | Protección | categorías y sitios que bloquear |
 | Historial | sitios bloqueados, con filtros y exportación |
-| Configuración | actualización de las listas, valores avanzados y mantenimiento del historial |
+| Configuración | actualización de las listas, usuarios filtrados, valores avanzados y mantenimiento del historial |
 
 Abajo, la barra de mensajes muestra el resultado de la última operación, con un icono distinto para
 información, confirmaciones, avisos y errores, y la ruta del archivo de configuración en uso.
@@ -50,6 +50,10 @@ La comprobación consulta `sc.exe` y `schtasks.exe` para saber si la protección
 servicio o como tarea de inicio y después envía una consulta DNS de prueba al filtro local
 (`127.0.0.1`, puerto `Tracking.DnsPort`). Cuando la protección está instalada también aparece
 **Desactivar**, que pide confirmación.
+
+Si algunas cuentas están exentas del filtro, el panel lo recuerda: *Tu cuenta está exenta del
+filtro: para ti solo valen las categorías bloqueadas para todos.* cuando la interfaz se abre desde
+una cuenta exenta y, si no, *Exentos del filtro: Mamá, Papá*.
 
 Debajo, *Actividad de los últimos 7 días* muestra los sitios bloqueados hoy y en los últimos 7 días,
 la categoría más bloqueada y los cinco últimos bloqueos con la hora relativa ("hace 5 min"). Desde
@@ -85,9 +89,15 @@ Todas las categorías están desactivadas de forma predeterminada. **Usar las ca
 recomendadas** (y **Elegir qué bloquear** en el resumen) activa las cuatro categorías recomendadas
 sin guardarlas: la elección solo se aplica con **Guardar y aplicar**.
 
+El detalle de cada categoría incluye también **Bloquear también para los usuarios exentos**: la
+categoría, si está activa, se bloquea también para las cuentas exentas del filtro (ver
+[Configuración](#configuración)). El interruptor está desactivado de forma predeterminada.
+
 *Sitios bloqueados a mano* bloquea un dominio fuera de las categorías; también se bloquean sus
 subdominios. Se puede pegar la dirección completa de una página: solo se conserva el nombre del
 sitio, en minúsculas y sin duplicados. Cada sitio se quita con el botón junto a su nombre.
+**Bloquear estos sitios también para los usuarios exentos** se aplica a todos los sitios añadidos a
+mano.
 
 ### Historial
 
@@ -96,19 +106,34 @@ sitio, en minúsculas y sin duplicados. Cada sitio se quita con el botón junto 
 La protección solo registra los sitios bloqueados, así que el historial no tiene resultado ni
 origen. Los filtros se aplican al instante: período (24 horas, 7 días, 30 días o fechas
 personalizadas; las fechas invertidas se intercambian), búsqueda del sitio (tras una breve pausa al
-escribir) y categoría. Los resultados se dividen en páginas de 25 filas, con la tabla Cuándo / Sitio
-/ Categoría y un panel de detalle con el sitio, la categoría y la fecha completa.
+escribir), categoría y usuario; **Restablecer filtros**, junto al número de bloqueos, los devuelve a
+sus valores iniciales. Los resultados se dividen en páginas de 25 filas, con la tabla Cuándo / Sitio
+/ Categoría / Usuario y un panel de detalle con el sitio, la categoría, el usuario y la fecha
+completa.
+
+El usuario es la cuenta de Windows que usaba el equipo en el momento del bloqueo
+([qué se registra](Database.es.md#qué-se-registra)); los bloqueos registrados antes de que la
+protección guardara el usuario aparecen como *No registrado*. El filtro enumera los usuarios
+presentes en el historial, con el nombre más reciente si una cuenta cambió de nombre.
 
 **Exportar CSV** guarda todas las filas que coinciden con los filtros con las columnas `Timestamp`,
-`Domain`, `Category` (clave) y `CategoryName` (nombre traducido); los valores que una hoja de
-cálculo interpretaría como fórmulas se neutralizan. El historial se lee con una conexión de solo
-lectura: consultarlo no crea copias de seguridad ni modifica la base de datos.
+`Domain`, `Category` (clave), `CategoryName` (nombre traducido) y `User` (nombre del usuario); los
+valores que una hoja de cálculo interpretaría como fórmulas se neutralizan. El historial se lee con
+una conexión de solo lectura: consultarlo no crea copias de seguridad ni modifica la base de datos.
 
 ### Configuración
 
 ![Configuración WPF](screenshots/ui-settings.png)
 
 - **General**: cada cuántos minutos se vuelven a descargar las listas (de 5 a 1440).
+- **Usuarios del equipo**: las cuentas habilitadas del equipo, cada una con el interruptor
+  Filtrado/Exento; la cuenta que usa la interfaz aparece como *Tu cuenta*. Una cuenta nueva se
+  filtra hasta que se declara exenta. Una cuenta exenta que ya no existe sigue en la lista como *Ya
+  no está en este equipo* hasta que se vuelve a filtrar, lo que la quita de la configuración.
+  **Cuando hay varios usuarios conectados** elige *Filtrar según quién usa el equipo*
+  (predeterminado) o *Filtrar mientras haya un usuario filtrado conectado*, que con el cambio rápido
+  de usuario filtra también a los padres mientras la sesión de un hijo siga abierta. El
+  funcionamiento se describe en [Usuarios filtrados](../README.es.md#usuarios-filtrados).
 - **Avanzado** (sección plegable): servidor DNS que recibe las solicitudes permitidas (dirección IP
   con puerto opcional, distinta del filtro local), archivo del historial y carpeta de copias de
   seguridad con **Examinar…**, número de copias que conservar (de 1 a 365) y **Restablecer valores
@@ -227,9 +252,9 @@ predeterminado.
   sin mover el foco.
 - Los títulos de página y de sección se exponen como encabezados; cada campo está asociado a su
   etiqueta y su mensaje de error se lee como texto de ayuda del campo.
-- Los interruptores son casillas con el nombre de su categoría; las filas de la tabla, los elementos
-  de las listas y los botones para quitar sitios tienen nombres legibles. Los iconos se ocultan a
-  los lectores de pantalla.
+- Los interruptores son casillas con el nombre de su categoría o cuenta; las filas de la tabla, los
+  elementos de las listas y los botones para quitar sitios tienen nombres legibles. Los iconos se
+  ocultan a los lectores de pantalla.
 - El foco del teclado siempre es visible. El texto tiene un contraste de al menos 4,5:1, los bordes
   de los campos y los interruptores de al menos 3:1, y los estados siempre usan icono y texto además
   del color.
@@ -244,7 +269,7 @@ flowchart LR
         Window["MainWindow (solo conexiones)"]
         ViewModel["MainViewModel<br/>Settings · Protection · History"]
         Services["MainViewModelServices"]
-        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>ConfirmationDialog · DesktopComposition"]
+        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>DesktopComposition"]
         Preferences["UserPreferences"]
     end
 
@@ -258,7 +283,7 @@ flowchart LR
 
     Window --> ViewModel
     ViewModel --> Services
-    Desktop -->|diálogos y sesión| Services
+    Desktop -->|diálogos, sesión y cuentas| Services
     Services --> Preferences
     Services --> TaskService
     Services --> Probe
@@ -270,9 +295,10 @@ flowchart LR
     Maintenance --> SQLite
 ```
 
-`MainViewModel` se divide en archivos parciales (configuración, estado de la protección, historial,
-captura de pantallas) y recibe todo lo que toca el equipo desde `MainViewModelServices`: archivo de
-configuración, CLI, diálogos, sesión de Windows, preferencias, sonda DNS, reloj y esperas.
+`MainViewModel` se divide en archivos parciales (configuración, usuarios, estado de la protección,
+historial, captura de pantallas) y recibe todo lo que toca el equipo desde `MainViewModelServices`:
+archivo de configuración, CLI, diálogos, sesión de Windows, cuentas del equipo, preferencias, sonda
+DNS, reloj y esperas.
 `MainWindow.xaml.cs` solo contiene conexiones: cierre, foco, idioma y región activa.
 
 ```mermaid
@@ -311,16 +337,20 @@ classDiagram
     class MainViewModelServices
     class IUserDialogs
     class IDesktopSession
+    class IUserAccounts
     class UserPreferences
     class CategorySettingViewModel
+    class UserAccountViewModel
     class SettingsSnapshot
     class CategoryCatalog
 
     MainViewModel --> MainViewModelServices
     MainViewModelServices --> IUserDialogs
     MainViewModelServices --> IDesktopSession
+    MainViewModelServices --> IUserAccounts
     MainViewModelServices --> UserPreferences
     MainViewModel --> CategorySettingViewModel
+    MainViewModel --> UserAccountViewModel
     MainViewModel --> SettingsSnapshot
     CategorySettingViewModel --> CategoryCatalog
 ```

@@ -17,6 +17,7 @@ public static class DesktopComposition
                 Path.Combine(AppContext.BaseDirectory, TaskSchedulerService.CliExecutableName)),
             Dialogs = new WpfUserDialogs(),
             Session = new WindowsDesktopSession(),
+            Accounts = new WindowsUserAccounts(),
             Preferences = new UserPreferences(UserPreferences.DefaultPath),
             StartupLanguage = language
         };

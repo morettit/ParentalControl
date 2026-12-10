@@ -37,7 +37,11 @@ The CLI uses the same core as the full UI package and exits after completing a c
 
 `--block-now` downloads or uses cached blocklists, normalizes domains, updates hosts and prints
 the number of blocked domains. A source that cannot be downloaded and has no cached copy is
-skipped, so the other categories are still applied. Without elevation it exits with code `5`.
+skipped, so the other categories are still applied. With accounts exempt from the filter, the
+hosts file receives only the categories blocked for everyone, and when there are none the managed
+entries are removed: the hosts file applies to every account, while the installed protection
+blocks the other categories ([filtered users](../README.en.md#filtered-users)). Without elevation
+it exits with code `5`.
 `--unblock-now` removes only application-managed hosts entries.
 
 The CLI reads `appsettings.json` next to the executable; missing keys keep the defaults embedded

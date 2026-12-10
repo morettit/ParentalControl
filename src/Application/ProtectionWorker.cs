@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text.Json;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -26,6 +27,20 @@ public sealed class ProtectionWorker(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var subscription = settings.OnChange((_, _) => RequestRefresh());
+        try
+        {
+            await ApplyCachedListsAsync(settings.CurrentValue, stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            // The downloads below still apply the protection.
+            logger.LogError(ex, "Failed to apply the cached block lists.");
+        }
+
         ProtectionOptions? applied = null;
         ProtectionOptions? loaded = null;
         var lastApplied = DateTimeOffset.MinValue;
@@ -90,12 +105,26 @@ public sealed class ProtectionWorker(
         }
     }
 
+    // At start-up the DNS filter receives the lists kept by the last downloads before anything
+    // is downloaded again: with exempt accounts the hosts file only holds the categories
+    // blocked for everyone, so the other blocks would otherwise wait for the downloads.
+    private async Task ApplyCachedListsAsync(ProtectionOptions config, CancellationToken cancellationToken)
+    {
+        var cached = await composer.ComposeCachedAsync(config, cancellationToken);
+        if (cached.Count > 0)
+        {
+            var previous = tracking.BlockedDomains;
+            tracking.UpdateBlockedDomains(cached);
+            await FlushChangedBlocksAsync(previous, cached, hostsChanged: false);
+        }
+    }
+
     // Returns the number of blocked domains now in effect, or null when the previous blocks
     // were kept because every configured source is unavailable.
     public async Task<int?> ApplyAsync(ProtectionOptions config, CancellationToken cancellationToken)
     {
-        var categoryByDomain = await composer.ComposeAsync(config, cancellationToken);
-        if (categoryByDomain.Count == 0 && config.HasBlockSources())
+        var blocked = await composer.ComposeAsync(config, cancellationToken);
+        if (blocked.Count == 0 && config.HasBlockSources())
         {
             // Keep the previous hosts entries and DNS map: every configured source is
             // temporarily unreachable and has no cached copy.
@@ -105,23 +134,69 @@ public sealed class ProtectionWorker(
 
         // The DNS proxy map is updated first: it also covers subdomains and keeps blocking
         // even if the hosts file is temporarily locked (for example by an antivirus).
-        tracking.UpdateBlockedDomains(categoryByDomain);
-        if (config.UpdateHostsFile)
+        var previous = tracking.BlockedDomains;
+        tracking.UpdateBlockedDomains(blocked);
+        var hostsChanged = false;
+        try
         {
-            if (categoryByDomain.Count == 0)
-            {
-                await hostsBlocker.ClearAsync();
-            }
-            else
-            {
-                await hostsBlocker.ApplyAsync(categoryByDomain.Keys.ToArray());
-            }
+            hostsChanged = config.UpdateHostsFile &&
+                           await UpdateHostsFileAsync(hostsBlocker, config, blocked);
         }
-        return categoryByDomain.Count;
+        finally
+        {
+            await FlushChangedBlocksAsync(previous, blocked, hostsChanged);
+        }
+        return blocked.Count;
+    }
+
+    // Windows applies the hosts file to every account: with exempt users it keeps only the
+    // categories blocked for everyone, and the DNS filter blocks the others per user.
+    public static Task<bool> UpdateHostsFileAsync(
+        HostsBlocker hostsBlocker,
+        ProtectionOptions config,
+        BlockedDomainMap blocked)
+    {
+        var domains = SelectHostsDomains(config, blocked);
+        return domains.Count == 0
+            ? hostsBlocker.ClearAsync()
+            : hostsBlocker.ApplyAsync(domains);
+    }
+
+    public static IReadOnlyCollection<string> SelectHostsDomains(
+        ProtectionOptions config,
+        BlockedDomainMap blocked)
+    {
+        return config.Users.HasExemptions
+            ? blocked.DomainsIn(config.Users.AppliesToEveryone).ToArray()
+            : blocked.Domains.ToArray();
+    }
+
+    // Windows keeps the answers it received in its DNS cache. A changed hosts file already
+    // clears it; otherwise it is cleared here, so new blocks apply at once and removed blocks
+    // stop at once, as the categories outside the hosts file change only the DNS filter.
+    private async Task FlushChangedBlocksAsync(
+        BlockedDomainMap previous,
+        BlockedDomainMap current,
+        bool hostsChanged)
+    {
+        if (hostsChanged || current.HasSameBlocks(previous))
+        {
+            return;
+        }
+
+        try
+        {
+            await hostsBlocker.FlushDnsCache();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        {
+            logger.LogWarning(ex, "Could not clear the DNS cache after the blocks changed.");
+        }
     }
 
     // Only the block sources require downloading and applying the lists again: saving the
-    // language or the tracking settings alone does not.
+    // language or the tracking settings alone does not. The users settings change what the
+    // hosts file contains.
     public static bool HaveSameBlockSources(ProtectionOptions first, ProtectionOptions second)
     {
         return string.Equals(
@@ -132,11 +207,20 @@ public sealed class ProtectionWorker(
 
     private static string DescribeBlockSources(ProtectionOptions config)
     {
+        var exemptions = config.Users.HasExemptions;
         return JsonSerializer.Serialize(new
         {
             config.BlockedDomains,
             config.CategoryLists,
-            config.UpdateHostsFile
+            config.UpdateHostsFile,
+            Exemptions = exemptions,
+            Everyone = exemptions
+                ? config.Users.Everyone
+                    .Where(category => !string.IsNullOrWhiteSpace(category))
+                    .Select(category => category.Trim().ToLowerInvariant())
+                    .Order(StringComparer.Ordinal)
+                    .ToArray()
+                : []
         });
     }
 

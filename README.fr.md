@@ -36,6 +36,8 @@ ParentalControl est une application Windows C#/.NET 10 qui :
 
 - télécharge et fusionne des listes de blocage par catégorie ;
 - bloque les domaines dans le fichier Windows `hosts` ;
+- filtre selon l'utilisateur Windows : les comptes exemptés, comme ceux des parents, ne sont pas
+  filtrés, sauf pour les catégories bloquées pour tous ;
 - s'exécute comme service Windows ou tâche planifiée au démarrage ;
 - fournit un proxy DNS TCP/UDP local pour le suivi des domaines bloqués ;
 - conserve les événements récents et les compteurs agrégés dans SQLite embarqué.
@@ -61,6 +63,11 @@ Configurer `appsettings.json` :
     },
     "RefreshIntervalMinutes": 60,
     "UpdateHostsFile": true,
+    "Users": {
+      "Mode": "ActiveSession",
+      "Exempt": [],
+      "Everyone": []
+    },
     "Tracking": {
       "Enabled": true,
       "DatabasePath": "C:\\ProgramData\\ParentalControl\\data\\tracking.db",
@@ -98,6 +105,48 @@ Les listes téléchargées sont mises en cache dans :
 C:\ProgramData\ParentalControl\lists
 ```
 
+Au démarrage, la protection bloque aussitôt avec ces copies, jusqu'à la fin des nouveaux
+téléchargements, et les utilise quand le réseau n'est pas disponible.
+
+### Utilisateurs filtrés
+
+Par défaut, le filtre s'applique à tous les comptes de l'ordinateur. La section `Users` indique qui
+en est exempté, comme **Paramètres > Utilisateurs de l'ordinateur** dans l'interface :
+
+```json
+"Users": {
+  "Mode": "ActiveSession",
+  "Exempt": [
+    { "Sid": "S-1-5-21-1111111111-2222222222-3333333333-1001", "Name": "Maman" }
+  ],
+  "Everyone": [ "malware", "configured" ]
+}
+```
+
+- `Exempt` : les comptes exemptés, identifiés par leur SID ; le nom sert seulement à les
+  reconnaître. Un nouveau compte est filtré tant qu'il n'est pas exempté.
+- `Everyone` : les catégories bloquées aussi pour les comptes exemptés, à condition qu'elles soient
+  actives ; `configured` désigne les sites ajoutés à la main.
+- `Mode` : avec `ActiveSession` (par défaut), seule compte la personne qui utilise l'ordinateur,
+  c'est-à-dire l'utilisateur de la session active ; avec `AnySession`, les blocages restent tant
+  qu'un compte filtré est connecté, même dans une session en arrière-plan.
+
+La protection vérifie les utilisateurs connectés toutes les 2 secondes. Quand les utilisateurs pris
+en compte par le mode sont tous exemptés, le filtre DNS bloque seulement les catégories de
+`Everyone` ; dans tous les autres cas, y compris sans personne de connecté ou avec un compte
+impossible à identifier, il bloque tout. Quand les règles ou les sites bloqués changent, le cache
+DNS de Windows est vidé. Le fichier `hosts` s'applique à tous les comptes : avec au moins un compte
+exempté, il ne contient que les catégories de `Everyone`, et le filtre DNS bloque les autres. Sans
+compte exempté, rien ne change. Sans entrées dans le fichier `hosts`, ces autres catégories ne
+dépendent que du filtre DNS : un navigateur dans lequel l'utilisateur active le DNS chiffré (DNS
+over HTTPS) ne l'interroge pas et les contourne ; il vaut donc mieux le désactiver avec les
+stratégies du navigateur.
+
+Windows n'indique pas au filtre DNS quel compte a envoyé une requête : avec le changement rapide
+d'utilisateur et `ActiveSession`, les programmes restés ouverts dans la session en arrière-plan
+d'un compte filtré suivent les règles de la personne qui utilise l'ordinateur. `AnySession` évite
+ce cas, mais filtre aussi les comptes exemptés jusqu'à la fermeture de cette session.
+
 ## Sources supplémentaires
 
 - **StevenBlack/hosts** : collection consolidée utilisée pour les catégories adult, gambling,
@@ -117,7 +166,7 @@ base SQLite en mode WAL écrite uniquement par la protection et lue par l'interf
 connexions en lecture seule. Elle contient quatre tables :
 
 - `blocked_attempts` : les requêtes DNS bloquées des 30 derniers jours (date et heure UTC,
-  domaine, catégorie) ;
+  domaine, catégorie et utilisateur Windows) ;
 - `domain_daily_aggregates` : comptes quotidiens par domaine, conservés jusqu'à 90 jours ;
 - `category_monthly_aggregates` : comptes mensuels par catégorie, conservés environ un an ;
 - `schema_migrations` : les migrations SQL appliquées.
@@ -143,7 +192,10 @@ Le proxy transfère les domaines autorisés vers `Tracking.UpstreamDns`, qui n'a
 adresse IP avec un port facultatif (`1.1.1.1` ou `1.1.1.1:53`). Chaque requête est traitée
 indépendamment : si l'amont ne répond pas en 5 secondes, le client reçoit `SERVFAIL` sans
 ralentir les autres résolutions. Les requêtes bloquées reçoivent `0.0.0.0` (`A`), `::` (`AAAA`)
-ou une réponse vide pour les autres types.
+ou une réponse vide pour les autres types. Tant que seuls des comptes exemptés sont à l'ordinateur,
+le proxy ne bloque que les catégories bloquées pour tous (voir
+[Utilisateurs filtrés](#utilisateurs-filtrés)) et, quand les règles changent, vide le cache DNS de
+Windows avec `ipconfig /flushdns`.
 
 Le proxy reste actif avec `Tracking.Enabled = false`, car Windows résout tous les noms via
 `127.0.0.1` ; dans ce cas, les tentatives bloquées ne sont pas enregistrées. Une source de
@@ -188,8 +240,19 @@ classDiagram
     }
     class TrackingWorker {
         +UpdateBlockedDomains()
+        +SetScope()
         +TryEnqueue()
         +ExecuteAsync()
+    }
+    class UserFilterMonitor {
+        +ExecuteAsync()
+        +RefreshAsync()
+    }
+    class UserFilterPolicy {
+        +Decide()
+    }
+    class WindowsUserSessions {
+        +GetSessions()
     }
     class SQLiteTrackingStore {
         +InitializeAsync()
@@ -214,10 +277,14 @@ classDiagram
 
     ProtectionSettingsMonitor <-- ProtectionWorker
     ProtectionSettingsMonitor <-- TrackingWorker
+    ProtectionSettingsMonitor <-- UserFilterMonitor
     ProtectionWorker --> HostsBlocker
     ProtectionWorker --> BlocklistComposer
     BlocklistComposer --> CategoryListDownloader
     ProtectionWorker --> TrackingWorker
+    UserFilterMonitor --> WindowsUserSessions
+    UserFilterMonitor --> UserFilterPolicy
+    UserFilterMonitor --> TrackingWorker
     TrackingWorker --> SQLiteTrackingStore
     SQLiteTrackingStore --> SQLiteRecoveryService
 ```
@@ -229,13 +296,15 @@ flowchart TD
     Start(["Démarrage Windows"])
     Saved(["appsettings.json enregistré"])
     Config["Charge appsettings.json"]
+    Cached["Bloque aussitôt avec les listes en cache\n(filtre DNS)"]
     Sources["Télécharge les listes"]
     Parse["Normalise et déduplique"]
-    Hosts["Met à jour hosts"]
+    Hosts["Met à jour hosts\n(avec utilisateurs exemptés : catégories pour tous uniquement)"]
     Mapping["Crée le mapping domaine/catégorie"]
     DNS["Écoute DNS UDP/TCP"]
-    Decision{"Domaine bloqué ?"}
-    Block["Répond 0.0.0.0 ou ::\nMet l'événement en file"]
+    Users["Toutes les 2 secondes : utilisateurs connectés\n-> catégories en vigueur"]
+    Decision{"Domaine bloqué pour\nla personne à l'ordinateur ?"}
+    Block["Répond 0.0.0.0 ou ::\nMet l'événement en file avec l'utilisateur"]
     Forward["Transfère au DNS amont"]
     Open["Ouvre tracking.db\n(récupération et sauvegarde)"]
     Write["Écrit la file dans SQLite\n(transactions de 1 000 lignes)"]
@@ -243,8 +312,10 @@ flowchart TD
     Retention["Agrège après 30 jours\nApplique 90/365 jours"]
     Wait["Attend FlushIntervalSeconds\nou un enregistrement"]
 
-    Start --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    Start --> Cached --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
+    Start --> Users
+    Users -.->|catégories en vigueur| Decision
     DNS --> Decision
     Decision -->|Oui| Block --> DNS
     Decision -->|Non| Forward --> DNS
@@ -271,9 +342,11 @@ src/Tests/
 src/Tests.SAST/
 ```
 
-- `Application` : point d'entrée, configuration, commandes CLI et orchestration ;
+- `Application` : point d'entrée, configuration, commandes CLI, orchestration et utilisateurs
+  filtrés ;
 - `Blocklists` : téléchargement, analyse, cache et composition des listes ;
-- `Windows` : hosts, nettoyage des anciennes règles de pare-feu, processus et déploiement ;
+- `Windows` : hosts, nettoyage des anciennes règles de pare-feu, processus, utilisateurs connectés
+  et déploiement ;
 - `Configuration` : options typées ;
 - `Management` : services de l'interface et résolution sûre des outils système ;
 - `Tracking` : proxy DNS local, messages DNS, SQLite et retention ;
@@ -286,9 +359,9 @@ La base SQLite, les migrations SQL et le recovery sont décrits dans
 
 ## SAST et couverture
 
-La dernière mesure avec Cobertura indique 303 tests fonctionnels et 11 tests SAST réussis,
-avec 85,9 % de couverture des lignes et 77,4 % des branches sur tout le code de production, et
-93,3 % des lignes et 82,7 % des branches en excluant le code d'intégration non testable
+La dernière mesure avec Cobertura indique 329 tests fonctionnels et 11 tests SAST réussis,
+avec 86,8 % de couverture des lignes et 77,6 % des branches sur tout le code de production, et
+94,2 % des lignes et 83,5 % des branches en excluant le code d'intégration non testable
 (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, le dossier `src/UI.WPF/Desktop/` et
 `WindowsRegistration.cs`), comme dans SonarCloud et Codecov.
 Voir [docs/README.coverage.fr.md](docs/README.coverage.fr.md) et
@@ -299,16 +372,16 @@ de production.
 
 Composants principaux:
 
-- `MainViewModel`: 98,2% lignes;
-- `SQLiteTrackingStore`: 98,6% lignes;
+- `MainViewModel`: 98,7% lignes;
+- `SQLiteTrackingStore`: 98,7% lignes;
 - `SQLiteRecoveryService`: 95,3% lignes;
-- `CategoryListDownloader`: 99,0% lignes;
-- `HostsBlocker`: 97,1% lignes;
+- `CategoryListDownloader`: 99,1% lignes;
+- `HostsBlocker`: 98,5% lignes;
 - `DnsMessage`: 93,2% lignes;
-- `TrackingWorker`: 79,1% lignes.
+- `TrackingWorker`: 80,4% lignes.
 
 Les deux objectifs sont atteints sur le code testable ; sur tout le code de production, les lignes
-dépassent 80 % et les branches sont à 77,4 % : le reste exige des tests d'intégration Windows pour
+dépassent 80 % et les branches sont à 77,6 % : le reste exige des tests d'intégration Windows pour
 l'installeur, le pare-feu, le service et les fenêtres WPF.
 
 Rapports de couverture :
@@ -336,7 +409,9 @@ inclut la maintenance de l'historique. Les modifications s'enregistrent explicit
 confirmant dans la barre des messages. Sans droits d'administrateur, les paramètres sont en lecture
 seule, avec le bouton **Redémarrer en tant qu'administrateur**. La langue (italien, anglais,
 espagnol ou français) est une préférence personnelle de chaque utilisateur Windows et ne modifie
-pas `appsettings.json`.
+pas `appsettings.json`. **Paramètres > Utilisateurs de l'ordinateur** choisit les comptes exemptés
+du filtre, la page Protection les catégories bloquées aussi pour eux, et l'historique indique
+l'utilisateur de chaque blocage.
 
 ### Captures WPF
 

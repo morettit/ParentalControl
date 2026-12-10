@@ -125,12 +125,14 @@ public sealed class UiHelperTests
     {
         var saved = new SettingsSnapshot(
             new Dictionary<string, string> { ["A"] = "1", ["B"] = "2" },
-            [new CategorySnapshot(1, "adult", false, "u"), new CategorySnapshot(2, "School", true, "u")],
-            ["Example.com", "old.example"]);
+            [new CategorySnapshot(1, "adult", false, "u", false), new CategorySnapshot(2, "School", true, "u", false)],
+            ["Example.com", "old.example"],
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["S-1-5-21-1"] = "Mamma" });
         var current = new SettingsSnapshot(
             new Dictionary<string, string> { ["A"] = "1", ["B"] = "3", ["C"] = "new" },
-            [new CategorySnapshot(1, "adult", false, "u"), new CategorySnapshot(3, "Homework", true, "u")],
-            ["example.COM", "new.example"]);
+            [new CategorySnapshot(1, "adult", false, "u", true), new CategorySnapshot(3, "Homework", true, "u", false)],
+            ["example.COM", "new.example"],
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["S-1-5-21-2"] = "Papà" });
 
         var changes = SettingsSnapshot.Compare(saved, current);
 
@@ -139,10 +141,13 @@ public sealed class UiHelperTests
             {
                 new SettingsChange(SettingsChangeKind.Field, "B"),
                 new SettingsChange(SettingsChangeKind.Field, "C"),
+                new SettingsChange(SettingsChangeKind.Category, "adult"),
                 new SettingsChange(SettingsChangeKind.Category, "Homework"),
                 new SettingsChange(SettingsChangeKind.Category, "School"),
                 new SettingsChange(SettingsChangeKind.Site, "new.example"),
-                new SettingsChange(SettingsChangeKind.Site, "old.example")
+                new SettingsChange(SettingsChangeKind.Site, "old.example"),
+                new SettingsChange(SettingsChangeKind.User, "Papà"),
+                new SettingsChange(SettingsChangeKind.User, "Mamma")
             },
             changes);
         Assert.Empty(SettingsSnapshot.Compare(current, current));

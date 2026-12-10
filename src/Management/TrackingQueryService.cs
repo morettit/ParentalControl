@@ -38,4 +38,13 @@ public sealed class TrackingQueryService(TrackingOptions options) : ITrackingQue
             ? await store.ExportAttemptsAsync(filter, cancellationToken)
             : Array.Empty<TrackingRecord>();
     }
+
+    public async Task<IReadOnlyCollection<HistoryUser>> ReadUsersAsync(
+        CancellationToken cancellationToken = default)
+    {
+        await using var store = new SQLiteTrackingStore(options);
+        return await store.OpenReadOnlyAsync(cancellationToken)
+            ? await store.ReadUsersAsync(cancellationToken)
+            : Array.Empty<HistoryUser>();
+    }
 }

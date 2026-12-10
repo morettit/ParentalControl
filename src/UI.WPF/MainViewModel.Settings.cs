@@ -540,6 +540,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
                 {
                     Name = name,
                     Enabled = list.Enabled,
+                    ForEveryone = _options.Users.AppliesToEveryone(name),
                     UrlsText = string.Join(Environment.NewLine, list.Urls)
                 });
             }
@@ -553,6 +554,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
                 BlockedSites.Add(new BlockedSiteViewModel(domain));
             }
 
+            LoadUsersIntoEditor();
             SelectedCategory = Categories.FirstOrDefault(category => category.Name == selectedName)
                                ?? Categories.FirstOrDefault();
             _savedSnapshot = CaptureSnapshot();
@@ -591,6 +593,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
     {
         if (e.PropertyName is nameof(CategorySettingViewModel.Name)
             or nameof(CategorySettingViewModel.Enabled)
+            or nameof(CategorySettingViewModel.ForEveryone)
             or nameof(CategorySettingViewModel.UrlsText))
         {
             OnSettingsEdited();
@@ -644,25 +647,29 @@ public sealed partial class MainViewModel : IDataErrorInfo
 
     private SettingsSnapshot CaptureSnapshot()
     {
+        var fields = EditableFields.ToDictionary(
+            field => field,
+            field => field switch
+            {
+                nameof(RefreshIntervalText) => RefreshIntervalText.Trim(),
+                nameof(UpstreamDns) => UpstreamDns.Trim(),
+                nameof(DatabasePath) => DatabasePath.Trim(),
+                nameof(BackupDirectory) => BackupDirectory.Trim(),
+                _ => BackupCountText.Trim()
+            });
+        AddUserFields(fields);
         return new SettingsSnapshot(
-            EditableFields.ToDictionary(
-                field => field,
-                field => field switch
-                {
-                    nameof(RefreshIntervalText) => RefreshIntervalText.Trim(),
-                    nameof(UpstreamDns) => UpstreamDns.Trim(),
-                    nameof(DatabasePath) => DatabasePath.Trim(),
-                    nameof(BackupDirectory) => BackupDirectory.Trim(),
-                    _ => BackupCountText.Trim()
-                }),
+            fields,
             Categories
                 .Select(category => new CategorySnapshot(
                     category.Id,
                     category.Name.Trim(),
                     category.Enabled,
-                    string.Join("\n", category.Urls)))
+                    string.Join("\n", category.Urls),
+                    category.ForEveryone))
                 .ToArray(),
-            BlockedSites.Select(site => site.Domain).ToArray());
+            BlockedSites.Select(site => site.Domain).ToArray(),
+            CaptureExemptUsers());
     }
 
     // Up to four changes are all listed: "and 1 more" would be longer than the name it hides.
@@ -861,6 +868,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
             categoryLists[name] = entry;
         }
         parental["CategoryLists"] = categoryLists;
+        WriteUsersSettings(parental);
         return root;
     }
 

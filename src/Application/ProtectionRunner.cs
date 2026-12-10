@@ -108,10 +108,10 @@ public static class ProtectionRunner
         options ??= LoadOptions();
         await using var provider = BuildProvider();
 
-        var categoryByDomain = await provider
+        var blocked = await provider
             .GetRequiredService<BlocklistComposer>()
             .ComposeAsync(options, CancellationToken.None);
-        if (categoryByDomain.Count == 0)
+        if (blocked.Count == 0)
         {
             await Console.Error.WriteLineAsync(
                 "No blocked domains or category lists are configured.");
@@ -122,8 +122,10 @@ public static class ProtectionRunner
         {
             try
             {
-                await provider.GetRequiredService<HostsBlocker>()
-                    .ApplyAsync(categoryByDomain.Keys.ToArray());
+                await ProtectionWorker.UpdateHostsFileAsync(
+                    provider.GetRequiredService<HostsBlocker>(),
+                    options,
+                    blocked);
             }
             catch (UnauthorizedAccessException)
             {
@@ -134,7 +136,7 @@ public static class ProtectionRunner
         }
 
         await Console.Out.WriteLineAsync(
-            $"Blocked domains: {categoryByDomain.Count}");
+            $"Blocked domains: {blocked.Count}");
         return 0;
     }
 

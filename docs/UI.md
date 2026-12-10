@@ -25,7 +25,7 @@ La finestra ha quattro pagine, raggiungibili dal menu laterale o con Ctrl+1…Ct
 | Panoramica | stato della protezione e attività degli ultimi 7 giorni |
 | Protezione | categorie e siti da bloccare |
 | Cronologia | siti bloccati, con filtri ed esportazione |
-| Impostazioni | aggiornamento degli elenchi, valori avanzati e manutenzione della cronologia |
+| Impostazioni | aggiornamento degli elenchi, utenti filtrati, valori avanzati e manutenzione della cronologia |
 
 In basso la barra dei messaggi mostra l'esito dell'ultima operazione, con un'icona diversa per
 informazioni, conferme, avvisi ed errori, e il percorso del file delle impostazioni in uso.
@@ -50,6 +50,10 @@ Il controllo interroga `sc.exe` e `schtasks.exe` per sapere se la protezione è 
 servizio o come attività all'avvio, poi invia una richiesta DNS di prova al filtro locale
 (`127.0.0.1`, porta `Tracking.DnsPort`). Quando la protezione è installata è disponibile anche
 **Disattiva**, che chiede conferma.
+
+Se alcuni account sono esenti dal filtro, il riquadro lo ricorda: *Il tuo account è esente dal
+filtro: per te valgono solo le categorie bloccate per tutti.* quando l'interfaccia è aperta da un
+account esente, altrimenti *Esenti dal filtro: Mamma, Papà*.
 
 Sotto, *Attività degli ultimi 7 giorni* mostra i siti bloccati oggi e negli ultimi 7 giorni, la
 categoria più bloccata e gli ultimi cinque blocchi con l'ora relativa ("5 min fa"). Da qui si apre
@@ -85,9 +89,14 @@ Tutte le categorie sono disattivate per impostazione predefinita. **Usa le categ
 (e **Scegli cosa bloccare** nella panoramica) attiva le quattro categorie consigliate senza
 salvarle: la scelta diventa effettiva solo con **Salva e applica**.
 
+Il dettaglio di ogni categoria ha anche **Blocca anche per gli utenti esenti**: la categoria, se
+attiva, viene bloccata anche per gli account esenti dal filtro (vedi [Impostazioni](#impostazioni)).
+L'interruttore è spento per impostazione predefinita.
+
 *Siti bloccati a mano* blocca un dominio anche fuori dalle categorie; vengono bloccati anche i suoi
 sottodomini. Si può incollare l'indirizzo completo di una pagina: viene tenuto solo il nome del
 sito, in minuscolo e senza duplicati. Ogni sito si rimuove con il pulsante accanto al nome.
+**Blocca questi siti anche per gli utenti esenti** vale per tutti i siti aggiunti a mano.
 
 ### Cronologia
 
@@ -95,20 +104,34 @@ sito, in minuscolo e senza duplicati. Ogni sito si rimuove con il pulsante accan
 
 La protezione registra solo i siti bloccati, quindi la cronologia non ha esito né sorgente. I
 filtri si applicano subito: periodo (24 ore, 7 giorni, 30 giorni o date personalizzate; date
-invertite vengono scambiate), ricerca del sito (dopo una breve pausa nella digitazione) e
-categoria. I risultati sono divisi in pagine di 25 righe, con la tabella Quando / Sito / Categoria
-e un riquadro di dettaglio con sito, categoria e data completa.
+invertite vengono scambiate), ricerca del sito (dopo una breve pausa nella digitazione), categoria e
+utente; **Azzera filtri**, accanto al numero dei blocchi, li riporta ai valori iniziali. I risultati
+sono divisi in pagine di 25 righe, con la tabella Quando / Sito / Categoria / Utente e un riquadro
+di dettaglio con sito, categoria, utente e data completa.
+
+L'utente è l'account Windows che usava il computer al momento del blocco
+([cosa viene registrato](Database.md#cosa-viene-registrato)); i blocchi registrati prima che la
+protezione salvasse l'utente risultano *Non registrato*. Il filtro elenca gli utenti presenti nella
+cronologia, con il nome più recente se un account è stato rinominato.
 
 **Esporta CSV** salva tutte le righe che corrispondono ai filtri con le colonne `Timestamp`,
-`Domain`, `Category` (chiave) e `CategoryName` (nome tradotto); i valori che un foglio di calcolo
-interpreterebbe come formule vengono neutralizzati. La cronologia è letta con una connessione in
-sola lettura: consultarla non crea backup e non modifica il database.
+`Domain`, `Category` (chiave), `CategoryName` (nome tradotto) e `User` (nome dell'utente); i valori
+che un foglio di calcolo interpreterebbe come formule vengono neutralizzati. La cronologia è letta
+con una connessione in sola lettura: consultarla non crea backup e non modifica il database.
 
 ### Impostazioni
 
 ![Impostazioni WPF](screenshots/ui-settings.png)
 
 - **Generali**: ogni quanti minuti riscaricare gli elenchi (da 5 a 1440).
+- **Utenti del computer**: gli account abilitati del computer, ciascuno con l'interruttore
+  Filtrato/Esente; l'account che usa l'interfaccia è indicato come *Il tuo account*. Un account
+  nuovo è filtrato finché non viene reso esente. Un account esente che non esiste più resta in
+  elenco come *Non più presente su questo computer* finché non viene filtrato di nuovo, il che lo
+  toglie dalle impostazioni. **Quando sono collegati più utenti** sceglie *Filtra in base a chi usa
+  il computer* (predefinito) oppure *Filtra finché è collegato un utente filtrato*, che con il
+  cambio rapido utente filtra anche i genitori finché la sessione di un figlio resta aperta. Il
+  funzionamento è descritto in [Utenti filtrati](../README.md#utenti-filtrati).
 - **Avanzate** (sezione richiudibile): server DNS a cui inoltrare le richieste consentite
   (indirizzo IP con porta facoltativa, diverso dal filtro locale), file della cronologia e cartella
   dei backup con **Sfoglia…**, numero di backup da conservare (da 1 a 365) e **Ripristina i valori
@@ -226,9 +249,9 @@ globo predefinito.
   senza spostare il focus.
 - I titoli di pagina e di sezione sono esposti come intestazioni; ogni campo è associato alla sua
   etichetta e il messaggio di errore è letto come testo di aiuto del campo.
-- Gli interruttori sono caselle di controllo con il nome della categoria; le righe della tabella,
-  le voci degli elenchi e i pulsanti di rimozione dei siti hanno un nome leggibile. Le icone sono
-  nascoste ai lettori di schermo.
+- Gli interruttori sono caselle di controllo con il nome della categoria o dell'account; le righe
+  della tabella, le voci degli elenchi e i pulsanti di rimozione dei siti hanno un nome leggibile.
+  Le icone sono nascoste ai lettori di schermo.
 - Il focus da tastiera è sempre visibile. Il testo ha un contrasto di almeno 4,5:1, i bordi dei
   campi e gli interruttori di almeno 3:1, e gli stati usano sempre icona e testo oltre al colore.
 - Nelle conferme distruttive (disattivazione, eliminazione della cronologia) il pulsante
@@ -242,7 +265,7 @@ flowchart LR
         Window["MainWindow (solo collegamenti)"]
         ViewModel["MainViewModel<br/>Settings · Protection · History"]
         Services["MainViewModelServices"]
-        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>ConfirmationDialog · DesktopComposition"]
+        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>DesktopComposition"]
         Preferences["UserPreferences"]
     end
 
@@ -256,7 +279,7 @@ flowchart LR
 
     Window --> ViewModel
     ViewModel --> Services
-    Desktop -->|dialoghi e sessione| Services
+    Desktop -->|dialoghi, sessione e account| Services
     Services --> Preferences
     Services --> TaskService
     Services --> Probe
@@ -268,9 +291,10 @@ flowchart LR
     Maintenance --> SQLite
 ```
 
-`MainViewModel` è diviso in file parziali (impostazioni, stato della protezione, cronologia,
+`MainViewModel` è diviso in file parziali (impostazioni, utenti, stato della protezione, cronologia,
 cattura degli screenshot) e riceve tutto ciò che tocca il computer da `MainViewModelServices`:
-file delle impostazioni, CLI, dialoghi, sessione Windows, preferenze, sonda DNS, orologio e attese.
+file delle impostazioni, CLI, dialoghi, sessione Windows, account del computer, preferenze, sonda
+DNS, orologio e attese.
 `MainWindow.xaml.cs` contiene solo collegamenti: chiusura, focus, lingua e regione live.
 
 ```mermaid
@@ -309,16 +333,20 @@ classDiagram
     class MainViewModelServices
     class IUserDialogs
     class IDesktopSession
+    class IUserAccounts
     class UserPreferences
     class CategorySettingViewModel
+    class UserAccountViewModel
     class SettingsSnapshot
     class CategoryCatalog
 
     MainViewModel --> MainViewModelServices
     MainViewModelServices --> IUserDialogs
     MainViewModelServices --> IDesktopSession
+    MainViewModelServices --> IUserAccounts
     MainViewModelServices --> UserPreferences
     MainViewModel --> CategorySettingViewModel
+    MainViewModel --> UserAccountViewModel
     MainViewModel --> SettingsSnapshot
     CategorySettingViewModel --> CategoryCatalog
 ```

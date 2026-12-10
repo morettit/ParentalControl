@@ -12,6 +12,7 @@ public sealed class ProtectionOptions
     public int RefreshIntervalMinutes { get; set; } = 60;
     public bool UpdateHostsFile { get; set; } = true;
     public TrackingOptions Tracking { get; set; } = new();
+    public UserFilterOptions Users { get; set; } = new();
     public UiOptions Ui { get; set; } = new();
 
     // True when something is configured to be blocked: a manual domain or an enabled
@@ -48,4 +49,44 @@ public sealed class TrackingOptions
 public sealed class UiOptions
 {
     public string Language { get; set; } = "it-IT";
+}
+
+// Who the blocks apply to. Without exempt users every account is filtered.
+public sealed class UserFilterOptions
+{
+    public UserFilterMode Mode { get; set; } = UserFilterMode.ActiveSession;
+
+    // Accounts that are never filtered, for example the parents, identified by their SID.
+    public ExemptUserOptions[] Exempt { get; set; } = [];
+
+    // Categories also blocked for exempt users; ManualCategory stands for the sites added by hand.
+    public string[] Everyone { get; set; } = [];
+
+    public bool HasExemptions => Exempt.Any(user => !string.IsNullOrWhiteSpace(user.Sid));
+
+    public bool IsExempt(string? sid)
+    {
+        return !string.IsNullOrWhiteSpace(sid) &&
+               Exempt.Any(user => string.Equals(user.Sid, sid, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public bool AppliesToEveryone(string category)
+    {
+        return Everyone.Any(entry => string.Equals(entry?.Trim(), category, StringComparison.OrdinalIgnoreCase));
+    }
+}
+
+public enum UserFilterMode
+{
+    // Only the user at the computer counts: exempt users browse freely while they use it.
+    ActiveSession,
+
+    // Every signed-in user counts: the blocks stay while a filtered user is signed in.
+    AnySession
+}
+
+public sealed class ExemptUserOptions
+{
+    public string Sid { get; set; } = "";
+    public string Name { get; set; } = "";
 }

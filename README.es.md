@@ -36,6 +36,8 @@ ParentalControl es una aplicación Windows C#/.NET 10 que:
 
 - descarga y combina blocklists por categoría;
 - bloquea dominios mediante el archivo Windows `hosts`;
+- filtra según el usuario de Windows: las cuentas exentas, como las de los padres, no se filtran,
+  salvo en las categorías bloqueadas para todos;
 - se ejecuta como servicio Windows o tarea programada al inicio;
 - ofrece un proxy DNS TCP/UDP local para registrar dominios bloqueados;
 - almacena eventos recientes y contadores agregados en SQLite integrado.
@@ -61,6 +63,11 @@ Modificar `appsettings.json`:
     },
     "RefreshIntervalMinutes": 60,
     "UpdateHostsFile": true,
+    "Users": {
+      "Mode": "ActiveSession",
+      "Exempt": [],
+      "Everyone": []
+    },
     "Tracking": {
       "Enabled": true,
       "DatabasePath": "C:\\ProgramData\\ParentalControl\\data\\tracking.db",
@@ -97,6 +104,47 @@ Las listas descargadas se almacenan en caché en:
 C:\ProgramData\ParentalControl\lists
 ```
 
+Al iniciarse, la protección bloquea en seguida con estas copias, hasta que terminan las nuevas
+descargas, y las usa cuando la red no está disponible.
+
+### Usuarios filtrados
+
+De forma predeterminada el filtro se aplica a todas las cuentas del equipo. La sección `Users`
+indica quién está exento, como **Configuración > Usuarios del equipo** en la interfaz:
+
+```json
+"Users": {
+  "Mode": "ActiveSession",
+  "Exempt": [
+    { "Sid": "S-1-5-21-1111111111-2222222222-3333333333-1001", "Name": "Mamá" }
+  ],
+  "Everyone": [ "malware", "configured" ]
+}
+```
+
+- `Exempt`: las cuentas exentas, identificadas por su SID; el nombre solo sirve para reconocerlas.
+  Una cuenta nueva se filtra hasta que se declara exenta.
+- `Everyone`: las categorías bloqueadas también para las cuentas exentas, siempre que estén
+  activas; `configured` representa los sitios añadidos a mano.
+- `Mode`: con `ActiveSession` (predeterminado) solo cuenta quien usa el equipo, es decir el usuario
+  de la sesión activa; con `AnySession` los bloqueos se mantienen mientras una cuenta filtrada siga
+  conectada, también en una sesión en segundo plano.
+
+La protección comprueba cada 2 segundos los usuarios conectados. Cuando los usuarios que considera
+el modo son todos exentos, el filtro DNS bloquea solo las categorías de `Everyone`; en cualquier
+otro caso, también sin nadie conectado o con una cuenta que no se puede identificar, lo bloquea
+todo. Cuando cambian las reglas o los sitios bloqueados se vacía la caché DNS de Windows. El
+archivo `hosts` se aplica a todas las cuentas: con al menos una cuenta exenta solo contiene las
+categorías de `Everyone`, y las demás las bloquea el filtro DNS. Sin cuentas exentas nada cambia.
+Sin entradas en el archivo `hosts`, esas otras categorías dependen solo del filtro DNS: un
+navegador en el que el usuario activa el DNS cifrado (DNS over HTTPS) no lo consulta y las elude,
+así que conviene desactivarlo con las directivas del navegador.
+
+Windows no indica al filtro DNS qué cuenta envió una solicitud: con el cambio rápido de usuario y
+`ActiveSession`, los programas que siguen abiertos en la sesión en segundo plano de una cuenta
+filtrada siguen las reglas de quien usa el equipo. `AnySession` evita este caso, pero también
+filtra las cuentas exentas hasta que esa sesión se cierra.
+
 ## Fuentes adicionales
 
 - **StevenBlack/hosts**: colección consolidada utilizada para las categorías adult, gambling,
@@ -116,7 +164,7 @@ SQLite en modo WAL que solo escribe la protección y que la interfaz lee con con
 lectura. Tiene cuatro tablas:
 
 - `blocked_attempts`: las solicitudes DNS bloqueadas de los últimos 30 días (fecha y hora UTC,
-  dominio, categoría);
+  dominio, categoría y usuario de Windows);
 - `domain_daily_aggregates`: recuentos diarios por dominio, conservados hasta 90 días;
 - `category_monthly_aggregates`: recuentos mensuales por categoría, conservados durante
   aproximadamente un año;
@@ -143,7 +191,9 @@ Los dominios permitidos se reenvían a `Tracking.UpstreamDns`, que solo acepta u
 con puerto opcional (`1.1.1.1` o `1.1.1.1:53`). Cada consulta se gestiona de forma independiente:
 si el upstream no responde en 5 segundos, el cliente recibe `SERVFAIL` sin retrasar las demás
 resoluciones. Las consultas bloqueadas reciben `0.0.0.0` (`A`), `::` (`AAAA`) o una respuesta
-vacía para los demás tipos.
+vacía para los demás tipos. Mientras en el equipo solo hay cuentas exentas, el proxy bloquea solo
+las categorías bloqueadas para todos (ver [Usuarios filtrados](#usuarios-filtrados)) y, cuando las
+reglas cambian, vacía la caché DNS de Windows con `ipconfig /flushdns`.
 
 El proxy sigue activo con `Tracking.Enabled = false`, porque Windows resuelve todos los nombres
 a través de `127.0.0.1`; en ese caso los intentos bloqueados no se registran. Una fuente de
@@ -188,8 +238,19 @@ classDiagram
     }
     class TrackingWorker {
         +UpdateBlockedDomains()
+        +SetScope()
         +TryEnqueue()
         +ExecuteAsync()
+    }
+    class UserFilterMonitor {
+        +ExecuteAsync()
+        +RefreshAsync()
+    }
+    class UserFilterPolicy {
+        +Decide()
+    }
+    class WindowsUserSessions {
+        +GetSessions()
     }
     class SQLiteTrackingStore {
         +InitializeAsync()
@@ -214,10 +275,14 @@ classDiagram
 
     ProtectionSettingsMonitor <-- ProtectionWorker
     ProtectionSettingsMonitor <-- TrackingWorker
+    ProtectionSettingsMonitor <-- UserFilterMonitor
     ProtectionWorker --> HostsBlocker
     ProtectionWorker --> BlocklistComposer
     BlocklistComposer --> CategoryListDownloader
     ProtectionWorker --> TrackingWorker
+    UserFilterMonitor --> WindowsUserSessions
+    UserFilterMonitor --> UserFilterPolicy
+    UserFilterMonitor --> TrackingWorker
     TrackingWorker --> SQLiteTrackingStore
     SQLiteTrackingStore --> SQLiteRecoveryService
 ```
@@ -229,13 +294,15 @@ flowchart TD
     Start(["Inicio de Windows"])
     Saved(["appsettings.json guardado"])
     Config["Carga appsettings.json"]
+    Cached["Bloquea en seguida con las listas en caché\n(filtro DNS)"]
     Sources["Descarga blocklists"]
     Parse["Normaliza y elimina duplicados"]
-    Hosts["Actualiza hosts"]
+    Hosts["Actualiza hosts\n(con usuarios exentos: solo categorías para todos)"]
     Mapping["Crea dominio/categoría"]
     DNS["Escucha DNS UDP/TCP"]
-    Decision{"¿Dominio bloqueado?"}
-    Block["Responde 0.0.0.0 o ::\nPone el evento en cola"]
+    Users["Cada 2 segundos: usuarios conectados\n-> categorías en vigor"]
+    Decision{"¿Dominio bloqueado\npara quien usa el equipo?"}
+    Block["Responde 0.0.0.0 o ::\nPone el evento en cola con el usuario"]
     Forward["Reenvía al DNS upstream"]
     Open["Abre tracking.db\n(recuperación y copia)"]
     Write["Escribe la cola en SQLite\n(transacciones de 1.000 filas)"]
@@ -243,8 +310,10 @@ flowchart TD
     Retention["Agrega a 30 días\nAplica 90/365 días"]
     Wait["Espera FlushIntervalSeconds\no un guardado"]
 
-    Start --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    Start --> Cached --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
+    Start --> Users
+    Users -.->|categorías en vigor| Decision
     DNS --> Decision
     Decision -->|Sí| Block --> DNS
     Decision -->|No| Forward --> DNS
@@ -271,9 +340,10 @@ src/Tests/
 src/Tests.SAST/
 ```
 
-- `Application`: entrada, configuración, comandos CLI y orquestación;
+- `Application`: entrada, configuración, comandos CLI, orquestación y usuarios filtrados;
 - `Blocklists`: descarga, análisis, caché y composición de las listas;
-- `Windows`: hosts, limpieza de reglas de firewall heredadas, procesos y despliegue;
+- `Windows`: hosts, limpieza de reglas de firewall heredadas, procesos, usuarios conectados y
+  despliegue;
 - `Configuration`: opciones tipadas;
 - `Management`: servicios de la UI y resolución segura de las herramientas del sistema;
 - `Tracking`: proxy DNS local, mensajes DNS, SQLite y retención;
@@ -286,9 +356,9 @@ La base SQLite, las migraciones SQL y la recuperación están descritas en
 
 ## SAST y cobertura
 
-La última medición con Cobertura indica 303 pruebas funcionales y 11 SAST aprobadas,
-con 85,9 % de líneas y 77,4 % de ramas cubiertas en todo el código de producción, y 93,3 % de
-líneas y 82,7 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
+La última medición con Cobertura indica 329 pruebas funcionales y 11 SAST aprobadas,
+con 86,8 % de líneas y 77,6 % de ramas cubiertas en todo el código de producción, y 94,2 % de
+líneas y 83,5 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
 `App.xaml.cs`, `MainWindow.xaml.cs`, la carpeta `src/UI.WPF/Desktop/` y `WindowsRegistration.cs`),
 como en SonarCloud y Codecov.
 Consultar [docs/README.coverage.es.md](docs/README.coverage.es.md) y
@@ -298,16 +368,16 @@ La cobertura efectiva requiere al menos 80 % de líneas y 80 % de ramas del cód
 
 Componentes principales:
 
-- `MainViewModel`: 98,2% líneas;
-- `SQLiteTrackingStore`: 98,6% líneas;
+- `MainViewModel`: 98,7% líneas;
+- `SQLiteTrackingStore`: 98,7% líneas;
 - `SQLiteRecoveryService`: 95,3% líneas;
-- `CategoryListDownloader`: 99,0% líneas;
-- `HostsBlocker`: 97,1% líneas;
+- `CategoryListDownloader`: 99,1% líneas;
+- `HostsBlocker`: 98,5% líneas;
 - `DnsMessage`: 93,2% líneas;
-- `TrackingWorker`: 79,1% líneas.
+- `TrackingWorker`: 80,4% líneas.
 
 En el código comprobable se alcanzan ambos objetivos; en todo el código de producción las líneas
-superan el 80 % y las ramas quedan en el 77,4 %: el resto requiere pruebas de integración Windows
+superan el 80 % y las ramas quedan en el 77,6 %: el resto requiere pruebas de integración Windows
 para instalador, firewall, servicio y ventanas WPF.
 
 Informes de cobertura:
@@ -334,7 +404,9 @@ mantenimiento del historial. Los cambios se guardan de forma explícita con **Gu
 (Ctrl+S) y la protección los aplica sin reinicios, confirmándolo en la barra de mensajes. Sin
 permisos de administrador la configuración es de solo lectura, con el botón **Reiniciar como
 administrador**. El idioma (italiano, inglés, español o francés) es una preferencia personal de cada
-usuario de Windows y no modifica `appsettings.json`.
+usuario de Windows y no modifica `appsettings.json`. En **Configuración > Usuarios del equipo** se
+eligen las cuentas exentas del filtro, en la página Protección las categorías bloqueadas también para
+ellas, y el historial indica el usuario de cada bloqueo.
 
 ### Capturas WPF
 

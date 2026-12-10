@@ -37,7 +37,11 @@ La CLI utilise le même noyau que l'interface WPF complète.
 
 `--block-now` charge les listes, met à jour hosts et affiche le nombre de domaines bloqués. Une
 source impossible à télécharger et sans copie en cache est ignorée : les autres catégories sont
-quand même appliquées. Sans élévation, la commande se termine avec le code `5`.
+quand même appliquées. Avec des comptes exemptés du filtre, le fichier hosts ne reçoit que les
+catégories bloquées pour tous et, s'il n'y en a aucune, les entrées gérées sont retirées : le
+fichier hosts s'applique à tous les comptes, tandis que la protection installée bloque les autres
+catégories ([utilisateurs filtrés](../README.fr.md#utilisateurs-filtrés)). Sans élévation, la
+commande se termine avec le code `5`.
 `--unblock-now` supprime uniquement les entrées gérées.
 
 La CLI lit `appsettings.json` à côté de l'exécutable ; les clés absentes conservent les valeurs

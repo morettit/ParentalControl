@@ -223,6 +223,36 @@ public sealed class SQLiteTrackingStoreTests
     }
 
     [Fact]
+    public async Task QueryAttempts_FiltersByUserAndListsTheUsersByTheirLatestName()
+    {
+        await using var fixture = await TrackingFixture.CreateAsync();
+        var timestamp = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+        const string marco = "S-1-5-21-1-2-3-1002";
+        await fixture.Store.WriteAsync([
+            new TrackingRecord(timestamp, "casino.example", "gambling", "hosts-blocklist", true, marco, "marco"),
+            new TrackingRecord(timestamp.AddMinutes(5), "adult.example", "adult", "hosts-blocklist", true, marco, "Marco R."),
+            new TrackingRecord(timestamp.AddMinutes(1), "bad.example", "malware", "hosts-blocklist", true, "S-1-5-21-1-2-3-1001", "Mamma"),
+            new TrackingRecord(timestamp.AddMinutes(2), "old.example", "adult", "hosts-blocklist", true)
+        ]);
+
+        var result = await fixture.Store.QueryAttemptsAsync(
+            new HistoryFilter(timestamp.AddMinutes(-1), timestamp.AddHours(1), Blocked: true, UserSid: marco),
+            25,
+            0);
+
+        Assert.Equal(2, result.Summary.Total);
+        Assert.All(result.Records, record => Assert.Equal(marco, record.UserSid));
+        Assert.Equal("Marco R.", result.Records.First().UserName);
+        // Blocks recorded before the users were tracked have no user.
+        var unknown = Assert.Single(await fixture.Store.ExportAttemptsAsync(
+            new HistoryFilter(timestamp.AddMinutes(-1), timestamp.AddHours(1), Domain: "old")));
+        Assert.Equal("", unknown.UserSid);
+        Assert.Equal(
+            "Mamma=S-1-5-21-1-2-3-1001, Marco R.=" + marco,
+            string.Join(", ", (await fixture.Store.ReadUsersAsync()).Select(user => $"{user.Name}={user.Sid}")));
+    }
+
+    [Fact]
     public async Task ExportAttempts_ReturnsEveryMatchingRecordBeyondThePageLimit()
     {
         await using var fixture = await TrackingFixture.CreateAsync();

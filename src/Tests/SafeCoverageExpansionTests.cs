@@ -302,7 +302,7 @@ public sealed class SafeCoverageExpansionTests
         var worker = new ProtectionWorker(
             NullLogger<ProtectionWorker>.Instance,
             options,
-            new HostsBlocker(NullLogger<HostsBlocker>.Instance),
+            TestHosts.CreateBlocker(),
             new BlocklistComposer(
                 new CategoryListDownloader(
                     NullLogger<CategoryListDownloader>.Instance,

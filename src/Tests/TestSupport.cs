@@ -2,7 +2,9 @@ using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using ParentalControl.Windows;
 
 namespace ParentalControl.Tests;
 
@@ -226,6 +228,20 @@ public sealed class ConsoleCollection
 {
     // Tests that redirect the process-wide Console run alone to avoid interleaved output.
     public const string Name = "Console";
+}
+
+internal static class TestHosts
+{
+    // A hosts blocker that never touches the hosts file or the DNS cache of the computer: the
+    // file is a temporary one that does not exist, and clearing the cache does nothing.
+    public static HostsBlocker CreateBlocker()
+    {
+        return new HostsBlocker(NullLogger<HostsBlocker>.Instance)
+        {
+            HostsPath = Path.Combine(Path.GetTempPath(), "ParentalControl.Tests", Guid.NewGuid().ToString("N"), "hosts"),
+            FlushDnsCache = () => Task.CompletedTask
+        };
+    }
 }
 
 internal static class TestOptionsMonitor

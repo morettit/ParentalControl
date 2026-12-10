@@ -39,6 +39,8 @@ Applicazione C# per Windows che combina:
 - blocco di domini nel file `hosts`;
 - scaricamento periodico di blocklist per categoria;
 - blocco DNS tramite file `hosts`, senza bloccare indirizzi IP condivisi;
+- filtro in base all'utente Windows: gli account esenti, per esempio quelli dei genitori, non
+  vengono filtrati, tranne che per le categorie bloccate per tutti;
 - esecuzione continua come servizio Windows o task schedulato all'avvio.
 
 Questa soluzione blocca domini tramite `hosts` e non è un filtro professionale a categorie.
@@ -67,7 +69,12 @@ Modificare `appsettings.json`:
       }
     },
     "RefreshIntervalMinutes": 60,
-    "UpdateHostsFile": true
+    "UpdateHostsFile": true,
+    "Users": {
+      "Mode": "ActiveSession",
+      "Exempt": [],
+      "Everyone": []
+    }
   }
 }
 ```
@@ -87,8 +94,9 @@ valido o assente viene ignorato e restano attive le ultime impostazioni valide. 
 server DNS delle schede di rete solo sulla porta 53) richiede il riavvio.
 
 La configurazione può scaricare blocklist mantenute da StevenBlack/hosts o da fonti mirror,
-convertirle in domini validi e aggiornare il file `hosts`. La copia scaricata
-viene salvata in `C:\ProgramData\ParentalControl\lists` e viene usata se la rete non e disponibile.
+convertirle in domini validi e aggiornare il file `hosts`. La copia scaricata viene salvata in
+`C:\ProgramData\ParentalControl\lists`: all'avvio la protezione blocca subito con queste copie,
+finché i nuovi download non terminano, e le usa quando la rete non è disponibile.
 Non vengono più create regole firewall basate sugli IP.
 
 Ogni categoria contiene esclusivamente:
@@ -99,6 +107,44 @@ Ogni categoria contiene esclusivamente:
 Tutte le categorie presenti sono disabilitate finché `Enabled` non viene impostato a `true`.
 È possibile aggiungerne altre creando una nuova voce con lo stesso formato.
 Per una categoria possono essere specificate più fonti dentro `Urls`.
+
+### Utenti filtrati
+
+Per impostazione predefinita il filtro vale per tutti gli account del computer. La sezione `Users`
+indica chi ne è esente, come **Impostazioni > Utenti del computer** nell'interfaccia:
+
+```json
+"Users": {
+  "Mode": "ActiveSession",
+  "Exempt": [
+    { "Sid": "S-1-5-21-1111111111-2222222222-3333333333-1001", "Name": "Mamma" }
+  ],
+  "Everyone": [ "malware", "configured" ]
+}
+```
+
+- `Exempt`: gli account esenti, identificati dal SID; il nome serve solo a riconoscerli. Un account
+  nuovo è filtrato finché non viene reso esente.
+- `Everyone`: le categorie bloccate anche per gli account esenti, purché attive; `configured` indica
+  i siti aggiunti a mano.
+- `Mode`: con `ActiveSession` (predefinito) conta solo chi usa il computer, cioè l'utente della
+  sessione attiva; con `AnySession` i blocchi restano finché è collegato un account filtrato, anche
+  in una sessione in background.
+
+La protezione controlla ogni 2 secondi gli utenti collegati. Quando gli utenti considerati dalla
+modalità sono tutti esenti, il filtro DNS blocca solo le categorie in `Everyone`; in tutti gli altri
+casi, anche senza nessuno collegato o con un account che non si riesce a identificare, blocca
+tutto. Quando cambiano le regole o i siti bloccati viene svuotata la cache DNS di Windows. Il file
+`hosts` vale per tutti gli account: con almeno un account esente contiene solo le categorie in
+`Everyone`, mentre le altre sono bloccate dal filtro DNS. Senza account esenti il comportamento non
+cambia. Senza le voci nel file `hosts` quelle altre categorie dipendono solo dal filtro DNS: un
+browser in cui l'utente attiva il DNS crittografato (DNS over HTTPS) non lo interroga e le aggira,
+quindi conviene disattivarlo con i criteri del browser.
+
+Windows non comunica al filtro DNS quale account ha inviato una richiesta: con il cambio rapido
+utente e `ActiveSession`, i programmi rimasti aperti nella sessione in background di un account
+filtrato seguono le regole di chi usa il computer. `AnySession` evita questo caso, ma filtra anche
+gli account esenti finché quella sessione non viene chiusa.
 
 ## Fonti aggiuntive
 
@@ -171,7 +217,9 @@ manutenzione della cronologia. Le modifiche si salvano in modo esplicito con **S
 (Ctrl+S) e la protezione le applica senza riavvii, confermandolo nella barra dei messaggi. Senza
 permessi di amministratore le impostazioni sono in sola lettura, con il pulsante **Riavvia come
 amministratore**. La lingua (italiano, inglese, spagnolo o francese) è una preferenza personale di
-ogni utente Windows e non modifica `appsettings.json`.
+ogni utente Windows e non modifica `appsettings.json`. In **Impostazioni > Utenti del computer** si
+scelgono gli account esenti dal filtro, nella pagina Protezione le categorie bloccate anche per loro,
+e la cronologia indica l'utente di ogni blocco.
 
 ### Schermate UI
 
@@ -195,19 +243,19 @@ ogni utente Windows e non modifica `appsettings.json`.
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione aggiornata registra:
 
-- 303 test funzionali superati;
+- 329 test funzionali superati;
 - 11 test SAST superati;
-- 85,9% line coverage e 77,4% branch coverage su tutto il codice di produzione;
-- 93,3% line coverage e 82,7% branch coverage escludendo il codice di integrazione non
+- 86,8% line coverage e 77,6% branch coverage su tutto il codice di produzione;
+- 94,2% line coverage e 83,5% branch coverage escludendo il codice di integrazione non
   testabile (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/UI.WPF/Desktop/`
   e `WindowsRegistration.cs`), come in SonarCloud e Codecov;
-- `MainViewModel`: 98,2%;
-- `SQLiteTrackingStore`: 98,6%;
+- `MainViewModel`: 98,7%;
+- `SQLiteTrackingStore`: 98,7%;
 - `SQLiteRecoveryService`: 95,3%;
-- `CategoryListDownloader`: 99,0%;
-- `HostsBlocker`: 97,1%;
+- `CategoryListDownloader`: 99,1%;
+- `HostsBlocker`: 98,5%;
 - `DnsMessage`: 93,2%;
-- `TrackingWorker`: 79,1%.
+- `TrackingWorker`: 80,4%.
 
 Il report completo e i comandi ripetibili sono descritti in
 [docs/README.coverage.md](docs/README.coverage.md).
@@ -217,7 +265,7 @@ La verifica SAST e le relative correzioni sono documentate in
 La soluzione è considerata efficacemente coperta solo a partire da almeno l'80% delle linee
 e dell'80% dei rami del codice di produzione. Sul codice testabile entrambi i target sono
 raggiunti; sull'intero codice di produzione le linee superano l'80% mentre i rami restano al
-77,4%: il residuo richiede test di integrazione Windows per installer, firewall, servizio e
+77,6%: il residuo richiede test di integrazione Windows per installer, firewall, servizio e
 finestre WPF.
 
 Report coverage tradotti:
@@ -254,6 +302,8 @@ src/
     Program.cs
     ProtectionRunner.cs
     ProtectionWorker.cs
+    UserFilterMonitor.cs
+    UserFilterPolicy.cs
   Blocklists/
     BlocklistComposer.cs
     CategoryListDownloader.cs
@@ -262,6 +312,7 @@ src/
     HostsBlocker.cs
     ProcessRunner.cs
     WindowsRegistration.cs
+    WindowsUserSessions.cs
 src/Configuration/
 src/Management/
 src/Tracking/
@@ -270,9 +321,10 @@ src/Tests/
 src/Tests.SAST/
 ```
 
-- `Application`: entry point, configurazione, comandi CLI e orchestrazione dei worker.
+- `Application`: entry point, configurazione, comandi CLI, orchestrazione dei worker e utenti filtrati.
 - `Blocklists`: download, parsing, cache e composizione delle liste per categoria.
-- `Windows`: file `hosts`, pulizia delle regole firewall legacy, processi e installazione servizio/task.
+- `Windows`: file `hosts`, pulizia delle regole firewall legacy, processi, utenti collegati e
+  installazione servizio/task.
 - `Configuration`: modelli tipizzati delle opzioni.
 - `Management`: servizi per la UI e risoluzione sicura degli strumenti di sistema.
 - `Tracking`: proxy DNS locale, messaggi DNS, SQLite e retention.
@@ -286,7 +338,7 @@ database SQLite in modalità WAL scritto solo dalla protezione e letto dall'inte
 connessioni in sola lettura. Contiene quattro tabelle:
 
 - `blocked_attempts`: le richieste DNS bloccate degli ultimi 30 giorni (data e ora UTC, dominio,
-  categoria);
+  categoria e utente Windows);
 - `domain_daily_aggregates`: conteggi giornalieri per dominio, conservati fino a 90 giorni;
 - `category_monthly_aggregates`: conteggi mensili per categoria, conservati per circa un anno;
 - `schema_migrations`: le migrazioni SQL applicate.
@@ -323,7 +375,7 @@ flowchart LR
     Tests --> Config
 ```
 
-Il diagramma delle responsabilità mostra i tre worker principali.
+Il diagramma delle responsabilità mostra i worker principali e i loro collaboratori.
 
 ```mermaid
 classDiagram
@@ -338,8 +390,19 @@ classDiagram
     }
     class TrackingWorker {
         +UpdateBlockedDomains()
+        +SetScope()
         +TryEnqueue()
         +ExecuteAsync()
+    }
+    class UserFilterMonitor {
+        +ExecuteAsync()
+        +RefreshAsync()
+    }
+    class UserFilterPolicy {
+        +Decide()
+    }
+    class WindowsUserSessions {
+        +GetSessions()
     }
     class SQLiteTrackingStore {
         +InitializeAsync()
@@ -374,10 +437,14 @@ classDiagram
 
     ProtectionSettingsMonitor <-- ProtectionWorker
     ProtectionSettingsMonitor <-- TrackingWorker
+    ProtectionSettingsMonitor <-- UserFilterMonitor
     ProtectionWorker --> HostsBlocker
     ProtectionWorker --> BlocklistComposer
     BlocklistComposer --> CategoryListDownloader
     ProtectionWorker --> TrackingWorker
+    UserFilterMonitor --> WindowsUserSessions
+    UserFilterMonitor --> UserFilterPolicy
+    UserFilterMonitor --> TrackingWorker
     TrackingWorker --> SQLiteTrackingStore
     SQLiteTrackingStore --> SQLiteRecoveryService
 ```
@@ -391,13 +458,15 @@ flowchart TD
     Start(["Avvio servizio/task"])
     Saved(["Salvataggio di appsettings.json"])
     Config["Carica appsettings.json"]
+    Cached["Blocca subito con le liste in cache\n(filtro DNS)"]
     Sources["Scarica liste per categoria"]
     Parse["Normalizza e deduplica domini"]
-    Hosts["Aggiorna file hosts"]
+    Hosts["Aggiorna file hosts\n(con utenti esenti: solo categorie per tutti)"]
     Mapping["Aggiorna dominio -> categoria"]
     DNS["Ascolta DNS UDP/TCP su 127.0.0.1:53"]
-    Query{"Dominio bloccato?"}
-    ResponseBlock["Rispondi 0.0.0.0 o ::\nAccoda evento"]
+    Users["Ogni 2 secondi: utenti collegati\n-> categorie in vigore"]
+    Query{"Dominio bloccato\nper chi usa il computer?"}
+    ResponseBlock["Rispondi 0.0.0.0 o ::\nAccoda evento con l'utente"]
     Forward["Inoltra al DNS upstream"]
     Open["Apri tracking.db\n(recovery e backup)"]
     Write["Scrivi la coda in SQLite\n(transazioni da 1.000 righe)"]
@@ -405,8 +474,10 @@ flowchart TD
     Retention["Aggrega oltre 30 giorni\nApplica retention 90/365"]
     Wait["Attendi FlushIntervalSeconds\no un salvataggio"]
 
-    Start --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    Start --> Cached --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
+    Start --> Users
+    Users -.->|categorie in vigore| Query
     DNS --> Query
     Query -->|Sì| ResponseBlock --> DNS
     Query -->|No| Forward --> DNS
@@ -433,6 +504,9 @@ flowchart TD
   senza rallentare le altre risoluzioni.
 - Le query bloccate ricevono `0.0.0.0` (record `A`), `::` (record `AAAA`) oppure una risposta
   vuota per gli altri tipi di record.
+- Mentre al computer ci sono solo account esenti, il proxy blocca soltanto le categorie bloccate per
+  tutti (vedi [Utenti filtrati](#utenti-filtrati)); quando le regole cambiano svuota la cache DNS di
+  Windows con `ipconfig /flushdns`.
 - Il proxy resta attivo anche con `Tracking.Enabled = false`, perché Windows risolve tutti i nomi
   tramite `127.0.0.1`: in questo caso i tentativi bloccati non vengono registrati.
 - Una fonte di categoria irraggiungibile e senza copia in cache viene saltata e registrata nel log:

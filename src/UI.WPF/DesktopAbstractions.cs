@@ -35,3 +35,14 @@ public interface IDesktopSession
 
     void Shutdown();
 }
+
+// A Windows account of this computer.
+public sealed record UserAccount(string Sid, string Name);
+
+// The accounts that can sign in to this computer, and the one running the interface.
+public interface IUserAccounts
+{
+    UserAccount? Current { get; }
+
+    IReadOnlyList<UserAccount> List();
+}

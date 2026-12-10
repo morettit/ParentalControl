@@ -106,6 +106,40 @@ public sealed class DnsProxyTests
     }
 
     [Fact]
+    public async Task BlockedQueries_FollowTheScopeAndRecordTheUser()
+    {
+        using var directory = new TemporaryDirectory();
+        var options = CreateOptions(directory, upstream: "127.0.0.1:1");
+        var worker = await StartAsync(options);
+        try
+        {
+            // An exempt user at the computer: "adult" is not blocked for everyone, so the query is
+            // relayed to the upstream, which is closed and makes it fail, and nothing is recorded.
+            worker.SetScope(new FilterScope(false, ["malware"], "S-1-5-21-1-2-3-1001", "Mamma"));
+            var relayed = await TestDns.QueryUdpAsync(
+                worker.DnsEndpoint!,
+                TestDns.BuildQuery(0x0c0c, "blocked.example"),
+                ReplyTimeout);
+            Assert.Equal(2, TestDns.ResponseCode(relayed));
+
+            worker.SetScope(new FilterScope(true, [], "S-1-5-21-1-2-3-1002", "Marco"));
+            var blocked = await TestDns.QueryUdpAsync(
+                worker.DnsEndpoint!,
+                TestDns.BuildQuery(0x0d0d, "blocked.example"),
+                ReplyTimeout);
+            Assert.Equal(0, TestDns.ResponseCode(blocked));
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
+
+        var recorded = Assert.Single(await ReadRecordsAsync(options.Value.Tracking));
+        Assert.Equal("S-1-5-21-1-2-3-1002", recorded.UserSid);
+        Assert.Equal("Marco", recorded.UserName);
+    }
+
+    [Fact]
     public async Task HostNameUpstream_IsRejectedAndAllowedQueriesFail()
     {
         using var directory = new TemporaryDirectory();
@@ -394,10 +428,10 @@ public sealed class DnsProxyTests
         {
             UpstreamTimeout = upstreamTimeout ?? TimeSpan.FromSeconds(2)
         };
-        worker.UpdateBlockedDomains(new Dictionary<string, string>
+        worker.UpdateBlockedDomains(BlockedDomainMap.FromCategories(new Dictionary<string, string>
         {
             ["blocked.example"] = "adult"
-        });
+        }));
         await worker.StartAsync(CancellationToken.None);
         Assert.True(await worker.DnsProxyReady.WaitAsync(ReplyTimeout));
         return worker;

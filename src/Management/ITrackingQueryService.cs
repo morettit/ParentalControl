@@ -17,4 +17,7 @@ public interface ITrackingQueryService
     Task<IReadOnlyCollection<TrackingRecord>> ExportAsync(
         HistoryFilter filter,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyCollection<HistoryUser>> ReadUsersAsync(
+        CancellationToken cancellationToken = default);
 }

@@ -30,6 +30,7 @@ internal sealed class ViewModelHarness : IDisposable
     public FakeTaskScheduler Scheduler { get; } = new();
     public FakeDialogs Dialogs { get; } = new();
     public FakeSession Session { get; } = new();
+    public FakeAccounts Accounts { get; } = new();
     public FakeDnsProbe Dns { get; } = new();
     public FakeHistory? History { get; set; }
     public FakeMaintenance? Maintenance { get; set; }
@@ -47,6 +48,7 @@ internal sealed class ViewModelHarness : IDisposable
             TaskScheduler = Scheduler,
             Dialogs = Dialogs,
             Session = Session,
+            Accounts = Accounts,
             Preferences = new UserPreferences(PreferencesPath),
             DnsProbe = Dns,
             StartupLanguage = StartupLanguage,
@@ -220,6 +222,22 @@ internal sealed class FakeSession : IDesktopSession
     }
 }
 
+// The accounts of a family computer: the interface runs in the parent's account.
+internal sealed class FakeAccounts : IUserAccounts
+{
+    public const string ParentSid = "S-1-5-21-100-200-300-1001";
+    public const string ChildSid = "S-1-5-21-100-200-300-1002";
+
+    public UserAccount? Current { get; set; } = new(ParentSid, "Genitore");
+    public List<UserAccount> Accounts { get; } = [new(ChildSid, "Marco"), new(ParentSid, "Genitore")];
+    public Exception? Failure { get; set; }
+
+    public IReadOnlyList<UserAccount> List()
+    {
+        return Failure is null ? Accounts.ToArray() : throw Failure;
+    }
+}
+
 internal sealed class FakeDnsProbe : IDnsProbe
 {
     public bool Responding { get; set; } = true;
@@ -243,9 +261,9 @@ internal sealed class FakeHistory : ITrackingQueryService
     public Exception? Failure { get; set; }
     public int Exports { get; private set; }
 
-    public void Add(DateTimeOffset timestamp, string domain, string category)
+    public void Add(DateTimeOffset timestamp, string domain, string category, string userSid = "", string userName = "")
     {
-        Records.Add(new TrackingRecord(timestamp, domain, category, "hosts-blocklist", true));
+        Records.Add(new TrackingRecord(timestamp, domain, category, "hosts-blocklist", true, userSid, userName));
     }
 
     public async Task<HistoryQueryResult> QueryAsync(
@@ -298,6 +316,16 @@ internal sealed class FakeHistory : ITrackingQueryService
         return Task.FromResult<IReadOnlyCollection<TrackingRecord>>(Filter(filter).ToArray());
     }
 
+    public Task<IReadOnlyCollection<HistoryUser>> ReadUsersAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult<IReadOnlyCollection<HistoryUser>>(Records
+            .Where(record => record.UserSid.Length > 0)
+            .GroupBy(record => record.UserSid)
+            .Select(group => new HistoryUser(group.Key, group.MaxBy(record => record.Timestamp)!.UserName))
+            .OrderBy(user => user.Name, StringComparer.Ordinal)
+            .ToArray());
+    }
+
     private IEnumerable<TrackingRecord> Filter(HistoryFilter filter)
     {
         return Records.Where(record =>
@@ -305,7 +333,8 @@ internal sealed class FakeHistory : ITrackingQueryService
             record.Timestamp <= filter.UntilUtc &&
             (filter.Domain is null || record.Domain.Contains(filter.Domain, StringComparison.OrdinalIgnoreCase)) &&
             (filter.Category is null || record.Category == filter.Category) &&
-            (filter.Blocked is null || record.Blocked == filter.Blocked));
+            (filter.Blocked is null || record.Blocked == filter.Blocked) &&
+            (filter.UserSid is null || record.UserSid == filter.UserSid));
     }
 }
 

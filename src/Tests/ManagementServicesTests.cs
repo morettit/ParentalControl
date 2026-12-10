@@ -1,8 +1,10 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using Microsoft.Data.Sqlite;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 using ParentalControl.Tracking;
@@ -159,6 +161,7 @@ public sealed class ManagementServicesTests
         Assert.Equal(0, result.Summary.Total);
         Assert.Empty(await service.ExportAsync(filter));
         Assert.Empty(await service.ReadFilterOptionsAsync("category"));
+        Assert.Empty(await service.ReadUsersAsync());
         Assert.False(File.Exists(options.DatabasePath));
     }
 
@@ -172,7 +175,7 @@ public sealed class ManagementServicesTests
         {
             await store.InitializeAsync();
             await store.WriteAsync([
-                new TrackingRecord(timestamp, "one.example", "adult", "oisd", true),
+                new TrackingRecord(timestamp, "one.example", "adult", "oisd", true, "S-1-5-21-1-2-3-1002", "Marco"),
                 new TrackingRecord(timestamp, "two.example", "social", "hagezi", true)
             ]);
         }
@@ -183,11 +186,51 @@ public sealed class ManagementServicesTests
         var result = await service.QueryAsync(filter, 25, 0);
         var export = await service.ExportAsync(filter with { Category = "social" });
         var categories = await service.ReadFilterOptionsAsync("category");
+        var users = await service.ReadUsersAsync();
 
         Assert.Equal(2, result.Summary.Total);
         Assert.Equal("two.example", Assert.Single(export).Domain);
         Assert.Equal(["adult", "social"], categories);
+        Assert.Equal(new HistoryUser("S-1-5-21-1-2-3-1002", "Marco"), Assert.Single(users));
         Assert.Equal(backupsBefore, Directory.GetFiles(options.BackupDirectory).Length);
+    }
+
+    [Fact]
+    public async Task TrackingQuery_ReadsADatabaseTheProtectionHasNotUpgradedYet()
+    {
+        using var directory = new TemporaryDirectory();
+        var options = CreateOptions(directory);
+        Directory.CreateDirectory(Path.GetDirectoryName(options.DatabasePath)!);
+        var timestamp = DateTimeOffset.UtcNow.AddMinutes(-5);
+        await using (var legacy = new SqliteConnection($"Data Source={options.DatabasePath};Pooling=false"))
+        {
+            await legacy.OpenAsync();
+            await using var command = legacy.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE blocked_attempts (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp_utc TEXT NOT NULL, domain TEXT NOT NULL, category TEXT NOT NULL, source TEXT NOT NULL, blocked INTEGER NOT NULL);
+                INSERT INTO blocked_attempts (timestamp_utc, domain, category, source, blocked)
+                VALUES ($timestamp, 'old.example', 'adult', 'hosts-blocklist', 1);
+                """;
+            command.Parameters.AddWithValue("$timestamp", timestamp.UtcDateTime.ToString("O", CultureInfo.InvariantCulture));
+            await command.ExecuteNonQueryAsync();
+        }
+        var service = new TrackingQueryService(options);
+        var filter = new HistoryFilter(timestamp.AddMinutes(-1), DateTimeOffset.UtcNow);
+
+        var result = await service.QueryAsync(filter, 25, 0);
+        var export = await service.ExportAsync(filter);
+        var byUser = await service.QueryAsync(filter with { UserSid = "S-1-5-21-1-2-3-1002" }, 25, 0);
+
+        // Until the protection applies migration 003, the blocks simply have no user.
+        Assert.Equal("old.example", Assert.Single(result.Records).Domain);
+        Assert.Equal("", Assert.Single(export).UserSid);
+        Assert.Equal(0, byUser.Summary.Total);
+        Assert.Empty(await service.ReadUsersAsync());
+        await using var check = new SqliteConnection($"Data Source={options.DatabasePath};Pooling=false");
+        await check.OpenAsync();
+        await using var columns = check.CreateCommand();
+        columns.CommandText = "SELECT COUNT(*) FROM pragma_table_info('blocked_attempts') WHERE name = 'user_sid';";
+        Assert.Equal(0L, await columns.ExecuteScalarAsync());
     }
 
     private static TrackingOptions CreateOptions(TemporaryDirectory directory)

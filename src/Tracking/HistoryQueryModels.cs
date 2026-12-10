@@ -6,7 +6,13 @@ public sealed record HistoryFilter(
     string? Domain = null,
     string? Category = null,
     string? Source = null,
-    bool? Blocked = null);
+    bool? Blocked = null,
+    string? UserSid = null);
+
+// A user found in the history, with the account name of the most recent block.
+public sealed record HistoryUser(
+    string Sid,
+    string Name);
 
 public sealed record HistorySummary(
     int Total,

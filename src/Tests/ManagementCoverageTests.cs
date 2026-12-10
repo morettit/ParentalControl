@@ -408,13 +408,14 @@ public sealed class ManagementCoverageTests
             {
                 Timestamp = new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero),
                 Domain = "=HYPERLINK(\"http://evil\").blocked.example",
-                Category = "adult"
+                Category = "adult",
+                UserName = "Marco"
             }
         ]);
 
-        Assert.StartsWith("\"Timestamp\",\"Domain\",\"Category\",\"CategoryName\"", csv);
+        Assert.StartsWith("\"Timestamp\",\"Domain\",\"Category\",\"CategoryName\",\"User\"", csv);
         Assert.Contains("\"'=HYPERLINK(\"\"http://evil\"\").blocked.example\"", csv);
-        Assert.Contains("\"adult\",\"Contenuti per adulti\"", csv);
+        Assert.Contains("\"adult\",\"Contenuti per adulti\",\"Marco\"", csv);
         Assert.Contains("\"2026-12-08T12:00:00.0000000+00:00\"", csv);
     }
 }

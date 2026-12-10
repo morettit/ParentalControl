@@ -55,6 +55,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
 
         Categories.CollectionChanged += OnCategoriesChanged;
         BlockedSites.CollectionChanged += (_, _) => OnSettingsEdited();
+        _currentUserSid = services.Accounts.Current?.Sid;
+        InitializeUserFilterModes();
 
         NavigateCommand = new RelayCommand(NavigateAsync);
         RefreshCurrentPageCommand = CreateCommand(RefreshCurrentPageAsync, () => !_isChangingProtection);
@@ -219,7 +221,14 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         {
             site.RefreshTexts();
         }
-        foreach (var option in HistoryPeriodOptions.Concat(HistoryCategoryOptions))
+        foreach (var user in Users)
+        {
+            user.RefreshTexts();
+        }
+        foreach (var option in HistoryPeriodOptions
+                     .Concat(HistoryCategoryOptions)
+                     .Concat(HistoryUserOptions)
+                     .Concat(UserFilterModeOptions))
         {
             option.RefreshTexts();
         }
