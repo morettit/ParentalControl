@@ -283,9 +283,9 @@ public sealed class SafeCoverageExpansionTests
     [Fact]
     public void App_ReadOptionReturnsTheValueAfterTheName()
     {
-        string[] args = ["--capture-ui", "--UI-LANGUAGE", "en-US", "--capture-tab"];
+        string[] args = ["--capture-ui", "--UI-LANGUAGE", "en-GB", "--capture-tab"];
 
-        Assert.Equal("en-US", App.ReadOption(args, "--ui-language"));
+        Assert.Equal("en-GB", App.ReadOption(args, "--ui-language"));
         // An option without a value, or a missing one, is ignored.
         Assert.Null(App.ReadOption(args, "--capture-tab"));
         Assert.Null(App.ReadOption(args, "--capture-output"));

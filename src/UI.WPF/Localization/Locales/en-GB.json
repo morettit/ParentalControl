@@ -1,6 +1,6 @@
 {
   "Name": "English",
-  "Flag": "us.png",
+  "Flag": "gb.png",
   "AppTitle": "ParentalControl",
   "Language": "Language",
   "Navigation": "Navigation",
@@ -254,7 +254,7 @@
   "DetailUser": "User",
   "UserNotRecorded": "Not recorded",
   "LockBrowsersLabel": "Lock browsers' secure DNS for filtered accounts",
-  "LockBrowsersHint": "Turns off the secure DNS (DoH) of Chrome, Edge, Firefox, Brave and Vivaldi and Brave's Tor windows, which would get around the filter. The browsers of these accounts will say they are managed by an organization.",
+  "LockBrowsersHint": "Turns off the secure DNS (DoH) of Chrome, Edge, Firefox, Brave and Vivaldi and Brave's Tor windows, which would get around the filter. The browsers of these accounts will say they are managed by an organisation.",
   "BrowserLockApplied": "Locked for: {0}.",
   "BrowserLockPending": "Applied when a filtered account signs in to Windows.",
   "BrowserLockFailed": "Not applied for: {0}. The protection keeps trying; if this warning stays, the registry permissions of these accounts were changed.",

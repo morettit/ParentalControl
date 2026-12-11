@@ -34,19 +34,19 @@ Medición del 2026-12-11.
 |---|---:|
 | Cobertura de líneas | 86,1 % |
 | Cobertura de ramas | 78,0 % |
-| Líneas cubiertas | 4961 de 5760 |
-| Ramas cubiertas | 1755 de 2250 |
+| Líneas cubiertas | 4982 de 5781 |
+| Ramas cubiertas | 1765 de 2260 |
 | Métodos cubiertos | 882 de 956 (92,2 %) |
 | Cobertura de líneas sin código de integración | 93,3 % |
-| Cobertura de ramas sin código de integración | 83,5 % |
-| Pruebas | 369 funcionales + 11 SAST |
+| Cobertura de ramas sin código de integración | 83,6 % |
+| Pruebas | 371 funcionales + 11 SAST |
 
 El código de integración excluido, como en SonarCloud y Codecov, es `Program.cs`,
 `App.xaml.cs`, `MainWindow.xaml.cs`, la carpeta `src/UI.WPF/Desktop/` y `WindowsRegistration.cs`.
 Los adaptadores de la interfaz solo conectan ventanas, diálogos y procesos de Windows: la lógica
 está en `MainViewModel` y en sus clases auxiliares, verificadas por las pruebas. Con solo las
 exclusiones anteriores (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`) la cobertura es
-del 90,1 % de las líneas y del 80,4 % de las ramas.
+del 90,2 % de las líneas y del 80,5 % de las ramas.
 
 | Assembly | Cobertura de líneas |
 |---|---:|
@@ -54,7 +54,7 @@ del 90,1 % de las líneas y del 80,4 % de las ramas.
 | ParentalControl.Configuration | 100,0 % |
 | ParentalControl.Management | 99,0 % |
 | ParentalControl.Tracking | 91,8 % |
-| ParentalControl.UI.WPF | 87,0 % |
+| ParentalControl.UI.WPF | 87,1 % |
 
 | Componente | Cobertura de líneas |
 |---|---:|

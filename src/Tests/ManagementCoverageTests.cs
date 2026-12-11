@@ -81,7 +81,8 @@ public sealed class ManagementCoverageTests
 
     [Theory]
     [InlineData("it-IT", "it-IT")]
-    [InlineData("en-US", "en-US")]
+    [InlineData("en-GB", "en-GB")]
+    [InlineData("en-US", "en-GB")]
     [InlineData("es-ES", "es-ES")]
     [InlineData("fr-FR", "fr-FR")]
     [InlineData("xx-XX", "it-IT")]
@@ -97,7 +98,7 @@ public sealed class ManagementCoverageTests
 
     [Theory]
     [InlineData("it-IT", "Aggiorna")]
-    [InlineData("en-US", "Refresh")]
+    [InlineData("en-GB", "Refresh")]
     [InlineData("es-ES", "Actualizar")]
     [InlineData("fr-FR", "Actualiser")]
     [InlineData("xx-XX", "Aggiorna")]
@@ -120,7 +121,7 @@ public sealed class ManagementCoverageTests
 
     [Theory]
     [InlineData("it-IT", "Italiano", "it.png")]
-    [InlineData("en-US", "English", "us.png")]
+    [InlineData("en-GB", "English", "gb.png")]
     [InlineData("es-ES", "Español", "es.png")]
     [InlineData("fr-FR", "Français", "fr.png")]
     public void UiStrings_LoadsLanguageMetadataFromLocale(
@@ -135,9 +136,23 @@ public sealed class ManagementCoverageTests
         Assert.Equal(expectedFlag, definition.Flag);
     }
 
+    // Updates never overwrite the installed settings, so their language list can still name
+    // English as en-US, whose texts and flag no longer exist.
+    [Fact]
+    public void UiStrings_MigrateLanguagesListedByOlderVersions()
+    {
+        var italian = new UiStrings.LanguageDefinition("it-IT", "Italiano", "it.png");
+        var american = new UiStrings.LanguageDefinition("en-US", "English", "us.png");
+        var british = new UiStrings.LanguageDefinition("en-GB", "English", "gb.png");
+
+        Assert.Equal(new[] { italian, british }, UiStrings.MigrateRenamedCultures([italian, american]));
+        // Listed next to the current code, the old one is a language added on purpose.
+        Assert.Equal(new[] { british, american }, UiStrings.MigrateRenamedCultures([british, american]));
+    }
+
     [Theory]
     [InlineData("it-IT", "Da verificare")]
-    [InlineData("en-US", "To verify")]
+    [InlineData("en-GB", "To verify")]
     [InlineData("es-ES", "Por verificar")]
     [InlineData("fr-FR", "À vérifier")]
     public void UiStrings_ReturnLocalizedVerificationStatus(
@@ -217,7 +232,7 @@ public sealed class ManagementCoverageTests
 
     [Theory]
     [InlineData("it-IT", "it.png")]
-    [InlineData("en-US", "us.png")]
+    [InlineData("en-GB", "gb.png")]
     [InlineData("es-ES", "es.png")]
     [InlineData("fr-FR", "fr.png")]
     [InlineData("xx-XX", "it.png")]
@@ -238,7 +253,7 @@ public sealed class ManagementCoverageTests
 
     [Theory]
     [InlineData("it-IT", "Italiano")]
-    [InlineData("en-US", "English")]
+    [InlineData("en-GB", "English")]
     [InlineData("es-ES", "Español")]
     [InlineData("fr-FR", "Français")]
     [InlineData("xx-XX", "Italiano")]
@@ -332,8 +347,8 @@ public sealed class ManagementCoverageTests
             typeof(string),
             null,
             CultureInfo.InvariantCulture));
-        Assert.Equal("🇺🇸", flag.Convert(
-            "en-US",
+        Assert.Equal("🇬🇧", flag.Convert(
+            "en-GB",
             typeof(string),
             null,
             CultureInfo.InvariantCulture));

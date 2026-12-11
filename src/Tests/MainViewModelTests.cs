@@ -737,7 +737,7 @@ public sealed class MainViewModelTests
         };
 
         var initialization = viewModel.InitializeAsync();
-        viewModel.SelectedLanguage = "en-US";
+        viewModel.SelectedLanguage = "en-GB";
         probe.SetResult(true);
         await initialization;
 
@@ -757,7 +757,7 @@ public sealed class MainViewModelTests
 
         viewModel.RefreshIntervalText = "30";
         await viewModel.SaveSettingsCommand.ExecuteAsync();
-        viewModel.SelectedLanguage = "en-US";
+        viewModel.SelectedLanguage = "en-GB";
         new ServiceStatusFile(InstallationPaths.ResolveStatusPath(harness.SettingsPath)).Write(new ServiceStatus
         {
             SettingsLoadedAt = savedAt.AddSeconds(1),
@@ -1191,9 +1191,9 @@ public sealed class MainViewModelTests
         var userTexts = new List<string?>();
         viewModel.Users[0].PropertyChanged += (_, e) => userTexts.Add(e.PropertyName);
 
-        viewModel.SelectedLanguage = "en-US";
+        viewModel.SelectedLanguage = "en-GB";
 
-        Assert.Equal("en-US", new UserPreferences(harness.PreferencesPath).ReadLanguage());
+        Assert.Equal("en-GB", new UserPreferences(harness.PreferencesPath).ReadLanguage());
         Assert.Equal("it-IT", harness.ReadSettings()["ParentalControl"]!["Ui"]!["Language"]!.GetValue<string>());
         Assert.Contains(string.Empty, raised);
         Assert.Equal("Gambling", viewModel.Categories.Single(category => category.Name == "gambling").DisplayName);
@@ -1206,11 +1206,11 @@ public sealed class MainViewModelTests
         Assert.Equal("Checking the protection", viewModel.StateTitle);
 
         raised.Clear();
-        viewModel.SelectedLanguage = "EN-us";
+        viewModel.SelectedLanguage = "EN-gb";
         Assert.Empty(raised);
 
         // The same user finds the chosen language again; the command line wins over it.
-        Assert.Equal("en-US", harness.Create().SelectedLanguage);
+        Assert.Equal("en-GB", harness.Create().SelectedLanguage);
         harness.StartupLanguage = "fr-FR";
         Assert.Equal("fr-FR", harness.Create().SelectedLanguage);
         Assert.Equal("Vue d'ensemble", UiStrings.Get("NavOverview"));

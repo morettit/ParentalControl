@@ -412,7 +412,7 @@ public sealed class BlocklistComposerTests
             },
             RefreshIntervalMinutes = 15,
             Tracking = new TrackingOptions { Enabled = false },
-            Ui = new UiOptions { Language = "en-US" }
+            Ui = new UiOptions { Language = "en-GB" }
         }));
         Assert.False(ProtectionWorker.HaveSameBlockSources(applied, new ProtectionOptions
         {

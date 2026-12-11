@@ -12,7 +12,7 @@ public sealed class LanguageFlagConverter : IValueConverter
         return value switch
         {
             "it-IT" => "🇮🇹",
-            "en-US" => "🇺🇸",
+            "en-GB" => "🇬🇧",
             "es-ES" => "🇪🇸",
             "fr-FR" => "🇫🇷",
             _ => "🌐"

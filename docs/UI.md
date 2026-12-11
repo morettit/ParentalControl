@@ -222,18 +222,23 @@ cronologia** richiedono l'interfaccia avviata come amministratore ([permessi](Da
 
 ## Lingua
 
-Il selettore in alto offre italiano, inglese, spagnolo e francese. La lingua è una preferenza
-personale di ogni utente Windows, salvata in `%LOCALAPPDATA%\ParentalControl\ui-preferences.json`:
-cambiarla non richiede permessi e non modifica le impostazioni condivise. All'avvio la lingua è
-scelta in quest'ordine:
+Il selettore in alto offre italiano, inglese britannico (`en-GB`), spagnolo e francese. La lingua è
+una preferenza personale di ogni utente Windows, salvata in
+`%LOCALAPPDATA%\ParentalControl\ui-preferences.json`: cambiarla non richiede permessi e non modifica
+le impostazioni condivise. All'avvio la lingua è scelta in quest'ordine:
 
 1. l'argomento `--ui-language <cultura>` (usato dal riavvio come amministratore);
 2. la preferenza dell'utente;
 3. `ParentalControl.Ui.Language` in `appsettings.json`, come valore iniziale per i nuovi utenti;
 4. italiano.
 
-Date e ore sono mostrate nell'ora locale e nel formato della lingua scelta; anche i nomi delle
-categorie predefinite sono tradotti.
+Date e ore sono mostrate nell'ora locale e nel formato della lingua scelta, per l'inglese quello
+britannico (giorno/mese/anno, 24 ore); anche i nomi delle categorie predefinite sono tradotti.
+
+Le versioni precedenti indicavano l'inglese con `en-US`, che viene letto come `en-GB` ovunque si
+trovi: nella preferenza dell'utente, in `--ui-language` e in `ParentalControl.Ui.Language` o
+`ParentalControl.Ui.Languages`, che gli aggiornamenti non riscrivono. Solo un elenco che contiene
+entrambi i codici mantiene `en-US` come lingua a sé.
 
 Le lingue sono elencate in `ParentalControl.Ui.Languages`; ogni voce contiene codice cultura, nome
 visualizzato e nome del flag PNG. I testi sono caricati da

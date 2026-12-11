@@ -229,8 +229,8 @@ fonctionnent aussi sans élévation, tandis que **Créer une sauvegarde**, la re
 
 ## Langue
 
-Le sélecteur en haut propose l'italien, l'anglais, l'espagnol et le français. La langue est une
-préférence personnelle de chaque utilisateur Windows, enregistrée dans
+Le sélecteur en haut propose l'italien, l'anglais britannique (`en-GB`), l'espagnol et le français.
+La langue est une préférence personnelle de chaque utilisateur Windows, enregistrée dans
 `%LOCALAPPDATA%\ParentalControl\ui-preferences.json` : la changer ne demande aucune autorisation et
 ne modifie pas les paramètres partagés. Au démarrage, la langue est choisie dans cet ordre :
 
@@ -240,8 +240,14 @@ ne modifie pas les paramètres partagés. Au démarrage, la langue est choisie d
    utilisateurs ;
 4. l'italien.
 
-Dates et heures sont affichées en heure locale et au format de la langue choisie ; les noms des
-catégories prédéfinies sont aussi traduits.
+Dates et heures sont affichées en heure locale et au format de la langue choisie, le format
+britannique pour l'anglais (jour/mois/année, 24 heures) ; les noms des catégories prédéfinies sont
+aussi traduits.
+
+Les versions précédentes désignaient l'anglais par `en-US`, qui est lu comme `en-GB` où qu'il
+apparaisse : dans la préférence de l'utilisateur, dans `--ui-language` et dans
+`ParentalControl.Ui.Language` ou `ParentalControl.Ui.Languages`, que les mises à jour ne réécrivent
+pas. Seule une liste qui contient les deux codes garde `en-US` comme langue à part entière.
 
 Les langues sont listées dans `ParentalControl.Ui.Languages` ; chaque entrée contient le code de
 culture, le nom affiché et le nom du drapeau PNG. Les textes sont chargés depuis

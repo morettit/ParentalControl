@@ -504,10 +504,10 @@ exempt accounts too, and the history shows the user of each block.
 
 The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The updated measurement reports:
 
-- 369 passing functional tests;
+- 371 passing functional tests;
 - 11 passing SAST tests;
 - 86.1% line coverage and 78.0% branch coverage across all production code;
-- 93.3% line coverage and 83.5% branch coverage excluding non-testable integration code
+- 93.3% line coverage and 83.6% branch coverage excluding non-testable integration code
   (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and
   `WindowsRegistration.cs`), as in SonarCloud and Codecov;
 - `MainViewModel`: 98.7%;

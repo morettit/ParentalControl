@@ -225,8 +225,8 @@ y **Borrar historial** requieren la interfaz ejecutada como administrador
 
 ## Idioma
 
-El selector superior ofrece italiano, inglés, español y francés. El idioma es una preferencia
-personal de cada usuario de Windows, guardada en
+El selector superior ofrece italiano, inglés británico (`en-GB`), español y francés. El idioma es
+una preferencia personal de cada usuario de Windows, guardada en
 `%LOCALAPPDATA%\ParentalControl\ui-preferences.json`: cambiarlo no requiere permisos y no modifica
 la configuración compartida. Al iniciar, el idioma se elige en este orden:
 
@@ -235,8 +235,13 @@ la configuración compartida. Al iniciar, el idioma se elige en este orden:
 3. `ParentalControl.Ui.Language` en `appsettings.json`, como valor inicial para usuarios nuevos;
 4. italiano.
 
-Las fechas y horas se muestran en hora local y en el formato del idioma elegido; los nombres de las
-categorías predefinidas también se traducen.
+Las fechas y horas se muestran en hora local y en el formato del idioma elegido, el británico para
+el inglés (día/mes/año, 24 horas); los nombres de las categorías predefinidas también se traducen.
+
+Las versiones anteriores indicaban el inglés con `en-US`, que se lee como `en-GB` dondequiera que
+aparezca: en la preferencia del usuario, en `--ui-language` y en `ParentalControl.Ui.Language` o
+`ParentalControl.Ui.Languages`, que las actualizaciones no reescriben. Solo una lista que contiene
+ambos códigos mantiene `en-US` como idioma propio.
 
 Los idiomas se enumeran en `ParentalControl.Ui.Languages`; cada entrada contiene el código de
 cultura, el nombre visible y el nombre de la bandera PNG. Los textos se cargan desde

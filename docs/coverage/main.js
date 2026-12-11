@@ -385,7 +385,7 @@ var assemblies = [
       { "name": "ParentalControl.UI.WPF.LanguageFlagConverter", "rp": "ParentalControl.UI.WPF_LanguageFlagConverter.html", "cl": 9, "ucl": 0, "cal": 9, "tl": 88, "cb": 8, "tb": 8, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.LanguageFlagSourceConverter", "rp": "ParentalControl.UI.WPF_LanguageFlagSourceConverter.html", "cl": 16, "ucl": 6, "cal": 22, "tl": 88, "cb": 10, "tb": 22, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.LanguageNameConverter", "rp": "ParentalControl.UI.WPF_LanguageNameConverter.html", "cl": 6, "ucl": 0, "cal": 6, "tl": 88, "cb": 3, "tb": 10, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.Localization.UiStrings", "rp": "ParentalControl.UI.WPF_UiStrings.html", "cl": 120, "ucl": 11, "cal": 131, "tl": 238, "cb": 40, "tb": 60, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.Localization.UiStrings", "rp": "ParentalControl.UI.WPF_UiStrings.html", "cl": 141, "ucl": 11, "cal": 152, "tl": 268, "cb": 50, "tb": 70, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.MainViewModel", "rp": "ParentalControl.UI.WPF_MainViewModel.html", "cl": 1460, "ucl": 19, "cal": 1479, "tl": 2773, "cb": 536, "tb": 610, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.MainViewModelServices", "rp": "ParentalControl.UI.WPF_MainViewModelServices.html", "cl": 16, "ucl": 0, "cal": 16, "tl": 44, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.MainWindow", "rp": "ParentalControl.UI.WPF_MainWindow.html", "cl": 0, "ucl": 40, "cal": 40, "tl": 1076, "cb": 0, "tb": 16, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
@@ -555,13 +555,13 @@ var riskHotspots = [
       { "value": 24, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.Localization.UiStrings", "reportPath": "ParentalControl.UI.WPF_UiStrings.html", "methodName": "LoadAppSettings()", "methodShortName": "LoadAppSettings()", "fileIndex": 0, "line": 100,
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.Localization.UiStrings", "reportPath": "ParentalControl.UI.WPF_UiStrings.html", "methodName": "LoadAppSettings()", "methodShortName": "LoadAppSettings()", "fileIndex": 0, "line": 139,
     "metrics": [
       { "value": 25, "exceeded": false },
       { "value": 24, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.Localization.UiStrings", "reportPath": "ParentalControl.UI.WPF_UiStrings.html", "methodName": "LoadLocaleFiles()", "methodShortName": "LoadLocaleFiles()", "fileIndex": 0, "line": 157,
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.Localization.UiStrings", "reportPath": "ParentalControl.UI.WPF_UiStrings.html", "methodName": "LoadLocaleFiles()", "methodShortName": "LoadLocaleFiles()", "fileIndex": 0, "line": 196,
     "metrics": [
       { "value": 24, "exceeded": false },
       { "value": 24, "exceeded": true },

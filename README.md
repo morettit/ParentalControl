@@ -292,10 +292,10 @@ Protezione le categorie bloccate anche per gli esenti, e la cronologia indica l'
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione aggiornata registra:
 
-- 369 test funzionali superati;
+- 371 test funzionali superati;
 - 11 test SAST superati;
 - 86,1% line coverage e 78,0% branch coverage su tutto il codice di produzione;
-- 93,3% line coverage e 83,5% branch coverage escludendo il codice di integrazione non
+- 93,3% line coverage e 83,6% branch coverage escludendo il codice di integrazione non
   testabile (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/UI.WPF/Desktop/`
   e `WindowsRegistration.cs`), come in SonarCloud e Codecov;
 - `MainViewModel`: 98,7%;

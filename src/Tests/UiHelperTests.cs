@@ -81,7 +81,7 @@ public sealed class UiHelperTests
         Assert.All(CategoryCatalog.RecommendedKeys, key => Assert.True(CategoryCatalog.IsRecommended(key)));
         Assert.False(CategoryCatalog.IsRecommended("social"));
 
-        UiStrings.Apply("en-US");
+        UiStrings.Apply("en-GB");
         Assert.Equal("Gambling", CategoryCatalog.GetDisplayName("gambling"));
     }
 
@@ -115,7 +115,7 @@ public sealed class UiHelperTests
         Assert.Equal(older.ToLocalTime().ToString("g", italian), DisplayTime.Relative(older, now));
         Assert.Equal(older.ToLocalTime().ToString("f", italian), DisplayTime.Long(older));
 
-        UiStrings.Apply("en-US");
+        UiStrings.Apply("en-GB");
         Assert.Equal("5 min ago", DisplayTime.Relative(now.AddMinutes(-5), now));
     }
 
@@ -236,7 +236,7 @@ public sealed class UiHelperTests
         var locales = Directory
             .GetFiles(Path.Combine(sourceDirectory, "Localization", "Locales"), "*.json")
             .ToDictionary(path => Path.GetFileNameWithoutExtension(path), ReadLocale);
-        Assert.Equal(new[] { "en-US", "es-ES", "fr-FR", "it-IT" }, locales.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(new[] { "en-GB", "es-ES", "fr-FR", "it-IT" }, locales.Keys.Order(StringComparer.Ordinal));
         var italian = locales["it-IT"];
         foreach (var (culture, texts) in locales)
         {

@@ -215,18 +215,24 @@ interface running as administrator ([permissions](Database.en.md#permissions)).
 
 ## Language
 
-The selector at the top offers Italian, English, Spanish and French. The language is a personal
-preference of each Windows user, saved in `%LOCALAPPDATA%\ParentalControl\ui-preferences.json`:
-changing it needs no permission and does not change the shared settings. At start-up the language
-is chosen in this order:
+The selector at the top offers Italian, British English (`en-GB`), Spanish and French. The language
+is a personal preference of each Windows user, saved in
+`%LOCALAPPDATA%\ParentalControl\ui-preferences.json`: changing it needs no permission and does not
+change the shared settings. At start-up the language is chosen in this order:
 
 1. the `--ui-language <culture>` argument (used when restarting as administrator);
 2. the user preference;
 3. `ParentalControl.Ui.Language` in `appsettings.json`, as the initial value for new users;
 4. Italian.
 
-Dates and times are shown in local time and in the format of the chosen language; the names of the
-predefined categories are translated too.
+Dates and times are shown in local time and in the format of the chosen language, the British one
+for English (day/month/year, 24-hour clock); the names of the predefined categories are translated
+too.
+
+Earlier versions named English `en-US`, which is read as `en-GB` wherever it appears: in the user
+preference, in `--ui-language` and in `ParentalControl.Ui.Language` or
+`ParentalControl.Ui.Languages`, which updates never rewrite. Only a list naming both codes keeps
+`en-US` as a language of its own.
 
 Languages are listed in `ParentalControl.Ui.Languages`; each entry contains the culture code, the
 display name and the PNG flag name. Texts are loaded from
@@ -369,5 +375,5 @@ Screenshots are regenerated with sample data, without reading or changing the co
 
 ```powershell
 .\ParentalControl.UI.WPF.exe --capture-ui --capture-tab <dashboard|protezione|cronologia|impostazioni|utenti|manutenzione> `
-  --capture-output <file.png> --ui-language en-US
+  --capture-output <file.png> --ui-language en-GB
 ```

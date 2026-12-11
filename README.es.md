@@ -426,9 +426,9 @@ La base SQLite, las migraciones SQL y la recuperación están descritas en
 
 ## SAST y cobertura
 
-La última medición con Cobertura indica 369 pruebas funcionales y 11 SAST aprobadas,
+La última medición con Cobertura indica 371 pruebas funcionales y 11 SAST aprobadas,
 con 86,1 % de líneas y 78,0 % de ramas cubiertas en todo el código de producción, y 93,3 % de
-líneas y 83,5 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
+líneas y 83,6 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
 `App.xaml.cs`, `MainWindow.xaml.cs`, la carpeta `src/UI.WPF/Desktop/` y `WindowsRegistration.cs`),
 como en SonarCloud y Codecov.
 Consultar [docs/README.coverage.es.md](docs/README.coverage.es.md) y

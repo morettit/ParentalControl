@@ -13,6 +13,22 @@ public static class UiStrings
     private static readonly Dictionary<string, LanguageDefinition>
         LanguageDefinitions = new(StringComparer.OrdinalIgnoreCase);
 
+    private static readonly LanguageDefinition[] BuiltInLanguages =
+    [
+        new("it-IT", "Italiano", "it.png"),
+        new("en-GB", "English", "gb.png"),
+        new("es-ES", "Español", "es.png"),
+        new("fr-FR", "Français", "fr.png")
+    ];
+
+    // Codes changed by an update. The settings and preferences of older versions, which
+    // updates never overwrite, keep using the previous code.
+    private static readonly Dictionary<string, string> RenamedCultures =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["en-US"] = "en-GB"
+        };
+
     static UiStrings()
     {
         LoadConfiguration();
@@ -38,9 +54,32 @@ public static class UiStrings
         {
             return "it-IT";
         }
+        var requested = culture.Trim();
+        if (!LanguageDefinitions.ContainsKey(requested)
+            && RenamedCultures.TryGetValue(requested, out var renamed))
+        {
+            requested = renamed;
+        }
         return SupportedCultures.FirstOrDefault(
-            supported => supported.Equals(culture.Trim(), StringComparison.OrdinalIgnoreCase))
+            supported => supported.Equals(requested, StringComparison.OrdinalIgnoreCase))
             ?? "it-IT";
+    }
+
+    // A language that a list saved by an older version names with a code changed since then
+    // takes the current code and flag, unless the list also names the current code.
+    public static IReadOnlyList<LanguageDefinition> MigrateRenamedCultures(
+        IReadOnlyList<LanguageDefinition> configured)
+    {
+        var listed = configured
+            .Select(definition => definition.Culture)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return configured
+            .Select(definition =>
+                RenamedCultures.TryGetValue(definition.Culture, out var current)
+                && !listed.Contains(current)
+                    ? BuiltInLanguages.First(language => language.Culture == current)
+                    : definition)
+            .ToArray();
     }
 
     public static void Apply(string culture)
@@ -89,10 +128,10 @@ public static class UiStrings
 
     private static void AddDefaultLanguages()
     {
-        AddLanguage("it-IT", "Italiano", "it.png");
-        AddLanguage("en-US", "English", "us.png");
-        AddLanguage("es-ES", "Español", "es.png");
-        AddLanguage("fr-FR", "Français", "fr.png");
+        foreach (var definition in BuiltInLanguages)
+        {
+            LanguageDefinitions[definition.Culture] = definition;
+        }
     }
 
     private static void LoadAppSettings()
@@ -140,7 +179,7 @@ public static class UiStrings
             if (configured.Count > 0)
             {
                 LanguageDefinitions.Clear();
-                foreach (var definition in configured.Values)
+                foreach (var definition in MigrateRenamedCultures(configured.Values.ToArray()))
                 {
                     LanguageDefinitions[definition.Culture] = definition;
                 }
@@ -211,15 +250,6 @@ public static class UiStrings
                 // Invalid optional locale: fall back to the Italian locale.
             }
         }
-    }
-
-    private static void AddLanguage(
-        string culture,
-        string name,
-        string flag)
-    {
-        LanguageDefinitions[culture] =
-            new LanguageDefinition(culture, name, flag);
     }
 
     private static Dictionary<string, string> CreateItalianFallback()

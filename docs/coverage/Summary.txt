@@ -1,18 +1,18 @@
 Summary
-  Generated on: 11/12/2026 - 12:19:11
-  Coverage date: 11/12/2026 - 12:19:09
+  Generated on: 11/12/2026 - 18:09:23
+  Coverage date: 11/12/2026 - 18:09:15
   Parser: Cobertura
   Assemblies: 5
   Classes: 97
   Files: 73
   Line coverage: 86.1%
-  Covered lines: 4961
+  Covered lines: 4982
   Uncovered lines: 799
-  Coverable lines: 5760
-  Total lines: 11777
-  Branch coverage: 78% (1755 of 2250)
-  Covered branches: 1755
-  Total branches: 2250
+  Coverable lines: 5781
+  Total lines: 11807
+  Branch coverage: 78% (1765 of 2260)
+  Covered branches: 1765
+  Total branches: 2260
   Method coverage: 92.2% (882 of 956)
   Full method coverage: 83.9% (803 of 956)
   Covered methods: 882
@@ -90,7 +90,7 @@ ParentalControl.Tracking                                                        
   ParentalControl.Tracking.TrackingRecord                                                                                                            100%
   ParentalControl.Tracking.TrackingWorker                                                                                                           80.5%
 
-ParentalControl.UI.WPF                                                                                                                                87%
+ParentalControl.UI.WPF                                                                                                                              87.1%
   ParentalControl.UI.WPF.App                                                                                                                        26.6%
   ParentalControl.UI.WPF.BlockedSiteViewModel                                                                                                         75%
   ParentalControl.UI.WPF.CategoryCatalog                                                                                                             100%
@@ -107,7 +107,7 @@ ParentalControl.UI.WPF                                                          
   ParentalControl.UI.WPF.LanguageFlagConverter                                                                                                       100%
   ParentalControl.UI.WPF.LanguageFlagSourceConverter                                                                                                72.7%
   ParentalControl.UI.WPF.LanguageNameConverter                                                                                                       100%
-  ParentalControl.UI.WPF.Localization.UiStrings                                                                                                     91.6%
+  ParentalControl.UI.WPF.Localization.UiStrings                                                                                                     92.7%
   ParentalControl.UI.WPF.MainViewModel                                                                                                              98.7%
   ParentalControl.UI.WPF.MainViewModelServices                                                                                                       100%
   ParentalControl.UI.WPF.MainWindow                                                                                                                    0%

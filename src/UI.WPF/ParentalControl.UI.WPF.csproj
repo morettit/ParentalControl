@@ -28,7 +28,7 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\Flags\it.png" />
-    <Resource Include="Assets\Flags\us.png" />
+    <Resource Include="Assets\Flags\gb.png" />
     <Resource Include="Assets\Flags\es.png" />
     <Resource Include="Assets\Flags\fr.png" />
     <Resource Include="Assets\Flags\global.png" />
