@@ -183,6 +183,7 @@ public sealed class MainViewModelTests
         harness.Dialogs.SaveChoice = SaveChangesChoice.Discard;
         await viewModel.RestartAsAdministratorCommand.ExecuteAsync();
         Assert.Equal("it-IT", harness.Session.RestartLanguage);
+        Assert.Equal(nameof(ThemeChoice.System), harness.Session.RestartTheme);
         Assert.False(harness.Session.ShutdownCalled);
         Assert.Equal(StatusKind.Warning, viewModel.StatusKind);
         Assert.Equal(UiStrings.Get("ElevationCancelled"), viewModel.StatusText);
@@ -1217,7 +1218,7 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
-    public void Language_ThatCannotBeSavedOnlyWarns()
+    public void PersonalPreferences_ThatCannotBeSavedOnlyWarn()
     {
         using var harness = new ViewModelHarness();
         // A file where the profile folder should be makes saving the preference fail.
@@ -1229,6 +1230,50 @@ public sealed class MainViewModelTests
         Assert.Equal("es-ES", viewModel.SelectedLanguage);
         Assert.Equal(StatusKind.Warning, viewModel.StatusKind);
         Assert.StartsWith(UiStrings.Get("LanguageNotSaved"), viewModel.StatusText);
+
+        viewModel.SelectedTheme = viewModel.ThemeOptions[^1];
+
+        Assert.Equal(AppTheme.Dark, harness.Theme.Applied[^1]);
+        Assert.StartsWith(UiStrings.Get("ThemeNotSaved"), viewModel.StatusText);
+    }
+
+    [Fact]
+    public void Theme_FollowsWindowsUntilTheUserChoosesOne()
+    {
+        // Personal like the language: it can be chosen without administrator rights.
+        using var harness = new ViewModelHarness { CanModify = false, StartupLanguage = "it-IT" };
+        new UserPreferences(harness.PreferencesPath).SaveLanguage("fr-FR");
+        harness.Theme.IsSystemDark = true;
+        var viewModel = harness.Create();
+
+        Assert.Equal(nameof(ThemeChoice.System), viewModel.SelectedTheme.Key);
+        Assert.Equal([AppTheme.Dark], harness.Theme.Applied);
+
+        // Windows switches to the light mode while the window is open; other changes of the
+        // Windows settings leave the colours alone.
+        harness.Theme.ChangeSystemTheme(dark: false);
+        harness.Theme.ChangeSystemTheme(dark: false);
+        Assert.Equal([AppTheme.Dark, AppTheme.Light], harness.Theme.Applied);
+
+        viewModel.SelectedTheme = viewModel.ThemeOptions.Single(option => option.Key == nameof(ThemeChoice.Dark));
+        harness.Theme.ChangeSystemTheme(dark: false);
+        Assert.Equal([AppTheme.Dark, AppTheme.Light, AppTheme.Dark], harness.Theme.Applied);
+        Assert.False(viewModel.HasUnsavedChanges);
+
+        // The list choosing again the theme shown changes nothing.
+        var raised = new List<string?>();
+        viewModel.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        viewModel.SelectedTheme = viewModel.ThemeOptions[^1];
+        Assert.Empty(raised);
+
+        // Saved next to the language for the same user, who finds it again; the command line
+        // wins over it.
+        var preferences = new UserPreferences(harness.PreferencesPath);
+        Assert.Equal(nameof(ThemeChoice.Dark), preferences.ReadTheme());
+        Assert.Equal("fr-FR", preferences.ReadLanguage());
+        Assert.Equal(nameof(ThemeChoice.Dark), harness.Create().SelectedTheme.Key);
+        harness.StartupTheme = " light ";
+        Assert.Equal(nameof(ThemeChoice.Light), harness.Create().SelectedTheme.Key);
     }
 
     [Fact]

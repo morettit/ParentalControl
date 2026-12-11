@@ -9,6 +9,7 @@
 - [Guardar y aplicar la configuración](#guardar-y-aplicar-la-configuración)
 - [Solo lectura y permisos](#solo-lectura-y-permisos)
 - [Idioma](#idioma)
+- [Tema](#tema)
 - [Teclado y accesibilidad](#teclado-y-accesibilidad)
 - [Arquitectura](#arquitectura)
 - [Pruebas](#pruebas)
@@ -25,7 +26,7 @@ La ventana tiene cuatro páginas, que se abren desde el menú lateral o con Ctrl
 | Resumen | estado de la protección y actividad de los últimos 7 días |
 | Protección | categorías y sitios que bloquear |
 | Historial | sitios bloqueados, con filtros y exportación |
-| Configuración | actualización de las listas, usuarios filtrados, valores avanzados y mantenimiento del historial |
+| Configuración | actualización de las listas, tema, usuarios filtrados, valores avanzados y mantenimiento del historial |
 
 Abajo, la barra de mensajes muestra el resultado de la última operación, con un icono distinto para
 información, confirmaciones, avisos y errores, y la ruta del archivo de configuración en uso.
@@ -129,6 +130,7 @@ una conexión de solo lectura: consultarlo no crea copias de seguridad ni modifi
 ![Configuración WPF](screenshots/ui-settings.png)
 
 - **General**: cada cuántos minutos se vuelven a descargar las listas (de 5 a 1440).
+- **Apariencia**: el tema de la interfaz, personal como el idioma ([Tema](#tema)).
 - **Usuarios del equipo**: las cuentas habilitadas del equipo, cada una con el interruptor
   Filtrado/Exento; la cuenta que usa la interfaz aparece como *Tu cuenta*. Una cuenta nueva se
   filtra hasta que se declara exenta. Una cuenta exenta que ya no existe sigue en la lista como *Ya
@@ -256,6 +258,30 @@ Los metadatos del idioma prevalecen sobre `ParentalControl.Ui.Languages`. Las im
 buscan en la carpeta de instalación y después en `Assets/Flags`; si faltan se usa el globo
 predeterminado.
 
+## Tema
+
+En **Configuración > Apariencia** se elige el tema de la interfaz: **Igual que Windows**
+(predeterminado), **Claro** u **Oscuro**. Como el idioma, es una preferencia personal de cada
+usuario de Windows, guardada en `%LOCALAPPDATA%\ParentalControl\ui-preferences.json`: se aplica al
+momento, sin **Guardar y aplicar**, se puede cambiar también en solo lectura y no modifica
+`appsettings.json`. Al iniciar, el tema se elige en este orden:
+
+1. el argumento `--ui-theme <system|light|dark>` (usado al reiniciar como administrador);
+2. la preferencia del usuario;
+3. **Igual que Windows**.
+
+**Igual que Windows** sigue el modo de las aplicaciones elegido en Windows
+(**Configuración > Personalización > Colores**), también cuando cambia con la ventana abierta. Con
+el tema oscuro también la barra de título de la ventana se vuelve oscura.
+
+![Resumen WPF con el tema oscuro](screenshots/ui-dashboard-dark.png)
+
+Los colores están en `src/UI.WPF/Themes/Light.xaml` y `Themes/Dark.xaml`, con las mismas claves:
+los estilos los usan mediante `DynamicResource`, así que cambiar de tema solo sustituye el
+diccionario de colores. El tema oscuro está compuesto, no invertido: los paneles son más claros que
+la página y el acento pasa a ser un relleno claro con texto oscuro. En ambos temas el texto tiene un
+contraste de al menos 4,5:1, y los bordes, iconos e indicadores de foco de al menos 3:1.
+
 ## Teclado y accesibilidad
 
 | Teclas | Acción |
@@ -285,9 +311,9 @@ predeterminado.
 flowchart LR
     subgraph UI["ParentalControl.UI.WPF"]
         Window["MainWindow (solo conexiones)"]
-        ViewModel["MainViewModel<br/>Settings · Protection · History"]
+        ViewModel["MainViewModel<br/>Settings · Protection · History · Theme"]
         Services["MainViewModelServices"]
-        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>DesktopComposition"]
+        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>WindowsThemeService · WindowTitleBar<br/>DesktopComposition"]
         Preferences["UserPreferences"]
     end
 
@@ -301,7 +327,7 @@ flowchart LR
 
     Window --> ViewModel
     ViewModel --> Services
-    Desktop -->|diálogos, sesión y cuentas| Services
+    Desktop -->|diálogos, sesión, cuentas y tema| Services
     Services --> Preferences
     Services --> TaskService
     Services --> Probe
@@ -313,11 +339,12 @@ flowchart LR
     Maintenance --> SQLite
 ```
 
-`MainViewModel` se divide en archivos parciales (configuración, usuarios, estado de la protección,
-historial, captura de pantallas) y recibe todo lo que toca el equipo desde `MainViewModelServices`:
-archivo de configuración, CLI, diálogos, sesión de Windows, cuentas del equipo, preferencias, sonda
-DNS, reloj y esperas.
-`MainWindow.xaml.cs` solo contiene conexiones: cierre, foco, idioma y región activa.
+`MainViewModel` se divide en archivos parciales (configuración, usuarios, tema, estado de la
+protección, historial, captura de pantallas) y recibe todo lo que toca el equipo desde
+`MainViewModelServices`: archivo de configuración, CLI, diálogos, sesión de Windows, cuentas del
+equipo, preferencias, tema de Windows, sonda DNS, reloj y esperas.
+`MainWindow.xaml.cs` solo contiene conexiones: cierre, foco, idioma, barra de título y región
+activa.
 
 ```mermaid
 sequenceDiagram
@@ -356,6 +383,7 @@ classDiagram
     class IUserDialogs
     class IDesktopSession
     class IUserAccounts
+    class IThemeService
     class UserPreferences
     class CategorySettingViewModel
     class UserAccountViewModel
@@ -366,6 +394,7 @@ classDiagram
     MainViewModelServices --> IUserDialogs
     MainViewModelServices --> IDesktopSession
     MainViewModelServices --> IUserAccounts
+    MainViewModelServices --> IThemeService
     MainViewModelServices --> UserPreferences
     MainViewModel --> CategorySettingViewModel
     MainViewModel --> UserAccountViewModel
@@ -381,6 +410,10 @@ procesos elevados, usa la red o el perfil del usuario, y los archivos se crean e
 temporales. Una prueba comprueba que cada texto usado por el XAML y el view model existe en los
 cuatro idiomas y que ningún texto tiene letras acentuadas dañadas por una codificación incorrecta.
 
+Los dos temas se comprueban de la misma forma: definen los mismos colores con el contraste exigido,
+y los estilos de las descripciones emergentes, los menús, el calendario y las barras de
+desplazamiento, que las capturas no muestran, se construyen sin errores.
+
 Solo quedan fuera de la cobertura, como en SonarCloud y Codecov, los adaptadores mínimos hacia el
 escritorio: `App.xaml.cs`, `MainWindow.xaml.cs` y la carpeta `src/UI.WPF/Desktop/`.
 
@@ -388,5 +421,8 @@ Las capturas se regeneran con datos de ejemplo, sin leer ni modificar el equipo:
 
 ```powershell
 .\ParentalControl.UI.WPF.exe --capture-ui --capture-tab <dashboard|protezione|cronologia|impostazioni|utenti|manutenzione> `
-  --capture-output <archivo.png> --ui-language es-ES
+  --capture-output <archivo.png> --ui-language es-ES [--ui-theme dark]
 ```
+
+Las capturas ignoran las preferencias y el tema de Windows del equipo que las genera: son claras
+salvo con `--ui-theme dark`, usado para `ui-dashboard-dark.png`.

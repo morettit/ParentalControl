@@ -24,6 +24,7 @@ public partial class ConfirmationDialog : Window
         bool destructive)
     {
         InitializeComponent();
+        WindowTitleBar.Follow(this);
         Language = XmlLanguage.GetLanguage(CultureInfo.CurrentUICulture.IetfLanguageTag);
         Title = title;
         TitleText.Text = title;

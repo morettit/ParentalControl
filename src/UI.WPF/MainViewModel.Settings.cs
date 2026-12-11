@@ -301,7 +301,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
         {
             return Task.CompletedTask;
         }
-        if (_services.Session.RestartAsAdministrator(SelectedLanguage))
+        if (_services.Session.RestartAsAdministrator(SelectedLanguage, SelectedTheme.Key))
         {
             _services.Session.Shutdown();
         }

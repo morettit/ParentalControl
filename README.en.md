@@ -475,8 +475,9 @@ The interface has four pages: Overview, Protection, History and Settings, which 
 history maintenance. Changes are saved explicitly with **Save and apply** (Ctrl+S) and the
 protection applies them without restarts, confirming it in the message bar. Without administrator
 rights the settings are read-only, with a **Restart as administrator** button. The language
-(Italian, English, Spanish or French) is a personal preference of each Windows user and does not
-change `appsettings.json`. **Settings > Computer users** chooses the accounts exempt from the
+(Italian, English, Spanish or French) and the theme (same as Windows, light or dark) are personal
+preferences of each Windows user and do not change `appsettings.json`.
+**Settings > Computer users** chooses the accounts exempt from the
 filter and the lock on browsers' encrypted DNS, the Protection page the categories blocked for the
 exempt accounts too, and the history shows the user of each block.
 
@@ -500,14 +501,18 @@ exempt accounts too, and the history shows the user of each block.
 
 ![WPF maintenance](docs/screenshots/ui-maintenance.png)
 
+**Dark theme**
+
+![WPF overview in the dark theme](docs/screenshots/ui-dashboard-dark.png)
+
 ## SAST and coverage
 
 The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The updated measurement reports:
 
-- 371 passing functional tests;
+- 374 passing functional tests;
 - 11 passing SAST tests;
-- 86.1% line coverage and 78.0% branch coverage across all production code;
-- 93.3% line coverage and 83.6% branch coverage excluding non-testable integration code
+- 85.6% line coverage and 77.2% branch coverage across all production code;
+- 93.4% line coverage and 83.7% branch coverage excluding non-testable integration code
   (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and
   `WindowsRegistration.cs`), as in SonarCloud and Codecov;
 - `MainViewModel`: 98.7%;
@@ -525,7 +530,7 @@ SAST findings and applied fixes are documented in
 
 The solution is considered effectively covered only at or above 80% line coverage and
 80% branch coverage across production source code. Both targets are met on testable code; across
-all production code lines are above 80% while branches are at 78.0%: the remainder requires
+all production code lines are above 80% while branches are at 77.2%: the remainder requires
 Windows integration tests for the installer, firewall, service and WPF windows.
 
 Coverage reports:

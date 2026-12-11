@@ -50,12 +50,17 @@ public partial class App : Application
     {
         base.OnStartup(e);
         var args = e.Args;
-        var viewModel = new MainViewModel(
-            DesktopComposition.CreateServices(ReadOption(args, "--ui-language")));
+        var capture = args.Any(argument => argument.Equals("--capture-ui", StringComparison.OrdinalIgnoreCase));
+        // The documentation screenshots ignore the preferences and the Windows theme of the
+        // computer that captures them: they are light unless another theme is requested.
+        var viewModel = new MainViewModel(DesktopComposition.CreateServices(
+            ReadOption(args, "--ui-language"),
+            ReadOption(args, "--ui-theme") ?? (capture ? nameof(ThemeChoice.System) : null),
+            followWindowsTheme: !capture));
         var window = new MainWindow(viewModel);
         MainWindow = window;
 
-        if (!args.Any(argument => argument.Equals("--capture-ui", StringComparison.OrdinalIgnoreCase)))
+        if (!capture)
         {
             window.Show();
             return;

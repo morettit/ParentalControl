@@ -1,0 +1,44 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+  <!-- Dark theme, with the keys of Light.xaml. Composed rather than inverted: the raised panels
+       are lighter than the page, the accent becomes a light fill with dark text on it, and the
+       state colours are lightened to keep their contrast on dark surfaces. -->
+  <sys:Boolean x:Key="IsDarkTheme">True</sys:Boolean>
+
+  <!-- Surfaces: the navigation recedes, the panels are raised above the page. -->
+  <SolidColorBrush x:Key="SidebarBrush" Color="#0F1519"/>
+  <SolidColorBrush x:Key="CanvasBrush" Color="#141B20"/>
+  <SolidColorBrush x:Key="SurfaceBrush" Color="#1B242B"/>
+  <SolidColorBrush x:Key="SubtleBrush" Color="#212B33"/>
+  <SolidColorBrush x:Key="HoverBrush" Color="#29353F"/>
+  <SolidColorBrush x:Key="BorderBrush" Color="#34424D"/>
+  <SolidColorBrush x:Key="InputBorderBrush" Color="#7B8D9A"/>
+  <SolidColorBrush x:Key="ToggleOffBrush" Color="#8799A6"/>
+  <SolidColorBrush x:Key="ScrollThumbBrush" Color="#3F4D58"/>
+  <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#7B8D9A"/>
+
+  <!-- Text -->
+  <SolidColorBrush x:Key="TextBrush" Color="#E6EDF2"/>
+  <SolidColorBrush x:Key="MutedBrush" Color="#A3B2BD"/>
+
+  <!-- Accent: a fill with its own text colour, a strong tone for links and focus, a tint. -->
+  <SolidColorBrush x:Key="AccentBrush" Color="#4BAFDC"/>
+  <SolidColorBrush x:Key="AccentStrongBrush" Color="#86CDEE"/>
+  <SolidColorBrush x:Key="AccentPressedBrush" Color="#3B98C4"/>
+  <SolidColorBrush x:Key="OnAccentBrush" Color="#08161D"/>
+  <SolidColorBrush x:Key="AccentSubtleBrush" Color="#163241"/>
+  <SolidColorBrush x:Key="AccentBorderBrush" Color="#2F6580"/>
+  <SolidColorBrush x:Key="SelectionBrush" Color="#4BAFDC" Opacity="0.35"/>
+
+  <!-- States -->
+  <SolidColorBrush x:Key="SuccessBrush" Color="#5FCB9C"/>
+  <SolidColorBrush x:Key="SuccessSubtleBrush" Color="#15302A"/>
+  <SolidColorBrush x:Key="SuccessBorderBrush" Color="#2E6A52"/>
+  <SolidColorBrush x:Key="WarningBrush" Color="#EBA75F"/>
+  <SolidColorBrush x:Key="WarningSubtleBrush" Color="#33271A"/>
+  <SolidColorBrush x:Key="WarningBorderBrush" Color="#765330"/>
+  <SolidColorBrush x:Key="ErrorBrush" Color="#F28F8F"/>
+  <SolidColorBrush x:Key="ErrorSubtleBrush" Color="#3B1F22"/>
+  <SolidColorBrush x:Key="ErrorBorderBrush" Color="#7D3B41"/>
+</ResourceDictionary>

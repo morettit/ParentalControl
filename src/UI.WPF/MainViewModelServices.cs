@@ -25,10 +25,15 @@ public sealed class MainViewModelServices
 
     public required UserPreferences Preferences { get; init; }
 
+    public required IThemeService Theme { get; init; }
+
     public IDnsProbe DnsProbe { get; init; } = new DnsProbe();
 
     // Language requested on the command line, used when restarting as administrator.
     public string? StartupLanguage { get; init; }
+
+    // Theme requested on the command line, as for the language.
+    public string? StartupTheme { get; init; }
 
     public Func<string, bool> CanModifySettings { get; init; } = InstallationPaths.CanModifySettings;
 

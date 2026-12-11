@@ -263,8 +263,9 @@ L'interfaccia ha quattro pagine: Panoramica, Protezione, Cronologia e Impostazio
 manutenzione della cronologia. Le modifiche si salvano in modo esplicito con **Salva e applica**
 (Ctrl+S) e la protezione le applica senza riavvii, confermandolo nella barra dei messaggi. Senza
 permessi di amministratore le impostazioni sono in sola lettura, con il pulsante **Riavvia come
-amministratore**. La lingua (italiano, inglese, spagnolo o francese) è una preferenza personale di
-ogni utente Windows e non modifica `appsettings.json`. In **Impostazioni > Utenti del computer** si
+amministratore**. La lingua (italiano, inglese, spagnolo o francese) e il tema (come Windows, chiaro
+o scuro) sono preferenze personali di ogni utente Windows e non modificano `appsettings.json`.
+In **Impostazioni > Utenti del computer** si
 scelgono gli account esenti dal filtro e il blocco del DNS crittografato dei browser, nella pagina
 Protezione le categorie bloccate anche per gli esenti, e la cronologia indica l'utente di ogni blocco.
 
@@ -288,14 +289,18 @@ Protezione le categorie bloccate anche per gli esenti, e la cronologia indica l'
 
 ![Manutenzione UI WPF](docs/screenshots/ui-maintenance.png)
 
+**Tema scuro**
+
+![Panoramica UI WPF con il tema scuro](docs/screenshots/ui-dashboard-dark.png)
+
 ## Misurazione SAST e copertura
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione aggiornata registra:
 
-- 371 test funzionali superati;
+- 374 test funzionali superati;
 - 11 test SAST superati;
-- 86,1% line coverage e 78,0% branch coverage su tutto il codice di produzione;
-- 93,3% line coverage e 83,6% branch coverage escludendo il codice di integrazione non
+- 85,6% line coverage e 77,2% branch coverage su tutto il codice di produzione;
+- 93,4% line coverage e 83,7% branch coverage escludendo il codice di integrazione non
   testabile (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/UI.WPF/Desktop/`
   e `WindowsRegistration.cs`), come in SonarCloud e Codecov;
 - `MainViewModel`: 98,7%;
@@ -314,7 +319,7 @@ La verifica SAST e le relative correzioni sono documentate in
 La soluzione è considerata efficacemente coperta solo a partire da almeno l'80% delle linee
 e dell'80% dei rami del codice di produzione. Sul codice testabile entrambi i target sono
 raggiunti; sull'intero codice di produzione le linee superano l'80% mentre i rami restano al
-78,0%: il residuo richiede test di integrazione Windows per installer, firewall, servizio e
+77,2%: il residuo richiede test di integrazione Windows per installer, firewall, servizio e
 finestre WPF.
 
 Report coverage tradotti:

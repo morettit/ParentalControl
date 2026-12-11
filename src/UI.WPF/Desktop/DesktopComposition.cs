@@ -7,7 +7,7 @@ namespace ParentalControl.UI.WPF.Desktop;
 // protection CLI, WPF dialogs and the current Windows session.
 public static class DesktopComposition
 {
-    public static MainViewModelServices CreateServices(string? language)
+    public static MainViewModelServices CreateServices(string? language, string? theme, bool followWindowsTheme)
     {
         return new MainViewModelServices
         {
@@ -20,7 +20,9 @@ public static class DesktopComposition
             Session = new WindowsDesktopSession(),
             Accounts = new WindowsUserAccounts(),
             Preferences = new UserPreferences(UserPreferences.DefaultPath),
-            StartupLanguage = language
+            Theme = new WindowsThemeService(followWindowsTheme),
+            StartupLanguage = language,
+            StartupTheme = theme
         };
     }
 }

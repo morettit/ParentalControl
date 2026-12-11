@@ -430,9 +430,9 @@ La base SQLite, les migrations SQL et le recovery sont décrits dans
 
 ## SAST et couverture
 
-La dernière mesure avec Cobertura indique 371 tests fonctionnels et 11 tests SAST réussis,
-avec 86,1 % de couverture des lignes et 78,0 % des branches sur tout le code de production, et
-93,3 % des lignes et 83,6 % des branches en excluant le code d'intégration non testable
+La dernière mesure avec Cobertura indique 374 tests fonctionnels et 11 tests SAST réussis,
+avec 85,6 % de couverture des lignes et 77,2 % des branches sur tout le code de production, et
+93,4 % des lignes et 83,7 % des branches en excluant le code d'intégration non testable
 (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, le dossier `src/UI.WPF/Desktop/` et
 `WindowsRegistration.cs`), comme dans SonarCloud et Codecov.
 Voir [docs/README.coverage.fr.md](docs/README.coverage.fr.md) et
@@ -452,7 +452,7 @@ Composants principaux:
 - `TrackingWorker`: 80,5% lignes.
 
 Les deux objectifs sont atteints sur le code testable ; sur tout le code de production, les lignes
-dépassent 80 % et les branches sont à 78,0 % : le reste exige des tests d'intégration Windows pour
+dépassent 80 % et les branches sont à 77,2 % : le reste exige des tests d'intégration Windows pour
 l'installeur, le pare-feu, le service et les fenêtres WPF.
 
 Rapports de couverture :
@@ -479,8 +479,9 @@ inclut la maintenance de l'historique. Les modifications s'enregistrent explicit
 **Enregistrer et appliquer** (Ctrl+S) et la protection les applique sans redémarrage, en le
 confirmant dans la barre des messages. Sans droits d'administrateur, les paramètres sont en lecture
 seule, avec le bouton **Redémarrer en tant qu'administrateur**. La langue (italien, anglais,
-espagnol ou français) est une préférence personnelle de chaque utilisateur Windows et ne modifie
-pas `appsettings.json`. **Paramètres > Utilisateurs de l'ordinateur** choisit les comptes exemptés
+espagnol ou français) et le thème (comme Windows, clair ou sombre) sont des préférences
+personnelles de chaque utilisateur Windows et ne modifient pas `appsettings.json`.
+**Paramètres > Utilisateurs de l'ordinateur** choisit les comptes exemptés
 du filtre et le verrouillage du DNS chiffré des navigateurs, la page Protection les catégories
 bloquées aussi pour les comptes exemptés, et l'historique indique l'utilisateur de chaque blocage.
 
@@ -503,6 +504,10 @@ bloquées aussi pour les comptes exemptés, et l'historique indique l'utilisateu
 ![Utilisateurs de l'ordinateur WPF](docs/screenshots/ui-users.png)
 
 ![Maintenance WPF](docs/screenshots/ui-maintenance.png)
+
+**Thème sombre**
+
+![Vue d'ensemble WPF avec le thème sombre](docs/screenshots/ui-dashboard-dark.png)
 
 ## Dépendances
 

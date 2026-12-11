@@ -4,10 +4,12 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Data;
+using System.Xml.Linq;
 using Microsoft.Extensions.Configuration;
 using ParentalControl.Configuration;
 using ParentalControl.UI.WPF;
 using ParentalControl.UI.WPF.Localization;
+using Controls = System.Windows.Controls;
 
 namespace ParentalControl.Tests;
 
@@ -16,6 +18,35 @@ public sealed class UiHelperTests
     private static readonly Regex DynamicResourceRegex = new(@"\{DynamicResource\s+([\w.]+)\}", RegexOptions.CultureInvariant);
     private static readonly Regex LookupCallRegex = new(@"(?:UiStrings\.Get|\bFormat)\([^;]*", RegexOptions.CultureInvariant);
     private static readonly Regex KeyLiteralRegex = new(@"""([A-Z][A-Za-z]+(?:\.[A-Za-z0-9]+)?)""", RegexOptions.CultureInvariant);
+
+    // Text needs 4.5:1 on its backgrounds; borders, icons and focus indicators 3:1 (WCAG AA).
+    private static readonly (string Foreground, string Background, double Minimum)[] ThemeContrasts =
+    [
+        ("TextBrush", "CanvasBrush", 4.5),
+        ("TextBrush", "SidebarBrush", 4.5),
+        ("TextBrush", "SurfaceBrush", 4.5),
+        ("TextBrush", "SubtleBrush", 4.5),
+        ("TextBrush", "HoverBrush", 4.5),
+        ("TextBrush", "AccentSubtleBrush", 4.5),
+        ("TextBrush", "SuccessSubtleBrush", 4.5),
+        ("TextBrush", "WarningSubtleBrush", 4.5),
+        ("TextBrush", "ErrorSubtleBrush", 4.5),
+        ("MutedBrush", "CanvasBrush", 4.5),
+        ("MutedBrush", "SurfaceBrush", 4.5),
+        ("MutedBrush", "SubtleBrush", 4.5),
+        ("AccentStrongBrush", "CanvasBrush", 4.5),
+        ("AccentStrongBrush", "SurfaceBrush", 4.5),
+        ("OnAccentBrush", "AccentBrush", 4.5),
+        ("OnAccentBrush", "AccentStrongBrush", 4.5),
+        ("OnAccentBrush", "AccentPressedBrush", 4.5),
+        ("ErrorBrush", "SurfaceBrush", 4.5),
+        ("ErrorBrush", "ErrorSubtleBrush", 4.5),
+        ("InputBorderBrush", "SurfaceBrush", 3),
+        ("ToggleOffBrush", "SurfaceBrush", 3),
+        ("AccentBrush", "SurfaceBrush", 3),
+        ("SuccessBrush", "SuccessSubtleBrush", 3),
+        ("WarningBrush", "WarningSubtleBrush", 3)
+    ];
 
     [Theory]
     [InlineData(1, "1", true)]
@@ -125,16 +156,29 @@ public sealed class UiHelperTests
         using var directory = new TemporaryDirectory();
         var preferences = new UserPreferences(directory.Combine(Path.Combine("profile", "ui.json")));
         Assert.Null(preferences.ReadLanguage());
+        Assert.Null(preferences.ReadTheme());
 
         preferences.SaveLanguage("fr-FR");
         Assert.Equal("fr-FR", preferences.ReadLanguage());
         Assert.False(File.Exists(preferences.Path + ".tmp"));
+        // Each preference is saved without losing the others.
+        preferences.SaveTheme("Dark");
+        Assert.Equal("Dark", preferences.ReadTheme());
+        Assert.Equal("fr-FR", preferences.ReadLanguage());
 
-        foreach (var content in new[] { "{ broken", "[]", "{\"Language\": 3}" })
+        foreach (var content in new[]
+                 {
+                     "{ broken", "[]", "{\"Language\": 3, \"Theme\": 3}",
+                     "{\"Language\": \"it-IT\", \"Language\": \"fr-FR\"}"
+                 })
         {
             File.WriteAllText(preferences.Path, content);
             Assert.Null(preferences.ReadLanguage());
+            Assert.Null(preferences.ReadTheme());
         }
+        // A damaged file gives way to the next preference saved.
+        preferences.SaveTheme("Light");
+        Assert.Equal("Light", preferences.ReadTheme());
         Assert.EndsWith(Path.Combine("ParentalControl", "ui-preferences.json"), UserPreferences.DefaultPath);
     }
 
@@ -197,6 +241,61 @@ public sealed class UiHelperTests
         Assert.Equal("site.example", received);
         // Once on request, then when the run starts and when it ends.
         Assert.Equal(3, raised);
+    }
+
+    // WPF builds a template only when a control first uses it: a mistake in the styles of the
+    // pop-ups, which the screenshots never show, would otherwise surface in use.
+    [Fact]
+    public void Styles_BuildTheTemplatesOfPopupsAndInputs()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var styles = (ResourceDictionary)System.Windows.Application.LoadComponent(
+                    new Uri("/ParentalControl.UI.WPF;component/Styles.xaml", UriKind.Relative));
+                // The text fields get their own cut, copy and paste menu, one each, made of the
+                // plain types that the implicit styles reach.
+                var menus = new Controls.Control[] { new Controls.TextBox(), new Controls.Primitives.DatePickerTextBox() }
+                    .Select(field =>
+                    {
+                        field.Resources.MergedDictionaries.Add(styles);
+                        field.Style = (Style)styles[field.GetType()];
+                        return field.ContextMenu;
+                    })
+                    .ToArray();
+                Assert.All(menus, menu => Assert.Equal(typeof(Controls.ContextMenu), menu?.GetType()));
+                Assert.NotSame(menus[0], menus[1]);
+                var editMenu = menus[0]!;
+                Assert.All(editMenu.Items.Cast<object>(), item => Assert.Equal(typeof(Controls.MenuItem), item.GetType()));
+
+                var controls = new (Controls.Control Control, object StyleKey)[]
+                {
+                    (new Controls.ToolTip { Content = "Ctrl+S" }, typeof(Controls.ToolTip)),
+                    (editMenu, typeof(Controls.ContextMenu)),
+                    ((Controls.MenuItem)editMenu.Items[0]!, typeof(Controls.MenuItem)),
+                    (new Controls.Primitives.ScrollBar(), typeof(Controls.Primitives.ScrollBar)),
+                    (new Controls.DatePicker(), typeof(Controls.DatePicker)),
+                    (new Controls.Calendar(), "PopupCalendar")
+                };
+                foreach (var (control, styleKey) in controls)
+                {
+                    control.Style = (Style)styles[styleKey];
+                    Assert.True(control.ApplyTemplate(), control.GetType().Name);
+                    control.Measure(new Size(400, 400));
+                }
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(failure);
     }
 
     [Fact]
@@ -293,9 +392,68 @@ public sealed class UiHelperTests
         {
             used.Add($"Period.{period}");
         }
+        foreach (var theme in Enum.GetNames<ThemeChoice>())
+        {
+            used.Add($"Theme.{theme}");
+        }
+        // The resources of the XAML dictionaries, such as the theme colours, are not texts.
+        used.ExceptWith(ReadResources(Path.Combine(sourceDirectory, "Themes", "Light.xaml")).Keys);
+        used.ExceptWith(ReadResources(Path.Combine(sourceDirectory, "Styles.xaml")).Keys);
 
         var missing = used.Where(key => !italian.ContainsKey(key)).Order(StringComparer.Ordinal).ToArray();
         Assert.True(missing.Length == 0, $"Missing keys: {string.Join(", ", missing)}");
+    }
+
+    // The styles reach the colours through DynamicResource, which fails silently: both themes
+    // must define the same colours, and keep the text and the controls readable.
+    [Fact]
+    public void Themes_DefineTheSameColoursWithReadableContrast()
+    {
+        var sourceDirectory = Path.Combine(FindRepositoryRoot(), "src", "UI.WPF");
+        var themes = new[] { "Light", "Dark" }.ToDictionary(
+            name => name,
+            name => ReadResources(Path.Combine(sourceDirectory, "Themes", $"{name}.xaml")));
+        Assert.Equal(
+            themes["Light"].Keys.Order(StringComparer.Ordinal),
+            themes["Dark"].Keys.Order(StringComparer.Ordinal));
+
+        foreach (var (name, colours) in themes)
+        {
+            foreach (var (foreground, background, minimum) in ThemeContrasts)
+            {
+                var contrast = Contrast(colours[foreground], colours[background]);
+                Assert.True(contrast >= minimum, $"{name}: {foreground} on {background} is {contrast:0.00}:1");
+            }
+        }
+    }
+
+    // Keys of a XAML resource dictionary, with the colour of each brush.
+    private static Dictionary<string, string> ReadResources(string path)
+    {
+        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+        return XDocument.Load(path).Root!
+            .Elements()
+            .Where(element => element.Attribute(xaml + "Key") is not null)
+            .ToDictionary(
+                element => element.Attribute(xaml + "Key")!.Value,
+                element => element.Attribute("Color")?.Value ?? element.Value);
+    }
+
+    private static double Contrast(string foreground, string background)
+    {
+        var first = Luminance(foreground);
+        var second = Luminance(background);
+        return (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05);
+    }
+
+    // Relative luminance of a #RRGGBB colour, as defined by WCAG.
+    private static double Luminance(string colour)
+    {
+        var channels = new[] { 1, 3, 5 }
+            .Select(start => Convert.ToInt32(colour.Substring(start, 2), 16) / 255.0)
+            .Select(value => value <= 0.03928 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4))
+            .ToArray();
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
     }
 
     private static Dictionary<string, string> ReadLocale(string path)

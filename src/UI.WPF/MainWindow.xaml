@@ -9,8 +9,8 @@
         MinHeight="680"
         Icon="Assets/Logo/logo.png"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource CanvasBrush}"
-        Foreground="{StaticResource TextBrush}"
+        Background="{DynamicResource CanvasBrush}"
+        Foreground="{DynamicResource TextBrush}"
         FontFamily="Segoe UI"
         FontSize="13"
         UseLayoutRounding="True"
@@ -27,67 +27,67 @@
   <Window.Resources>
     <!-- The state panel and its icon take the colour of the protection state. -->
     <Style x:Key="StatePanel" TargetType="Border">
-      <Setter Property="Background" Value="{StaticResource AccentLightBrush}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource AccentBorderBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="8"/>
       <Setter Property="Padding" Value="20"/>
       <Style.Triggers>
         <DataTrigger Binding="{Binding StateKind}" Value="{x:Static local:StatusKind.Success}">
-          <Setter Property="Background" Value="{StaticResource SuccessLightBrush}"/>
-          <Setter Property="BorderBrush" Value="{StaticResource SuccessBorderBrush}"/>
+          <Setter Property="Background" Value="{DynamicResource SuccessSubtleBrush}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource SuccessBorderBrush}"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding StateKind}" Value="{x:Static local:StatusKind.Warning}">
-          <Setter Property="Background" Value="{StaticResource WarningLightBrush}"/>
-          <Setter Property="BorderBrush" Value="{StaticResource WarningBorderBrush}"/>
+          <Setter Property="Background" Value="{DynamicResource WarningSubtleBrush}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource WarningBorderBrush}"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding StateKind}" Value="{x:Static local:StatusKind.Error}">
-          <Setter Property="Background" Value="{StaticResource ErrorLightBrush}"/>
-          <Setter Property="BorderBrush" Value="{StaticResource ErrorBorderBrush}"/>
+          <Setter Property="Background" Value="{DynamicResource ErrorSubtleBrush}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource ErrorBorderBrush}"/>
         </DataTrigger>
       </Style.Triggers>
     </Style>
     <Style x:Key="StateGlyph" TargetType="local:IconText" BasedOn="{StaticResource Glyph}">
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
       <Style.Triggers>
         <DataTrigger Binding="{Binding StateKind}" Value="{x:Static local:StatusKind.Success}">
-          <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding StateKind}" Value="{x:Static local:StatusKind.Warning}">
-          <Setter Property="Foreground" Value="{StaticResource WarningBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding StateKind}" Value="{x:Static local:StatusKind.Error}">
-          <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
         </DataTrigger>
       </Style.Triggers>
     </Style>
     <!-- Applied or still waiting for the accounts to sign in: a different icon, not only a colour. -->
     <Style x:Key="BrowserLockGlyph" TargetType="local:IconText" BasedOn="{StaticResource Glyph}">
       <Setter Property="Text" Value="&#xE946;"/>
-      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
       <Style.Triggers>
         <DataTrigger Binding="{Binding IsBrowserLockApplied}" Value="True">
           <Setter Property="Text" Value="&#xE73E;"/>
-          <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
         </DataTrigger>
       </Style.Triggers>
     </Style>
     <!-- The message bar shows a different icon for each kind of message, not only a colour. -->
     <Style x:Key="StatusGlyph" TargetType="local:IconText" BasedOn="{StaticResource Glyph}">
       <Setter Property="Text" Value="&#xE946;"/>
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
       <Style.Triggers>
         <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static local:StatusKind.Success}">
           <Setter Property="Text" Value="&#xE73E;"/>
-          <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static local:StatusKind.Warning}">
           <Setter Property="Text" Value="&#xE7BA;"/>
-          <Setter Property="Foreground" Value="{StaticResource WarningBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static local:StatusKind.Error}">
           <Setter Property="Text" Value="&#xEA39;"/>
-          <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -102,7 +102,7 @@
     </Style>
   </Window.Resources>
 
-  <Grid Background="{StaticResource CanvasBrush}">
+  <Grid Background="{DynamicResource CanvasBrush}">
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="216"/>
       <ColumnDefinition Width="*"/>
@@ -116,8 +116,8 @@
 
     <!-- Header -->
     <Border Grid.ColumnSpan="2"
-            Background="{StaticResource SurfaceBrush}"
-            BorderBrush="{StaticResource BorderBrush}"
+            Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
             BorderThickness="0,0,0,1">
       <Grid Margin="20,0">
         <Grid.ColumnDefinitions>
@@ -133,7 +133,7 @@
                      Text="{DynamicResource Language}"
                      Margin="0,0,10,0"
                      VerticalAlignment="Center"
-                     Foreground="{StaticResource MutedBrush}"/>
+                     Foreground="{DynamicResource MutedBrush}"/>
           <ComboBox Width="170"
                     ItemsSource="{x:Static local:MainViewModel.AvailableLanguages}"
                     SelectedItem="{Binding SelectedLanguage}"
@@ -159,8 +159,8 @@
     <!-- Navigation -->
     <Border Grid.Row="1"
             Grid.RowSpan="2"
-            Background="{StaticResource SidebarBrush}"
-            BorderBrush="{StaticResource BorderBrush}"
+            Background="{DynamicResource SidebarBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
             BorderThickness="0,0,1,0">
       <StackPanel Margin="12,16,12,12" AutomationProperties.Name="{DynamicResource Navigation}">
         <RadioButton Style="{StaticResource NavigationButton}"
@@ -206,7 +206,7 @@
                       Height="52"
                       CornerRadius="26"
                       VerticalAlignment="Top"
-                      Background="{StaticResource SurfaceBrush}">
+                      Background="{DynamicResource SurfaceBrush}">
                 <local:IconText Text="{Binding StateGlyph}"
                                 Style="{StaticResource StateGlyph}"
                                 FontSize="24"
@@ -282,13 +282,13 @@
                 </StackPanel>
               </Grid>
 
-              <Rectangle Height="1" Margin="0,20,0,0" Fill="{StaticResource BorderBrush}"/>
+              <Rectangle Height="1" Margin="0,20,0,0" Fill="{DynamicResource BorderBrush}"/>
               <TextBlock Text="{DynamicResource RecentBlocksTitle}" Margin="0,16,0,6" FontWeight="SemiBold"/>
               <ItemsControl ItemsSource="{Binding RecentBlocks}"
                             Visibility="{Binding HasRecentBlocks, Converter={StaticResource VisibilityConverter}}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,9">
+                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,9">
                       <Grid>
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="120"/>
@@ -296,7 +296,7 @@
                           <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="{Binding WhenText}"
-                                   Foreground="{StaticResource MutedBrush}"
+                                   Foreground="{DynamicResource MutedBrush}"
                                    Typography.NumeralAlignment="Tabular"
                                    VerticalAlignment="Center"/>
                         <TextBlock Grid.Column="1"
@@ -308,8 +308,8 @@
                                 Margin="12,0,0,0"
                                 Padding="9,2"
                                 CornerRadius="10"
-                                Background="{StaticResource SubtleBrush}"
-                                BorderBrush="{StaticResource BorderBrush}"
+                                Background="{DynamicResource SubtleBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1">
                           <TextBlock Text="{Binding CategoryName}" FontSize="12"/>
                         </Border>
@@ -356,7 +356,7 @@
               <DockPanel Margin="0,0,0,10">
                 <TextBlock DockPanel.Dock="Right"
                            Text="{Binding CategoryCountText}"
-                           Foreground="{StaticResource MutedBrush}"
+                           Foreground="{DynamicResource MutedBrush}"
                            VerticalAlignment="Center"/>
                 <TextBlock Text="{DynamicResource CategoriesTitle}" Style="{StaticResource SectionTitle}"/>
               </DockPanel>
@@ -378,13 +378,13 @@
                           <Border Margin="0,0,8,0"
                                   Padding="7,0"
                                   CornerRadius="9"
-                                  Background="{StaticResource SurfaceBrush}"
-                                  BorderBrush="{StaticResource AccentBorderBrush}"
+                                  Background="{DynamicResource SurfaceBrush}"
+                                  BorderBrush="{DynamicResource AccentBorderBrush}"
                                   BorderThickness="1"
                                   Visibility="{Binding IsRecommended, Converter={StaticResource VisibilityConverter}}">
-                            <TextBlock Text="{DynamicResource RecommendedBadge}" FontSize="12" Foreground="{StaticResource AccentDarkBrush}"/>
+                            <TextBlock Text="{DynamicResource RecommendedBadge}" FontSize="12" Foreground="{DynamicResource AccentStrongBrush}"/>
                           </Border>
-                          <TextBlock Text="{Binding SourceCountText}" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                          <TextBlock Text="{Binding SourceCountText}" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
                         </StackPanel>
                       </StackPanel>
                       <CheckBox Grid.Column="1"
@@ -509,8 +509,8 @@
                             Margin="0,0,8,8"
                             Padding="12,0,4,0"
                             CornerRadius="17"
-                            Background="{StaticResource SubtleBrush}"
-                            BorderBrush="{StaticResource BorderBrush}"
+                            Background="{DynamicResource SubtleBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="1">
                       <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{Binding Domain}" VerticalAlignment="Center"/>
@@ -655,7 +655,7 @@
                        HorizontalAlignment="Center"
                        VerticalAlignment="Center"
                        TextWrapping="Wrap"
-                       Foreground="{StaticResource MutedBrush}"
+                       Foreground="{DynamicResource MutedBrush}"
                        Text="{Binding HistoryEmptyText}"
                        Visibility="{Binding HasHistory, Converter={StaticResource VisibilityConverter}, ConverterParameter=Invert}"/>
           </Grid>
@@ -724,6 +724,23 @@
               </StackPanel>
             </Border>
 
+            <!-- Personal like the language: it stays available without administrator rights and
+                 applies at once, outside the explicit save of the shared settings. -->
+            <Border Style="{StaticResource Panel}" Margin="0,16,0,0">
+              <StackPanel>
+                <TextBlock Text="{DynamicResource AppearanceSection}" Style="{StaticResource SectionTitle}"/>
+                <TextBlock x:Name="ThemeLabel" Text="{DynamicResource ThemeLabel}" Style="{StaticResource FieldLabel}" Margin="0,16,0,6"/>
+                <ComboBox Width="240"
+                          HorizontalAlignment="Left"
+                          ItemsSource="{Binding ThemeOptions}"
+                          SelectedItem="{Binding SelectedTheme}"
+                          DisplayMemberPath="DisplayName"
+                          ItemContainerStyle="{StaticResource FilterOptionItem}"
+                          AutomationProperties.LabeledBy="{Binding ElementName=ThemeLabel}"/>
+                <TextBlock Text="{DynamicResource ThemeHint}" Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </Border>
+
             <Border x:Name="UsersSection" Style="{StaticResource Panel}" Margin="0,16,0,0">
               <StackPanel>
                 <TextBlock Text="{DynamicResource UsersSection}" Style="{StaticResource SectionTitle}"/>
@@ -733,7 +750,7 @@
                               AutomationProperties.Name="{DynamicResource UsersSection}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                      <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
                         <Grid>
                           <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -744,7 +761,7 @@
                             <TextBlock Text="{Binding DetailText}"
                                        Margin="0,2,0,0"
                                        FontSize="12"
-                                       Foreground="{StaticResource MutedBrush}"
+                                       Foreground="{DynamicResource MutedBrush}"
                                        Visibility="{Binding HasDetail, Converter={StaticResource VisibilityConverter}}"/>
                           </StackPanel>
                           <CheckBox Grid.Column="1"
@@ -789,7 +806,7 @@
                                     Style="{StaticResource Glyph}"
                                     Margin="0,1,8,0"
                                     VerticalAlignment="Top"
-                                    Foreground="{StaticResource ErrorBrush}"/>
+                                    Foreground="{DynamicResource ErrorBrush}"/>
                     <TextBlock Text="{Binding BrowserLockFailedText}" TextWrapping="Wrap"/>
                   </DockPanel>
                   <DockPanel Margin="0,6,0,0"
@@ -798,8 +815,8 @@
                                     Style="{StaticResource Glyph}"
                                     Margin="0,1,8,0"
                                     VerticalAlignment="Top"
-                                    Foreground="{StaticResource MutedBrush}"/>
-                    <TextBlock Text="{Binding BrowsersFoundText}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                                    Foreground="{DynamicResource MutedBrush}"/>
+                    <TextBlock Text="{Binding BrowsersFoundText}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
                   </DockPanel>
                   <DockPanel Margin="0,6,0,0"
                              Visibility="{Binding HasUnmanagedBrowsers, Converter={StaticResource VisibilityConverter}}">
@@ -807,7 +824,7 @@
                                     Style="{StaticResource Glyph}"
                                     Margin="0,1,8,0"
                                     VerticalAlignment="Top"
-                                    Foreground="{StaticResource WarningBrush}"/>
+                                    Foreground="{DynamicResource WarningBrush}"/>
                     <TextBlock Text="{Binding UnmanagedBrowsersText}" TextWrapping="Wrap"/>
                   </DockPanel>
                 </StackPanel>
@@ -901,7 +918,7 @@
                 <TextBlock Margin="0,12,0,0"
                            FontSize="12"
                            TextWrapping="Wrap"
-                           Foreground="{StaticResource MutedBrush}"
+                           Foreground="{DynamicResource MutedBrush}"
                            Text="{Binding DatabaseInfoText}"/>
                 <WrapPanel Margin="0,16,0,0">
                   <Button Margin="0,0,8,8" Content="{DynamicResource IntegrityCheck}" Command="{Binding IntegrityCommand}"/>
@@ -922,8 +939,8 @@
     <!-- Read-only and unsaved-changes bars -->
     <StackPanel Grid.Row="2" Grid.Column="1">
       <Border Padding="28,10"
-              Background="{StaticResource WarningLightBrush}"
-              BorderBrush="{StaticResource WarningBorderBrush}"
+              Background="{DynamicResource WarningSubtleBrush}"
+              BorderBrush="{DynamicResource WarningBorderBrush}"
               BorderThickness="0,1,0,0"
               Visibility="{Binding IsReadOnly, Converter={StaticResource VisibilityConverter}}">
         <DockPanel>
@@ -932,13 +949,13 @@
                   Content="{DynamicResource RestartAsAdministrator}"
                   Command="{Binding RestartAsAdministratorCommand}"
                   Visibility="{Binding CanRestartAsAdministrator, Converter={StaticResource VisibilityConverter}}"/>
-          <local:IconText Text="&#xE72E;" Style="{StaticResource Glyph}" FontSize="16" Margin="0,0,12,0" Foreground="{StaticResource WarningBrush}"/>
+          <local:IconText Text="&#xE72E;" Style="{StaticResource Glyph}" FontSize="16" Margin="0,0,12,0" Foreground="{DynamicResource WarningBrush}"/>
           <TextBlock Text="{Binding ReadOnlyMessage}" TextWrapping="Wrap" VerticalAlignment="Center"/>
         </DockPanel>
       </Border>
       <Border Padding="28,10"
-              Background="{StaticResource AccentLightBrush}"
-              BorderBrush="{StaticResource AccentBorderBrush}"
+              Background="{DynamicResource AccentSubtleBrush}"
+              BorderBrush="{DynamicResource AccentBorderBrush}"
               BorderThickness="0,1,0,0"
               Visibility="{Binding HasUnsavedChanges, Converter={StaticResource VisibilityConverter}}">
         <DockPanel>
@@ -949,7 +966,7 @@
                     ToolTip="Ctrl+S"
                     Command="{Binding SaveSettingsCommand}"/>
           </StackPanel>
-          <local:IconText Text="&#xE70F;" Style="{StaticResource Glyph}" FontSize="16" Margin="0,0,12,0" Foreground="{StaticResource AccentDarkBrush}"/>
+          <local:IconText Text="&#xE70F;" Style="{StaticResource Glyph}" FontSize="16" Margin="0,0,12,0" Foreground="{DynamicResource AccentStrongBrush}"/>
           <TextBlock Text="{Binding UnsavedChangesText}" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center"/>
         </DockPanel>
       </Border>
@@ -960,8 +977,8 @@
             Grid.ColumnSpan="2"
             MinHeight="40"
             Padding="20,8"
-            Background="{StaticResource SurfaceBrush}"
-            BorderBrush="{StaticResource BorderBrush}"
+            Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
             BorderThickness="0,1,0,0">
       <Grid>
         <Grid.ColumnDefinitions>
@@ -981,7 +998,7 @@
                    Margin="20,0,0,0"
                    VerticalAlignment="Center"
                    FontSize="12"
-                   Foreground="{StaticResource MutedBrush}"
+                   Foreground="{DynamicResource MutedBrush}"
                    TextTrimming="CharacterEllipsis"
                    ToolTip="{Binding SettingsPath}">
           <Run Text="{DynamicResource SettingsFileLabel}"/><Run Text=": "/><Run Text="{Binding SettingsPath, Mode=OneWay}"/>

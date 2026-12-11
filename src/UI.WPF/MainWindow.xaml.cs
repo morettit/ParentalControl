@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Markup;
 using System.Windows.Threading;
+using ParentalControl.UI.WPF.Desktop;
 
 namespace ParentalControl.UI.WPF;
 
@@ -14,6 +15,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel viewModel)
     {
         InitializeComponent();
+        WindowTitleBar.Follow(this);
         _viewModel = viewModel;
         DataContext = viewModel;
         ApplyLanguage();

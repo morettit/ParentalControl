@@ -32,21 +32,21 @@ Misurazione: 2026-12-11.
 
 | Metrica | Risultato |
 |---|---:|
-| Line coverage | 86,1% |
-| Branch coverage | 78,0% |
-| Linee coperte | 4982 di 5781 |
-| Rami coperti | 1765 di 2260 |
-| Metodi coperti | 882 di 956 (92,2%) |
-| Line coverage senza codice di integrazione | 93,3% |
-| Branch coverage senza codice di integrazione | 83,6% |
-| Test | 371 funzionali + 11 SAST |
+| Line coverage | 85,6% |
+| Branch coverage | 77,2% |
+| Linee coperte | 5033 di 5874 |
+| Rami coperti | 1784 di 2310 |
+| Metodi coperti | 896 di 976 (91,8%) |
+| Line coverage senza codice di integrazione | 93,4% |
+| Branch coverage senza codice di integrazione | 83,7% |
+| Test | 374 funzionali + 11 SAST |
 
 Il codice di integrazione escluso, come in SonarCloud e Codecov, è `Program.cs`,
 `App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/UI.WPF/Desktop/` e `WindowsRegistration.cs`.
 Gli adattatori dell'interfaccia collegano solo finestre, dialoghi e processi di Windows: la logica
 è in `MainViewModel` e nelle classi di supporto, verificate dai test. Con le sole esclusioni
-precedenti (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`) la copertura è 90,2% delle
-linee e 80,5% dei rami.
+precedenti (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`) la copertura è 89,6% delle
+linee e 79,6% dei rami.
 
 | Assembly | Line coverage |
 |---|---:|
@@ -54,7 +54,7 @@ linee e 80,5% dei rami.
 | ParentalControl.Configuration | 100,0% |
 | ParentalControl.Management | 99,0% |
 | ParentalControl.Tracking | 91,8% |
-| ParentalControl.UI.WPF | 87,1% |
+| ParentalControl.UI.WPF | 85,9% |
 
 | Componente | Line coverage |
 |---|---:|
@@ -68,7 +68,7 @@ linee e 80,5% dei rami.
 | TrackingWorker | 80,5% |
 
 Il gate 80% è raggiunto sulle linee su tutto il codice di produzione e, escludendo il codice di
-integrazione, anche sui rami; sull'intero codice i rami sono al 78,0%.
+integrazione, anche sui rami; sull'intero codice i rami sono al 77,2%.
 
 ## Report
 

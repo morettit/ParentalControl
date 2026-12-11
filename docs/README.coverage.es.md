@@ -32,21 +32,21 @@ Medición del 2026-12-11.
 
 | Métrica | Resultado |
 |---|---:|
-| Cobertura de líneas | 86,1 % |
-| Cobertura de ramas | 78,0 % |
-| Líneas cubiertas | 4982 de 5781 |
-| Ramas cubiertas | 1765 de 2260 |
-| Métodos cubiertos | 882 de 956 (92,2 %) |
-| Cobertura de líneas sin código de integración | 93,3 % |
-| Cobertura de ramas sin código de integración | 83,6 % |
-| Pruebas | 371 funcionales + 11 SAST |
+| Cobertura de líneas | 85,6 % |
+| Cobertura de ramas | 77,2 % |
+| Líneas cubiertas | 5033 de 5874 |
+| Ramas cubiertas | 1784 de 2310 |
+| Métodos cubiertos | 896 de 976 (91,8 %) |
+| Cobertura de líneas sin código de integración | 93,4 % |
+| Cobertura de ramas sin código de integración | 83,7 % |
+| Pruebas | 374 funcionales + 11 SAST |
 
 El código de integración excluido, como en SonarCloud y Codecov, es `Program.cs`,
 `App.xaml.cs`, `MainWindow.xaml.cs`, la carpeta `src/UI.WPF/Desktop/` y `WindowsRegistration.cs`.
 Los adaptadores de la interfaz solo conectan ventanas, diálogos y procesos de Windows: la lógica
 está en `MainViewModel` y en sus clases auxiliares, verificadas por las pruebas. Con solo las
 exclusiones anteriores (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`) la cobertura es
-del 90,2 % de las líneas y del 80,5 % de las ramas.
+del 89,6 % de las líneas y del 79,6 % de las ramas.
 
 | Assembly | Cobertura de líneas |
 |---|---:|
@@ -54,7 +54,7 @@ del 90,2 % de las líneas y del 80,5 % de las ramas.
 | ParentalControl.Configuration | 100,0 % |
 | ParentalControl.Management | 99,0 % |
 | ParentalControl.Tracking | 91,8 % |
-| ParentalControl.UI.WPF | 87,1 % |
+| ParentalControl.UI.WPF | 85,9 % |
 
 | Componente | Cobertura de líneas |
 |---|---:|
@@ -68,7 +68,7 @@ del 90,2 % de las líneas y del 80,5 % de las ramas.
 | TrackingWorker | 80,5 % |
 
 El objetivo del 80 % se alcanza en las líneas en todo el código de producción y, excluyendo el
-código de integración, también en las ramas; en todo el código las ramas quedan en el 78,0 %.
+código de integración, también en las ramas; en todo el código las ramas quedan en el 77,2 %.
 
 ## Informes
 

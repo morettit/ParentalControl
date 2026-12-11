@@ -1,23 +1,23 @@
 Summary
-  Generated on: 11/12/2026 - 18:09:23
-  Coverage date: 11/12/2026 - 18:09:15
+  Generated on: 11/12/2026 - 22:45:54
+  Coverage date: 11/12/2026 - 22:45:52
   Parser: Cobertura
   Assemblies: 5
-  Classes: 97
-  Files: 73
-  Line coverage: 86.1%
-  Covered lines: 4982
-  Uncovered lines: 799
-  Coverable lines: 5781
-  Total lines: 11807
-  Branch coverage: 78% (1765 of 2260)
-  Covered branches: 1765
-  Total branches: 2260
-  Method coverage: 92.2% (882 of 956)
-  Full method coverage: 83.9% (803 of 956)
-  Covered methods: 882
-  Fully covered methods: 803
-  Total methods: 956
+  Classes: 99
+  Files: 76
+  Line coverage: 85.6%
+  Covered lines: 5033
+  Uncovered lines: 841
+  Coverable lines: 5874
+  Total lines: 12091
+  Branch coverage: 77.2% (1784 of 2310)
+  Covered branches: 1784
+  Total branches: 2310
+  Method coverage: 91.8% (896 of 976)
+  Full method coverage: 83.7% (817 of 976)
+  Covered methods: 896
+  Fully covered methods: 817
+  Total methods: 976
 
 ParentalControl                                                                                                                                     79.2%
   ParentalControl.Application.AppConfiguration                                                                                                      97.7%
@@ -90,8 +90,8 @@ ParentalControl.Tracking                                                        
   ParentalControl.Tracking.TrackingRecord                                                                                                            100%
   ParentalControl.Tracking.TrackingWorker                                                                                                           80.5%
 
-ParentalControl.UI.WPF                                                                                                                              87.1%
-  ParentalControl.UI.WPF.App                                                                                                                        26.6%
+ParentalControl.UI.WPF                                                                                                                              85.9%
+  ParentalControl.UI.WPF.App                                                                                                                        25.6%
   ParentalControl.UI.WPF.BlockedSiteViewModel                                                                                                         75%
   ParentalControl.UI.WPF.CategoryCatalog                                                                                                             100%
   ParentalControl.UI.WPF.CategorySettingViewModel                                                                                                   97.6%
@@ -99,7 +99,9 @@ ParentalControl.UI.WPF                                                          
   ParentalControl.UI.WPF.Desktop.ConfirmationDialog                                                                                                    0%
   ParentalControl.UI.WPF.Desktop.DesktopComposition                                                                                                    0%
   ParentalControl.UI.WPF.Desktop.WindowsDesktopSession                                                                                                 0%
+  ParentalControl.UI.WPF.Desktop.WindowsThemeService                                                                                                   0%
   ParentalControl.UI.WPF.Desktop.WindowsUserAccounts                                                                                                   0%
+  ParentalControl.UI.WPF.Desktop.WindowTitleBar                                                                                                        0%
   ParentalControl.UI.WPF.Desktop.WpfUserDialogs                                                                                                        0%
   ParentalControl.UI.WPF.DisplayTime                                                                                                                 100%
   ParentalControl.UI.WPF.FilterOption                                                                                                                 80%

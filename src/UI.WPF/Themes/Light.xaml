@@ -1,0 +1,45 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+  <!-- Light theme. Dark.xaml defines the same keys: the styles reach these colours only through
+       DynamicResource, so replacing this dictionary recolours the whole interface. Every text
+       colour keeps at least 4.5:1 on the surfaces it is used on; borders, icons and focus at
+       least 3:1. -->
+  <sys:Boolean x:Key="IsDarkTheme">False</sys:Boolean>
+
+  <!-- Surfaces: the navigation recedes, the panels are raised above the page. -->
+  <SolidColorBrush x:Key="SidebarBrush" Color="#EAF0F3"/>
+  <SolidColorBrush x:Key="CanvasBrush" Color="#F3F6F8"/>
+  <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="SubtleBrush" Color="#F7F9FB"/>
+  <SolidColorBrush x:Key="HoverBrush" Color="#E1E9EE"/>
+  <SolidColorBrush x:Key="BorderBrush" Color="#D9E2E8"/>
+  <SolidColorBrush x:Key="InputBorderBrush" Color="#7C8C97"/>
+  <SolidColorBrush x:Key="ToggleOffBrush" Color="#7C8C97"/>
+  <SolidColorBrush x:Key="ScrollThumbBrush" Color="#B4C0C8"/>
+  <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#7C8C97"/>
+
+  <!-- Text -->
+  <SolidColorBrush x:Key="TextBrush" Color="#17242E"/>
+  <SolidColorBrush x:Key="MutedBrush" Color="#5B6B76"/>
+
+  <!-- Accent: a fill with its own text colour, a strong tone for links and focus, a tint. -->
+  <SolidColorBrush x:Key="AccentBrush" Color="#0A78A8"/>
+  <SolidColorBrush x:Key="AccentStrongBrush" Color="#075D83"/>
+  <SolidColorBrush x:Key="AccentPressedBrush" Color="#054A69"/>
+  <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="AccentSubtleBrush" Color="#E8F3F7"/>
+  <SolidColorBrush x:Key="AccentBorderBrush" Color="#9CC4D6"/>
+  <SolidColorBrush x:Key="SelectionBrush" Color="#0A78A8" Opacity="0.3"/>
+
+  <!-- States -->
+  <SolidColorBrush x:Key="SuccessBrush" Color="#25765A"/>
+  <SolidColorBrush x:Key="SuccessSubtleBrush" Color="#E8F5EE"/>
+  <SolidColorBrush x:Key="SuccessBorderBrush" Color="#A9D3BE"/>
+  <SolidColorBrush x:Key="WarningBrush" Color="#A05A16"/>
+  <SolidColorBrush x:Key="WarningSubtleBrush" Color="#FFF4E5"/>
+  <SolidColorBrush x:Key="WarningBorderBrush" Color="#E8C391"/>
+  <SolidColorBrush x:Key="ErrorBrush" Color="#B63A3A"/>
+  <SolidColorBrush x:Key="ErrorSubtleBrush" Color="#FDECEC"/>
+  <SolidColorBrush x:Key="ErrorBorderBrush" Color="#E3AAAA"/>
+</ResourceDictionary>

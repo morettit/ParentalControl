@@ -32,20 +32,20 @@ Measurement date: 2026-12-11.
 
 | Metric | Result |
 |---|---:|
-| Line coverage | 86.1% |
-| Branch coverage | 78.0% |
-| Covered lines | 4982 of 5781 |
-| Covered branches | 1765 of 2260 |
-| Covered methods | 882 of 956 (92.2%) |
-| Line coverage without integration code | 93.3% |
-| Branch coverage without integration code | 83.6% |
-| Test count | 371 functional + 11 SAST |
+| Line coverage | 85.6% |
+| Branch coverage | 77.2% |
+| Covered lines | 5033 of 5874 |
+| Covered branches | 1784 of 2310 |
+| Covered methods | 896 of 976 (91.8%) |
+| Line coverage without integration code | 93.4% |
+| Branch coverage without integration code | 83.7% |
+| Test count | 374 functional + 11 SAST |
 
 The excluded integration code, as in SonarCloud and Codecov, is `Program.cs`, `App.xaml.cs`,
 `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and `WindowsRegistration.cs`. The interface
 adapters only connect Windows windows, dialogs and processes: the logic lives in `MainViewModel`
 and its helper classes, verified by the tests. With the previous exclusions only (`Program.cs`,
-`App.xaml.cs`, `WindowsRegistration.cs`) coverage is 90.2% of lines and 80.5% of branches.
+`App.xaml.cs`, `WindowsRegistration.cs`) coverage is 89.6% of lines and 79.6% of branches.
 
 | Assembly | Line coverage |
 |---|---:|
@@ -53,7 +53,7 @@ and its helper classes, verified by the tests. With the previous exclusions only
 | ParentalControl.Configuration | 100.0% |
 | ParentalControl.Management | 99.0% |
 | ParentalControl.Tracking | 91.8% |
-| ParentalControl.UI.WPF | 87.1% |
+| ParentalControl.UI.WPF | 85.9% |
 
 | Component | Line coverage |
 |---|---:|
@@ -67,7 +67,7 @@ and its helper classes, verified by the tests. With the previous exclusions only
 | TrackingWorker | 80.5% |
 
 The 80% gate is met for lines across all production code and, excluding integration code, for
-branches too; across all code branches are at 78.0%.
+branches too; across all code branches are at 77.2%.
 
 ## Reports
 

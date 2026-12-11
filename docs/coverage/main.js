@@ -369,15 +369,17 @@ var assemblies = [
   {
     "name": "ParentalControl.UI.WPF",
     "classes": [
-      { "name": "ParentalControl.UI.WPF.App", "rp": "ParentalControl.UI.WPF_App.html", "cl": 20, "ucl": 55, "cal": 75, "tl": 198, "cb": 22, "tb": 34, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.App", "rp": "ParentalControl.UI.WPF_App.html", "cl": 20, "ucl": 58, "cal": 78, "tl": 205, "cb": 22, "tb": 38, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.BlockedSiteViewModel", "rp": "ParentalControl.UI.WPF_BlockedSiteViewModel.html", "cl": 6, "ucl": 2, "cal": 8, "tl": 55, "cb": 0, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.CategoryCatalog", "rp": "ParentalControl.UI.WPF_CategoryCatalog.html", "cl": 26, "ucl": 0, "cal": 26, "tl": 72, "cb": 12, "tb": 12, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.CategorySettingViewModel", "rp": "ParentalControl.UI.WPF_CategorySettingViewModel.html", "cl": 82, "ucl": 2, "cal": 84, "tl": 202, "cb": 36, "tb": 38, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.CategorySnapshot", "rp": "ParentalControl.UI.WPF_CategorySnapshot.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 72, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.Desktop.ConfirmationDialog", "rp": "ParentalControl.UI.WPF_ConfirmationDialog.html", "cl": 0, "ucl": 32, "cal": 32, "tl": 94, "cb": 0, "tb": 14, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.Desktop.DesktopComposition", "rp": "ParentalControl.UI.WPF_DesktopComposition.html", "cl": 0, "ucl": 13, "cal": 13, "tl": 26, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.Desktop.ConfirmationDialog", "rp": "ParentalControl.UI.WPF_ConfirmationDialog.html", "cl": 0, "ucl": 33, "cal": 33, "tl": 95, "cb": 0, "tb": 14, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.Desktop.DesktopComposition", "rp": "ParentalControl.UI.WPF_DesktopComposition.html", "cl": 0, "ucl": 15, "cal": 15, "tl": 28, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.Desktop.WindowsDesktopSession", "rp": "ParentalControl.UI.WPF_WindowsDesktopSession.html", "cl": 0, "ucl": 19, "cal": 19, "tl": 48, "cb": 0, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.Desktop.WindowsThemeService", "rp": "ParentalControl.UI.WPF_WindowsThemeService.html", "cl": 0, "ucl": 26, "cal": 26, "tl": 73, "cb": 0, "tb": 18, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.Desktop.WindowsUserAccounts", "rp": "ParentalControl.UI.WPF_WindowsUserAccounts.html", "cl": 0, "ucl": 40, "cal": 40, "tl": 129, "cb": 0, "tb": 24, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.Desktop.WindowTitleBar", "rp": "ParentalControl.UI.WPF_WindowTitleBar.html", "cl": 0, "ucl": 9, "cal": 9, "tl": 37, "cb": 0, "tb": 8, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.Desktop.WpfUserDialogs", "rp": "ParentalControl.UI.WPF_WpfUserDialogs.html", "cl": 0, "ucl": 42, "cal": 42, "tl": 91, "cb": 0, "tb": 24, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.DisplayTime", "rp": "ParentalControl.UI.WPF_DisplayTime.html", "cl": 12, "ucl": 0, "cal": 12, "tl": 44, "cb": 6, "tb": 6, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.FilterOption", "rp": "ParentalControl.UI.WPF_FilterOption.html", "cl": 4, "ucl": 1, "cal": 5, "tl": 55, "cb": 1, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
@@ -386,9 +388,9 @@ var assemblies = [
       { "name": "ParentalControl.UI.WPF.LanguageFlagSourceConverter", "rp": "ParentalControl.UI.WPF_LanguageFlagSourceConverter.html", "cl": 16, "ucl": 6, "cal": 22, "tl": 88, "cb": 10, "tb": 22, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.LanguageNameConverter", "rp": "ParentalControl.UI.WPF_LanguageNameConverter.html", "cl": 6, "ucl": 0, "cal": 6, "tl": 88, "cb": 3, "tb": 10, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.Localization.UiStrings", "rp": "ParentalControl.UI.WPF_UiStrings.html", "cl": 141, "ucl": 11, "cal": 152, "tl": 268, "cb": 50, "tb": 70, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.MainViewModel", "rp": "ParentalControl.UI.WPF_MainViewModel.html", "cl": 1460, "ucl": 19, "cal": 1479, "tl": 2773, "cb": 536, "tb": 610, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.MainViewModelServices", "rp": "ParentalControl.UI.WPF_MainViewModelServices.html", "cl": 16, "ucl": 0, "cal": 16, "tl": 44, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.MainWindow", "rp": "ParentalControl.UI.WPF_MainWindow.html", "cl": 0, "ucl": 40, "cal": 40, "tl": 1076, "cb": 0, "tb": 16, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.MainViewModel", "rp": "ParentalControl.UI.WPF_MainViewModel.html", "cl": 1501, "ucl": 19, "cal": 1520, "tl": 2867, "cb": 553, "tb": 628, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.MainViewModelServices", "rp": "ParentalControl.UI.WPF_MainViewModelServices.html", "cl": 18, "ucl": 0, "cal": 18, "tl": 49, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.MainWindow", "rp": "ParentalControl.UI.WPF_MainWindow.html", "cl": 0, "ucl": 41, "cal": 41, "tl": 1095, "cb": 0, "tb": 16, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.PageIndexConverter", "rp": "ParentalControl.UI.WPF_PageIndexConverter.html", "cl": 10, "ucl": 0, "cal": 10, "tl": 64, "cb": 15, "tb": 16, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.RecentBlockItem", "rp": "ParentalControl.UI.WPF_RecentBlockItem.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 55, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.RelayCommand", "rp": "ParentalControl.UI.WPF_RelayCommand.html", "cl": 29, "ucl": 0, "cal": 29, "tl": 76, "cb": 8, "tb": 8, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
@@ -396,9 +398,9 @@ var assemblies = [
       { "name": "ParentalControl.UI.WPF.SettingsSnapshot", "rp": "ParentalControl.UI.WPF_SettingsSnapshot.html", "cl": 36, "ucl": 0, "cal": 36, "tl": 72, "cb": 12, "tb": 12, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.ShippedSettings", "rp": "ParentalControl.UI.WPF_ShippedSettings.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 15, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.TrackingHistoryItem", "rp": "ParentalControl.UI.WPF_TrackingHistoryItem.html", "cl": 7, "ucl": 2, "cal": 9, "tl": 55, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.UserAccount", "rp": "ParentalControl.UI.WPF_UserAccount.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 48, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.UserAccount", "rp": "ParentalControl.UI.WPF_UserAccount.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 67, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.UserAccountViewModel", "rp": "ParentalControl.UI.WPF_UserAccountViewModel.html", "cl": 25, "ucl": 0, "cal": 25, "tl": 64, "cb": 10, "tb": 10, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.UserPreferences", "rp": "ParentalControl.UI.WPF_UserPreferences.html", "cl": 23, "ucl": 0, "cal": 23, "tl": 48, "cb": 8, "tb": 8, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.UserPreferences", "rp": "ParentalControl.UI.WPF_UserPreferences.html", "cl": 31, "ucl": 0, "cal": 31, "tl": 75, "cb": 10, "tb": 10, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.VisibilityConverter", "rp": "ParentalControl.UI.WPF_VisibilityConverter.html", "cl": 14, "ucl": 0, "cal": 14, "tl": 64, "cb": 15, "tb": 16, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "System.Text.RegularExpressions.Generated", "rp": "ParentalControl.UI.WPF_Generated.html", "cl": 152, "ucl": 28, "cal": 180, "tl": 567, "cb": 77, "tb": 108, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EF6850DA20066453E96F39122110869A5DB1D0F9AA10ED204E39B1D68CBA55DCFD__CustomNameRegex_0", "rp": "ParentalControl.UI.WPF__RegexGenerator_g_F6850DA20D204E39B1D68CBA55DCFD__CustomNameRegex_0.html", "cl": 33, "ucl": 4, "cal": 37, "tl": 174, "cb": 19, "tb": 28, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
@@ -429,19 +431,19 @@ var riskHotspots = [
       { "value": 20, "exceeded": true },
     ]},
   {
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.App", "reportPath": "ParentalControl.UI.WPF_App.html", "methodName": "OnStartup(System.Windows.StartupEventArgs)", "methodShortName": "OnStartup(...)", "fileIndex": 1, "line": 51,
+    "metrics": [
+      { "value": 210, "exceeded": true },
+      { "value": 14, "exceeded": false },
+    ]},
+  {
     "assembly": "ParentalControl", "class": "ParentalControl.Windows.WindowsRegistration", "reportPath": "ParentalControl_WindowsRegistration.html", "methodName": "OpenProfileForCleanup(System.String)", "methodShortName": "OpenProfileForCleanup(...)", "fileIndex": 0, "line": 176,
     "metrics": [
       { "value": 110, "exceeded": true },
       { "value": 10, "exceeded": false },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.App", "reportPath": "ParentalControl.UI.WPF_App.html", "methodName": "OnStartup(System.Windows.StartupEventArgs)", "methodShortName": "OnStartup(...)", "fileIndex": 1, "line": 51,
-    "metrics": [
-      { "value": 110, "exceeded": true },
-      { "value": 10, "exceeded": false },
-    ]},
-  {
-    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.MainWindow", "reportPath": "ParentalControl.UI.WPF_MainWindow.html", "methodName": "OnViewModelPropertyChanged(System.Object,System.ComponentModel.PropertyChangedEventArgs)", "methodShortName": "OnViewModelPropertyChanged(...)", "fileIndex": 1, "line": 53,
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.MainWindow", "reportPath": "ParentalControl.UI.WPF_MainWindow.html", "methodName": "OnViewModelPropertyChanged(System.Object,System.ComponentModel.PropertyChangedEventArgs)", "methodShortName": "OnViewModelPropertyChanged(...)", "fileIndex": 1, "line": 55,
     "metrics": [
       { "value": 110, "exceeded": true },
       { "value": 10, "exceeded": false },
@@ -460,6 +462,12 @@ var riskHotspots = [
     ]},
   {
     "assembly": "ParentalControl", "class": "ParentalControl.Windows.WindowsRegistration", "reportPath": "ParentalControl_WindowsRegistration.html", "methodName": "DeployToProtectedDirectoryAsync()", "methodShortName": "DeployToProtectedDirectoryAsync()", "fileIndex": 0, "line": 289,
+    "metrics": [
+      { "value": 72, "exceeded": true },
+      { "value": 8, "exceeded": false },
+    ]},
+  {
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.Desktop.WindowTitleBar", "reportPath": "ParentalControl.UI.WPF_WindowTitleBar.html", "methodName": "Apply(System.Windows.Window)", "methodShortName": "Apply(...)", "fileIndex": 0, "line": 22,
     "metrics": [
       { "value": 72, "exceeded": true },
       { "value": 8, "exceeded": false },
@@ -496,6 +504,18 @@ var riskHotspots = [
     ]},
   {
     "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.Desktop.ConfirmationDialog", "reportPath": "ParentalControl.UI.WPF_ConfirmationDialog.html", "methodName": ".ctor(System.String,System.String,System.String,System.String,System.String,System.Boolean)", "methodShortName": ".ctor(...)", "fileIndex": 1, "line": 18,
+    "metrics": [
+      { "value": 42, "exceeded": true },
+      { "value": 6, "exceeded": false },
+    ]},
+  {
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.Desktop.WindowsThemeService", "reportPath": "ParentalControl.UI.WPF_WindowsThemeService.html", "methodName": "get_IsSystemDark()", "methodShortName": "get_IsSystemDark()", "fileIndex": 0, "line": 32,
+    "metrics": [
+      { "value": 42, "exceeded": true },
+      { "value": 6, "exceeded": false },
+    ]},
+  {
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.Desktop.WindowsThemeService", "reportPath": "ParentalControl.UI.WPF_WindowsThemeService.html", "methodName": "Apply(ParentalControl.UI.WPF.AppTheme)", "methodShortName": "Apply(...)", "fileIndex": 0, "line": 44,
     "metrics": [
       { "value": 42, "exceeded": true },
       { "value": 6, "exceeded": false },

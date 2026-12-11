@@ -6,7 +6,7 @@
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Background="{StaticResource SurfaceBrush}"
+        Background="{DynamicResource SurfaceBrush}"
         FontFamily="Segoe UI"
         FontSize="13"
         TextOptions.TextFormattingMode="Display">
@@ -20,13 +20,13 @@
                FontSize="18"
                FontWeight="SemiBold"
                TextWrapping="Wrap"
-               Foreground="{StaticResource TextBrush}"/>
+               Foreground="{DynamicResource TextBrush}"/>
     <TextBlock x:Name="MessageText"
                Grid.Row="1"
                Margin="0,10,0,24"
                TextWrapping="Wrap"
                LineHeight="20"
-               Foreground="{StaticResource TextBrush}"/>
+               Foreground="{DynamicResource TextBrush}"/>
     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
       <Button x:Name="ConfirmButton" Click="Confirm_Click" Margin="0,0,8,0"/>
       <Button x:Name="SecondaryButton" Click="Secondary_Click" Margin="0,0,8,0" Visibility="Collapsed"/>

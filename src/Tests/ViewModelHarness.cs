@@ -33,12 +33,14 @@ internal sealed class ViewModelHarness : IDisposable
     public FakeSession Session { get; } = new();
     public FakeAccounts Accounts { get; } = new();
     public FakeDnsProbe Dns { get; } = new();
+    public FakeTheme Theme { get; } = new();
     public FakeHistory? History { get; set; }
     public FakeMaintenance? Maintenance { get; set; }
     public Func<string>? ResolveSettingsPath { get; set; }
     // The settings shipped with the interface, as JSON; none by default.
     public string? DefaultSettings { get; set; }
     public string? StartupLanguage { get; set; }
+    public string? StartupTheme { get; set; }
     public bool CanModify { get; set; } = true;
     public DateTimeOffset Now { get; set; } = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
     public Func<TimeSpan, CancellationToken, Task> Delay { get; set; }
@@ -56,8 +58,10 @@ internal sealed class ViewModelHarness : IDisposable
             Session = Session,
             Accounts = Accounts,
             Preferences = new UserPreferences(PreferencesPath),
+            Theme = Theme,
             DnsProbe = Dns,
             StartupLanguage = StartupLanguage,
+            StartupTheme = StartupTheme,
             CanModifySettings = path => CanModify && InstallationPaths.CanModifySettings(path),
             CreateMaintenance = options =>
                 (ITrackingMaintenanceService?)Maintenance ?? new TrackingMaintenanceService(options),
@@ -214,17 +218,39 @@ internal sealed class FakeSession : IDesktopSession
     public bool IsElevated { get; set; }
     public bool RestartResult { get; set; }
     public string? RestartLanguage { get; private set; }
+    public string? RestartTheme { get; private set; }
     public bool ShutdownCalled { get; private set; }
 
-    public bool RestartAsAdministrator(string language)
+    public bool RestartAsAdministrator(string language, string theme)
     {
         RestartLanguage = language;
+        RestartTheme = theme;
         return RestartResult;
     }
 
     public void Shutdown()
     {
         ShutdownCalled = true;
+    }
+}
+
+// The Windows app mode, which a test can switch while the interface is open.
+internal sealed class FakeTheme : IThemeService
+{
+    public bool IsSystemDark { get; set; }
+    public List<AppTheme> Applied { get; } = [];
+
+    public event EventHandler? SystemThemeChanged;
+
+    public void Apply(AppTheme theme)
+    {
+        Applied.Add(theme);
+    }
+
+    public void ChangeSystemTheme(bool dark)
+    {
+        IsSystemDark = dark;
+        SystemThemeChanged?.Invoke(this, EventArgs.Empty);
     }
 }
 

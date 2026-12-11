@@ -426,9 +426,9 @@ La base SQLite, las migraciones SQL y la recuperación están descritas en
 
 ## SAST y cobertura
 
-La última medición con Cobertura indica 371 pruebas funcionales y 11 SAST aprobadas,
-con 86,1 % de líneas y 78,0 % de ramas cubiertas en todo el código de producción, y 93,3 % de
-líneas y 83,6 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
+La última medición con Cobertura indica 374 pruebas funcionales y 11 SAST aprobadas,
+con 85,6 % de líneas y 77,2 % de ramas cubiertas en todo el código de producción, y 93,4 % de
+líneas y 83,7 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
 `App.xaml.cs`, `MainWindow.xaml.cs`, la carpeta `src/UI.WPF/Desktop/` y `WindowsRegistration.cs`),
 como en SonarCloud y Codecov.
 Consultar [docs/README.coverage.es.md](docs/README.coverage.es.md) y
@@ -447,7 +447,7 @@ Componentes principales:
 - `TrackingWorker`: 80,5% líneas.
 
 En el código comprobable se alcanzan ambos objetivos; en todo el código de producción las líneas
-superan el 80 % y las ramas quedan en el 78,0 %: el resto requiere pruebas de integración Windows
+superan el 80 % y las ramas quedan en el 77,2 %: el resto requiere pruebas de integración Windows
 para instalador, firewall, servicio y ventanas WPF.
 
 Informes de cobertura:
@@ -473,8 +473,9 @@ La interfaz tiene cuatro páginas: Resumen, Protección, Historial y Configuraci
 mantenimiento del historial. Los cambios se guardan de forma explícita con **Guardar y aplicar**
 (Ctrl+S) y la protección los aplica sin reinicios, confirmándolo en la barra de mensajes. Sin
 permisos de administrador la configuración es de solo lectura, con el botón **Reiniciar como
-administrador**. El idioma (italiano, inglés, español o francés) es una preferencia personal de cada
-usuario de Windows y no modifica `appsettings.json`. En **Configuración > Usuarios del equipo** se
+administrador**. El idioma (italiano, inglés, español o francés) y el tema (igual que Windows,
+claro u oscuro) son preferencias personales de cada usuario de Windows y no modifican
+`appsettings.json`. En **Configuración > Usuarios del equipo** se
 eligen las cuentas exentas del filtro y el bloqueo del DNS cifrado de los navegadores, en la página
 Protección las categorías bloqueadas también para las cuentas exentas, y el historial indica el
 usuario de cada bloqueo.
@@ -498,6 +499,10 @@ usuario de cada bloqueo.
 ![Usuarios del equipo WPF](docs/screenshots/ui-users.png)
 
 ![Mantenimiento WPF](docs/screenshots/ui-maintenance.png)
+
+**Tema oscuro**
+
+![Resumen WPF con el tema oscuro](docs/screenshots/ui-dashboard-dark.png)
 
 ## Dependencias
 

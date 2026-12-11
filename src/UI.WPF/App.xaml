@@ -4,6 +4,8 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
+        <!-- Replaced at run time by Themes/Dark.xaml when the dark theme is chosen. -->
+        <ResourceDictionary Source="Themes/Light.xaml"/>
         <ResourceDictionary Source="Styles.xaml"/>
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>

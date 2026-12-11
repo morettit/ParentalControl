@@ -32,21 +32,21 @@ Mesure du 2026-12-11.
 
 | Métrique | Résultat |
 |---|---:|
-| Couverture de lignes | 86,1 % |
-| Couverture de branches | 78,0 % |
-| Lignes couvertes | 4982 sur 5781 |
-| Branches couvertes | 1765 sur 2260 |
-| Méthodes couvertes | 882 sur 956 (92,2 %) |
-| Couverture de lignes sans code d'intégration | 93,3 % |
-| Couverture de branches sans code d'intégration | 83,6 % |
-| Tests | 371 fonctionnels + 11 SAST |
+| Couverture de lignes | 85,6 % |
+| Couverture de branches | 77,2 % |
+| Lignes couvertes | 5033 sur 5874 |
+| Branches couvertes | 1784 sur 2310 |
+| Méthodes couvertes | 896 sur 976 (91,8 %) |
+| Couverture de lignes sans code d'intégration | 93,4 % |
+| Couverture de branches sans code d'intégration | 83,7 % |
+| Tests | 374 fonctionnels + 11 SAST |
 
 Le code d'intégration exclu, comme dans SonarCloud et Codecov, est `Program.cs`, `App.xaml.cs`,
 `MainWindow.xaml.cs`, le dossier `src/UI.WPF/Desktop/` et `WindowsRegistration.cs`. Les
 adaptateurs de l'interface ne font que relier fenêtres, dialogues et processus Windows : la logique
 se trouve dans `MainViewModel` et ses classes d'aide, vérifiées par les tests. Avec les seules
 exclusions précédentes (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`), la couverture est
-de 90,2 % des lignes et 80,5 % des branches.
+de 89,6 % des lignes et 79,6 % des branches.
 
 | Assembly | Couverture de lignes |
 |---|---:|
@@ -54,7 +54,7 @@ de 90,2 % des lignes et 80,5 % des branches.
 | ParentalControl.Configuration | 100,0 % |
 | ParentalControl.Management | 99,0 % |
 | ParentalControl.Tracking | 91,8 % |
-| ParentalControl.UI.WPF | 87,1 % |
+| ParentalControl.UI.WPF | 85,9 % |
 
 | Composant | Couverture de lignes |
 |---|---:|
@@ -68,7 +68,7 @@ de 90,2 % des lignes et 80,5 % des branches.
 | TrackingWorker | 80,5 % |
 
 Le seuil de 80 % est atteint pour les lignes sur tout le code de production et, en excluant le
-code d'intégration, aussi pour les branches ; sur tout le code, les branches sont à 78,0 %.
+code d'intégration, aussi pour les branches ; sur tout le code, les branches sont à 77,2 %.
 
 ## Rapports
 

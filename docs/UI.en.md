@@ -9,6 +9,7 @@
 - [Saving and applying the settings](#saving-and-applying-the-settings)
 - [Read-only mode and permissions](#read-only-mode-and-permissions)
 - [Language](#language)
+- [Theme](#theme)
 - [Keyboard and accessibility](#keyboard-and-accessibility)
 - [Architecture](#architecture)
 - [Tests](#tests)
@@ -25,7 +26,7 @@ The window has four pages, opened from the side menu or with Ctrl+1…Ctrl+4:
 | Overview | protection state and activity of the last 7 days |
 | Protection | categories and sites to block |
 | History | blocked sites, with filters and export |
-| Settings | list refresh, filtered users, advanced values and history maintenance |
+| Settings | list refresh, theme, filtered users, advanced values and history maintenance |
 
 At the bottom the message bar shows the result of the last operation, with a different icon for
 information, confirmations, warnings and errors, and the path of the settings file in use.
@@ -123,6 +124,7 @@ connection: browsing it never creates backups or modifies the database.
 ![WPF settings](screenshots/ui-settings.png)
 
 - **General**: how many minutes between list downloads (5 to 1440).
+- **Appearance**: the interface theme, personal like the language ([Theme](#theme)).
 - **Computer users**: the enabled accounts of the computer, each with a Filtered/Exempt switch; the
   account running the interface is marked *Your account*. A new account is filtered until it is
   made exempt. An exempt account that no longer exists stays in the list as *No longer on this
@@ -247,6 +249,30 @@ Locale metadata takes precedence over `ParentalControl.Ui.Languages`. Relative i
 in the installation folder and then in `Assets/Flags`; missing images fall back to the default
 globe.
 
+## Theme
+
+**Settings > Appearance** chooses the interface theme: **Same as Windows** (default), **Light** or
+**Dark**. Like the language, it is a personal preference of each Windows user, saved in
+`%LOCALAPPDATA%\ParentalControl\ui-preferences.json`: it applies straight away, without
+**Save and apply**, can be changed in read-only mode too and does not change `appsettings.json`.
+At start-up the theme is chosen in this order:
+
+1. the `--ui-theme <system|light|dark>` argument (used when restarting as administrator);
+2. the user preference;
+3. **Same as Windows**.
+
+**Same as Windows** follows the app mode chosen in Windows
+(**Settings > Personalisation > Colours**), also when it changes while the window is open. With the
+dark theme the title bar of the window turns dark too.
+
+![WPF overview in the dark theme](screenshots/ui-dashboard-dark.png)
+
+The colours are in `src/UI.WPF/Themes/Light.xaml` and `Themes/Dark.xaml`, with the same keys: the
+styles use them through `DynamicResource`, so changing theme only replaces the colour dictionary.
+The dark theme is composed rather than inverted: the panels are lighter than the page and the
+accent becomes a light fill with dark text. In both themes text keeps a contrast of at least 4.5:1,
+and borders, icons and focus indicators at least 3:1.
+
 ## Keyboard and accessibility
 
 | Keys | Action |
@@ -273,9 +299,9 @@ globe.
 flowchart LR
     subgraph UI["ParentalControl.UI.WPF"]
         Window["MainWindow (glue only)"]
-        ViewModel["MainViewModel<br/>Settings · Protection · History"]
+        ViewModel["MainViewModel<br/>Settings · Protection · History · Theme"]
         Services["MainViewModelServices"]
-        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>DesktopComposition"]
+        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>WindowsThemeService · WindowTitleBar<br/>DesktopComposition"]
         Preferences["UserPreferences"]
     end
 
@@ -289,7 +315,7 @@ flowchart LR
 
     Window --> ViewModel
     ViewModel --> Services
-    Desktop -->|dialogs, session and accounts| Services
+    Desktop -->|dialogs, session, accounts and theme| Services
     Services --> Preferences
     Services --> TaskService
     Services --> Probe
@@ -301,10 +327,11 @@ flowchart LR
     Maintenance --> SQLite
 ```
 
-`MainViewModel` is split into partial files (settings, users, protection state, history, screenshot
-capture) and receives everything that touches the computer from `MainViewModelServices`: settings
-file, CLI, dialogs, Windows session, computer accounts, preferences, DNS probe, clock and waits.
-`MainWindow.xaml.cs` only contains glue: closing, focus, language and live region.
+`MainViewModel` is split into partial files (settings, users, theme, protection state, history,
+screenshot capture) and receives everything that touches the computer from
+`MainViewModelServices`: settings file, CLI, dialogs, Windows session, computer accounts,
+preferences, Windows theme, DNS probe, clock and waits.
+`MainWindow.xaml.cs` only contains glue: closing, focus, language, title bar and live region.
 
 ```mermaid
 sequenceDiagram
@@ -343,6 +370,7 @@ classDiagram
     class IUserDialogs
     class IDesktopSession
     class IUserAccounts
+    class IThemeService
     class UserPreferences
     class CategorySettingViewModel
     class UserAccountViewModel
@@ -353,6 +381,7 @@ classDiagram
     MainViewModelServices --> IUserDialogs
     MainViewModelServices --> IDesktopSession
     MainViewModelServices --> IUserAccounts
+    MainViewModelServices --> IThemeService
     MainViewModelServices --> UserPreferences
     MainViewModel --> CategorySettingViewModel
     MainViewModel --> UserAccountViewModel
@@ -368,6 +397,10 @@ processes, uses the network or the user profile, and files are created in tempor
 test checks that every text used by the XAML and the view model exists in all four languages and
 that no text has accented letters damaged by a wrong encoding.
 
+The two themes are checked the same way: they define the same colours with the required contrast,
+and the styles of tooltips, menus, the calendar and scroll bars, which the screenshots do not show,
+build without errors.
+
 Only the thin desktop adapters are excluded from coverage, as in SonarCloud and Codecov:
 `App.xaml.cs`, `MainWindow.xaml.cs` and the `src/UI.WPF/Desktop/` folder.
 
@@ -375,5 +408,8 @@ Screenshots are regenerated with sample data, without reading or changing the co
 
 ```powershell
 .\ParentalControl.UI.WPF.exe --capture-ui --capture-tab <dashboard|protezione|cronologia|impostazioni|utenti|manutenzione> `
-  --capture-output <file.png> --ui-language en-GB
+  --capture-output <file.png> --ui-language en-GB [--ui-theme dark]
 ```
+
+Screenshots ignore the preferences and the Windows theme of the computer that captures them: they
+are light unless `--ui-theme dark` is passed, as for `ui-dashboard-dark.png`.

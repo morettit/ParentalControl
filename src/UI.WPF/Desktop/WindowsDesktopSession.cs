@@ -18,7 +18,7 @@ public sealed class WindowsDesktopSession : IDesktopSession
         }
     }
 
-    public bool RestartAsAdministrator(string language)
+    public bool RestartAsAdministrator(string language, string theme)
     {
         var executable = Environment.ProcessPath
             ?? throw new InvalidOperationException("The path of the running application is unknown.");
@@ -27,7 +27,7 @@ public sealed class WindowsDesktopSession : IDesktopSession
             using var process = Process.Start(new ProcessStartInfo
             {
                 FileName = executable,
-                Arguments = $"--ui-language {language}",
+                Arguments = $"--ui-language {language} --ui-theme {theme}",
                 WorkingDirectory = AppContext.BaseDirectory,
                 UseShellExecute = true,
                 Verb = "runas"
