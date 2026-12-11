@@ -62,6 +62,10 @@ public sealed class UserFilterOptions
     // Categories also blocked for exempt users; ManualCategory stands for the sites added by hand.
     public string[] Everyone { get; set; } = [];
 
+    // For the filtered accounts the protection sets the browser policies that turn off secure
+    // DNS (DNS over HTTPS) and the Tor windows of Brave, which would bypass the DNS filter.
+    public bool LockBrowsers { get; set; } = true;
+
     public bool HasExemptions => Exempt.Any(user => !string.IsNullOrWhiteSpace(user.Sid));
 
     public bool IsExempt(string? sid)

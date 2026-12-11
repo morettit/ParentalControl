@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Data;
+using Microsoft.Extensions.Configuration;
+using ParentalControl.Configuration;
 using ParentalControl.UI.WPF;
 using ParentalControl.UI.WPF.Localization;
 
@@ -81,6 +83,22 @@ public sealed class UiHelperTests
 
         UiStrings.Apply("en-US");
         Assert.Equal("Gambling", CategoryCatalog.GetDisplayName("gambling"));
+    }
+
+    // An installed interface offers the categories added by an update from the settings built
+    // into it, so they must list every predefined category, with its lists.
+    [Fact]
+    public void ShippedSettings_ListEveryPredefinedCategory()
+    {
+        using var stream = ShippedSettings.Open();
+        Assert.NotNull(stream);
+        var options = new ConfigurationBuilder()
+            .AddJsonStream(stream)
+            .Build()
+            .GetSection(ProtectionOptions.SectionName)
+            .Get<ProtectionOptions>()!;
+
+        Assert.All(CategoryCatalog.PredefinedKeys, key => Assert.NotEmpty(options.CategoryLists[key].Urls));
     }
 
     [Fact]
@@ -226,6 +244,8 @@ public sealed class UiHelperTests
             different.SymmetricExceptWith(texts.Keys);
             Assert.True(different.Count == 0, $"{culture} keys differ: {string.Join(", ", different)}");
             Assert.All(texts, entry => Assert.False(string.IsNullOrWhiteSpace(entry.Value), $"{culture}: {entry.Key}"));
+            // Saved with the wrong encoding, accented letters turn into question marks.
+            Assert.All(texts, entry => Assert.DoesNotMatch(@"\p{L}\?\p{L}|\uFFFD", entry.Value));
         }
 
         var used = new HashSet<string>(StringComparer.Ordinal);
@@ -261,7 +281,11 @@ public sealed class UiHelperTests
             used.Add($"CategoryDescription.{key}");
         }
         used.Add("CategoryName.configured");
-        foreach (var field in new[] { "RefreshIntervalText", "UpstreamDns", "DatabasePath", "BackupDirectory", "BackupCountText" })
+        foreach (var field in new[]
+                 {
+                     "RefreshIntervalText", "UpstreamDns", "DatabasePath", "BackupDirectory", "BackupCountText",
+                     "UserFilterMode", "SitesForEveryone", "LockBrowsers"
+                 })
         {
             used.Add($"Field.{field}");
         }

@@ -76,6 +76,7 @@ e un nome tradotto nella lingua dell'interfaccia:
 | `gambling` | Gioco d'azzardo | sì |
 | `malware` | Siti pericolosi | sì |
 | `fakenews` | Notizie false | sì |
+| `bypass` | Elusione del filtro (DNS crittografato, VPN, proxy e Tor) | sì |
 | `social` | Social network | no |
 | `tracking` | Telemetria Microsoft (dati di utilizzo di Windows e Office) | no |
 
@@ -86,8 +87,10 @@ predefinite (compresa `configured`, usata per i siti aggiunti a mano). Una categ
 avere almeno un elenco.
 
 Tutte le categorie sono disattivate per impostazione predefinita. **Usa le categorie consigliate**
-(e **Scegli cosa bloccare** nella panoramica) attiva le quattro categorie consigliate senza
-salvarle: la scelta diventa effettiva solo con **Salva e applica**.
+(e **Scegli cosa bloccare** nella panoramica) attiva le cinque categorie consigliate senza
+salvarle: la scelta diventa effettiva solo con **Salva e applica**. Una categoria predefinita
+aggiunta da un aggiornamento compare spenta, con i suoi elenchi, anche se il file delle impostazioni
+è di una versione precedente.
 
 Il dettaglio di ogni categoria ha anche **Blocca anche per gli utenti esenti**: la categoria, se
 attiva, viene bloccata anche per gli account esenti dal filtro (vedi [Impostazioni](#impostazioni)).
@@ -132,6 +135,16 @@ con una connessione in sola lettura: consultarla non crea backup e non modifica 
   il computer* (predefinito) oppure *Filtra finché è collegato un utente filtrato*, che con il
   cambio rapido utente filtra anche i genitori finché la sessione di un figlio resta aperta. Il
   funzionamento è descritto in [Utenti filtrati](../README.md#utenti-filtrati).
+  **Blocca il DNS sicuro dei browser per gli account filtrati** (attivo per impostazione
+  predefinita) disattiva il DNS crittografato di Chrome, Edge, Firefox, Brave e Vivaldi negli
+  account filtrati. Con la protezione installata, sotto l'interruttore compaiono gli account per cui
+  il blocco è già applicato (oppure *Si applica quando un account filtrato accede a Windows*), i
+  browser trovati e, con un avviso, quelli che non accettano criteri, come Opera, che si fermano solo
+  con la categoria Elusione del filtro ([DNS crittografato e VPN](../README.md#dns-crittografato-e-vpn)).
+  Un errore elenca gli account per cui il blocco non si è potuto applicare.
+
+![Utenti del computer WPF](screenshots/ui-users.png)
+
 - **Avanzate** (sezione richiudibile): server DNS a cui inoltrare le richieste consentite
   (indirizzo IP con porta facoltativa, diverso dal filtro locale), file della cronologia e cartella
   dei backup con **Sfoglia…**, numero di backup da conservare (da 1 a 365) e **Ripristina i valori
@@ -357,7 +370,7 @@ Tutta la logica dell'interfaccia è nel view model e nelle classi di supporto, v
 `MainViewModelTests` e `UiHelperTests` con servizi simulati: nessun test apre finestre, avvia
 processi elevati, usa la rete o il profilo dell'utente, e i file vengono creati in cartelle
 temporanee. Un test controlla che ogni testo usato da XAML e view model esista in tutte e quattro
-le lingue.
+le lingue e che nessun testo abbia lettere accentate rovinate da una codifica sbagliata.
 
 Restano esclusi dalla copertura, come in SonarCloud e Codecov, solo gli adattatori sottili verso il
 desktop: `App.xaml.cs`, `MainWindow.xaml.cs` e la cartella `src/UI.WPF/Desktop/`.
@@ -365,6 +378,6 @@ desktop: `App.xaml.cs`, `MainWindow.xaml.cs` e la cartella `src/UI.WPF/Desktop/`
 Gli screenshot si rigenerano con dati di esempio, senza leggere né modificare il computer:
 
 ```powershell
-.\ParentalControl.UI.WPF.exe --capture-ui --capture-tab <dashboard|protezione|cronologia|impostazioni|manutenzione> `
+.\ParentalControl.UI.WPF.exe --capture-ui --capture-tab <dashboard|protezione|cronologia|impostazioni|utenti|manutenzione> `
   --capture-output <file.png> --ui-language it-IT
 ```

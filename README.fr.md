@@ -38,12 +38,15 @@ ParentalControl est une application Windows C#/.NET 10 qui :
 - bloque les domaines dans le fichier Windows `hosts` ;
 - filtre selon l'utilisateur Windows : les comptes exemptés, comme ceux des parents, ne sont pas
   filtrés, sauf pour les catégories bloquées pour tous ;
+- désactive le DNS chiffré des navigateurs dans les comptes filtrés et propose une catégorie pour
+  les services qui contournent le filtre (DNS chiffré, VPN, proxy et Tor) ;
 - s'exécute comme service Windows ou tâche planifiée au démarrage ;
 - fournit un proxy DNS TCP/UDP local pour le suivi des domaines bloqués ;
 - conserve les événements récents et les compteurs agrégés dans SQLite embarqué.
 
 Le mécanisme `hosts` ne bloque pas les adresses IP partagées et ne constitue pas un filtre
-professionnel complet. Les VPN et les DNS chiffrés peuvent contourner les protections.
+professionnel complet. Les VPN et les DNS chiffrés peuvent contourner les protections :
+[DNS chiffré et VPN](#dns-chiffré-et-vpn) décrit comment la protection les contre.
 
 ## Configuration
 
@@ -66,7 +69,8 @@ Configurer `appsettings.json` :
     "Users": {
       "Mode": "ActiveSession",
       "Exempt": [],
-      "Everyone": []
+      "Everyone": [],
+      "LockBrowsers": true
     },
     "Tracking": {
       "Enabled": true,
@@ -119,7 +123,8 @@ en est exempté, comme **Paramètres > Utilisateurs de l'ordinateur** dans l'int
   "Exempt": [
     { "Sid": "S-1-5-21-1111111111-2222222222-3333333333-1001", "Name": "Maman" }
   ],
-  "Everyone": [ "malware", "configured" ]
+  "Everyone": [ "malware", "configured" ],
+  "LockBrowsers": true
 }
 ```
 
@@ -130,6 +135,8 @@ en est exempté, comme **Paramètres > Utilisateurs de l'ordinateur** dans l'int
 - `Mode` : avec `ActiveSession` (par défaut), seule compte la personne qui utilise l'ordinateur,
   c'est-à-dire l'utilisateur de la session active ; avec `AnySession`, les blocages restent tant
   qu'un compte filtré est connecté, même dans une session en arrière-plan.
+- `LockBrowsers` : avec `true` (par défaut), la protection désactive le DNS chiffré des
+  navigateurs dans les comptes filtrés (voir [DNS chiffré et VPN](#dns-chiffré-et-vpn)).
 
 La protection vérifie les utilisateurs connectés toutes les 2 secondes. Quand les utilisateurs pris
 en compte par le mode sont tous exemptés, le filtre DNS bloque seulement les catégories de
@@ -139,13 +146,51 @@ DNS de Windows est vidé. Le fichier `hosts` s'applique à tous les comptes : av
 exempté, il ne contient que les catégories de `Everyone`, et le filtre DNS bloque les autres. Sans
 compte exempté, rien ne change. Sans entrées dans le fichier `hosts`, ces autres catégories ne
 dépendent que du filtre DNS : un navigateur dans lequel l'utilisateur active le DNS chiffré (DNS
-over HTTPS) ne l'interroge pas et les contourne ; il vaut donc mieux le désactiver avec les
-stratégies du navigateur.
+over HTTPS) ne l'interroge pas et les contournerait ; c'est pourquoi la protection le désactive
+dans les navigateurs des comptes filtrés.
 
 Windows n'indique pas au filtre DNS quel compte a envoyé une requête : avec le changement rapide
 d'utilisateur et `ActiveSession`, les programmes restés ouverts dans la session en arrière-plan
 d'un compte filtré suivent les règles de la personne qui utilise l'ordinateur. `AnySession` évite
 ce cas, mais filtre aussi les comptes exemptés jusqu'à la fermeture de cette session.
+
+### DNS chiffré et VPN
+
+Un navigateur avec le DNS chiffré (DNS over HTTPS, DoH) activé, un VPN ou un proxy n'interrogent
+pas le filtre DNS local et contourneraient les blocages. La protection ferme ces brèches à trois
+niveaux :
+
+- **Stratégies des navigateurs.** Avec `Users.LockBrowsers` activé (par défaut), la protection
+  écrit dans le profil de chaque compte filtré, sous `HKEY_USERS\<SID>\Software\Policies`, les
+  stratégies qui désactivent le DNS chiffré de Chrome, Edge, Brave, Vivaldi et Chromium
+  (`DnsOverHttpsMode` = `off`) et de Firefox (`DNSOverHTTPS` avec `Enabled` = 0 et `Locked` = 1),
+  ainsi que les fenêtres Tor de Brave (`TorDisabled` = 1). Les stratégies valent aussi pour les
+  navigateurs installés plus tard, qui indiquent être gérés par une organisation. Le profil d'un
+  compte n'est disponible que pendant que le compte est connecté : la protection le vérifie toutes
+  les 5 secondes, remet les valeurs supprimées et fait siennes, en lecture seule pour le compte,
+  les clés des stratégies, y compris celles qui existaient déjà. Un compte n'est considéré comme
+  verrouillé que lorsque toutes les stratégies sont en place.
+- **Catégorie Contournement du filtre** (`bypass`). Bloque les serveurs connus de DNS chiffré, de
+  VPN, de proxy et de Tor (liste HaGeZi `doh-vpn-proxy-bypass`). C'est l'une des catégories
+  recommandées et la seule défense pour les navigateurs qui n'acceptent pas de stratégies, comme
+  Opera, et pour les autres applications.
+- **Firefox.** Le proxy répond à tous les comptes que le nom `use-application-dns.net` n'existe pas
+  (`NXDOMAIN`), sans l'enregistrer dans l'historique : Firefox n'active donc pas le DNS chiffré de
+  lui-même.
+
+Les comptes exemptés ne reçoivent pas de stratégies. Quand un compte devient exempté ou que
+`LockBrowsers` est désactivé, la protection n'annule que ses propres modifications et rétablit les
+valeurs et autorisations précédentes, en 5 secondes ou à la prochaine connexion du compte. Les
+modifications sont notées dans `browser-policies.json` à côté des paramètres, et la désinstallation
+les annule aussi dans les comptes non connectés. **Paramètres > Utilisateurs de l'ordinateur**
+indique les comptes déjà protégés, ceux où le verrouillage n'a pas pu être appliqué, les
+navigateurs trouvés et ceux qui n'acceptent pas de stratégies.
+
+Quelques limites demeurent : un service DoH joignable uniquement par adresse IP ne passe pas par le
+DNS et n'est pas bloqué ; les comptes des enfants doivent être des comptes standard, car un
+administrateur peut modifier les stratégies ; un utilisateur expert qui modifie son propre registre
+pourrait suspendre les stratégies pendant quelques secondes, jusqu'à ce que la protection les
+rétablisse, et si elle ne parvient pas à les appliquer, l'interface le signale.
 
 ## Sources supplémentaires
 
@@ -154,7 +199,8 @@ ce cas, mais filtre aussi les comptes exemptés jusqu'à la fermeture de cette s
 - **OISD NSFW** : liste NSFW publique avec prise en charge des wildcards.
 - **ShadowWhisperer BlockLists** : liste thématique pour les jeux d'argent.
 - **HaGeZi DNS Blocklists** : listes maintenues pour les menaces, le gambling, les réseaux sociaux,
-  les arnaques et le tracking Microsoft.
+  les arnaques, le contournement du filtre (DNS chiffré, VPN, proxy et Tor) et le tracking
+  Microsoft.
 - **hMirror/URLhaus** : miroir public des données URLhaus.
 
 Ces sources restent désactivées tant que leurs entrées ne définissent pas `Enabled: true`.
@@ -195,7 +241,9 @@ ralentir les autres résolutions. Les requêtes bloquées reçoivent `0.0.0.0` (
 ou une réponse vide pour les autres types. Tant que seuls des comptes exemptés sont à l'ordinateur,
 le proxy ne bloque que les catégories bloquées pour tous (voir
 [Utilisateurs filtrés](#utilisateurs-filtrés)) et, quand les règles changent, vide le cache DNS de
-Windows avec `ipconfig /flushdns`.
+Windows avec `ipconfig /flushdns`. Le nom `use-application-dns.net` reçoit toujours `NXDOMAIN`,
+pour tous les comptes et sans être enregistré, afin que Firefox n'active pas le DNS chiffré de
+lui-même (voir [DNS chiffré et VPN](#dns-chiffré-et-vpn)).
 
 Le proxy reste actif avec `Tracking.Enabled = false`, car Windows résout tous les noms via
 `127.0.0.1` ; dans ce cas, les tentatives bloquées ne sont pas enregistrées. Une source de
@@ -254,6 +302,18 @@ classDiagram
     class WindowsUserSessions {
         +GetSessions()
     }
+    class BrowserPolicyMonitor {
+        +ExecuteAsync()
+        +Refresh()
+    }
+    class BrowserPolicyManager {
+        +Refresh()
+        +RemoveAll()
+    }
+    class RegistryUserProfiles {
+        +Open()
+        +MachineBrowsers()
+    }
     class SQLiteTrackingStore {
         +InitializeAsync()
         +OpenReadOnlyAsync()
@@ -285,6 +345,11 @@ classDiagram
     UserFilterMonitor --> WindowsUserSessions
     UserFilterMonitor --> UserFilterPolicy
     UserFilterMonitor --> TrackingWorker
+    ProtectionSettingsMonitor <-- BrowserPolicyMonitor
+    BrowserPolicyMonitor --> WindowsUserSessions
+    BrowserPolicyMonitor --> BrowserPolicyManager
+    BrowserPolicyManager --> RegistryUserProfiles
+    WindowsRegistration --> BrowserPolicyManager
     TrackingWorker --> SQLiteTrackingStore
     SQLiteTrackingStore --> SQLiteRecoveryService
 ```
@@ -303,6 +368,9 @@ flowchart TD
     Mapping["Crée le mapping domaine/catégorie"]
     DNS["Écoute DNS UDP/TCP"]
     Users["Toutes les 2 secondes : utilisateurs connectés\n-> catégories en vigueur"]
+    Browsers["Toutes les 5 secondes : stratégies des navigateurs\ndans les comptes filtrés connectés"]
+    Canary{"use-application-dns.net ?"}
+    NameError["Répond NXDOMAIN\nsans l'enregistrer"]
     Decision{"Domaine bloqué pour\nla personne à l'ordinateur ?"}
     Block["Répond 0.0.0.0 ou ::\nMet l'événement en file avec l'utilisateur"]
     Forward["Transfère au DNS amont"]
@@ -315,8 +383,11 @@ flowchart TD
     Start --> Cached --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
     Start --> Users
+    Start --> Browsers
     Users -.->|catégories en vigueur| Decision
-    DNS --> Decision
+    DNS --> Canary
+    Canary -->|Oui| NameError --> DNS
+    Canary -->|Non| Decision
     Decision -->|Oui| Block --> DNS
     Decision -->|Non| Forward --> DNS
     Start --> Open --> Write
@@ -342,11 +413,11 @@ src/Tests/
 src/Tests.SAST/
 ```
 
-- `Application` : point d'entrée, configuration, commandes CLI, orchestration et utilisateurs
-  filtrés ;
+- `Application` : point d'entrée, configuration, commandes CLI, orchestration, utilisateurs
+  filtrés et stratégies des navigateurs ;
 - `Blocklists` : téléchargement, analyse, cache et composition des listes ;
-- `Windows` : hosts, nettoyage des anciennes règles de pare-feu, processus, utilisateurs connectés
-  et déploiement ;
+- `Windows` : hosts, nettoyage des anciennes règles de pare-feu, processus, utilisateurs connectés,
+  registre des profils utilisateur et déploiement ;
 - `Configuration` : options typées ;
 - `Management` : services de l'interface et résolution sûre des outils système ;
 - `Tracking` : proxy DNS local, messages DNS, SQLite et retention ;
@@ -359,9 +430,9 @@ La base SQLite, les migrations SQL et le recovery sont décrits dans
 
 ## SAST et couverture
 
-La dernière mesure avec Cobertura indique 329 tests fonctionnels et 11 tests SAST réussis,
-avec 86,8 % de couverture des lignes et 77,6 % des branches sur tout le code de production, et
-94,2 % des lignes et 83,5 % des branches en excluant le code d'intégration non testable
+La dernière mesure avec Cobertura indique 369 tests fonctionnels et 11 tests SAST réussis,
+avec 86,1 % de couverture des lignes et 78,0 % des branches sur tout le code de production, et
+93,3 % des lignes et 83,5 % des branches en excluant le code d'intégration non testable
 (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, le dossier `src/UI.WPF/Desktop/` et
 `WindowsRegistration.cs`), comme dans SonarCloud et Codecov.
 Voir [docs/README.coverage.fr.md](docs/README.coverage.fr.md) et
@@ -377,11 +448,11 @@ Composants principaux:
 - `SQLiteRecoveryService`: 95,3% lignes;
 - `CategoryListDownloader`: 99,1% lignes;
 - `HostsBlocker`: 98,5% lignes;
-- `DnsMessage`: 93,2% lignes;
-- `TrackingWorker`: 80,4% lignes.
+- `DnsMessage`: 93,3% lignes;
+- `TrackingWorker`: 80,5% lignes.
 
 Les deux objectifs sont atteints sur le code testable ; sur tout le code de production, les lignes
-dépassent 80 % et les branches sont à 77,6 % : le reste exige des tests d'intégration Windows pour
+dépassent 80 % et les branches sont à 78,0 % : le reste exige des tests d'intégration Windows pour
 l'installeur, le pare-feu, le service et les fenêtres WPF.
 
 Rapports de couverture :
@@ -410,8 +481,8 @@ confirmant dans la barre des messages. Sans droits d'administrateur, les paramè
 seule, avec le bouton **Redémarrer en tant qu'administrateur**. La langue (italien, anglais,
 espagnol ou français) est une préférence personnelle de chaque utilisateur Windows et ne modifie
 pas `appsettings.json`. **Paramètres > Utilisateurs de l'ordinateur** choisit les comptes exemptés
-du filtre, la page Protection les catégories bloquées aussi pour eux, et l'historique indique
-l'utilisateur de chaque blocage.
+du filtre et le verrouillage du DNS chiffré des navigateurs, la page Protection les catégories
+bloquées aussi pour les comptes exemptés, et l'historique indique l'utilisateur de chaque blocage.
 
 ### Captures WPF
 
@@ -428,6 +499,8 @@ l'utilisateur de chaque blocage.
 **Paramètres et maintenance**
 
 ![Paramètres WPF](docs/screenshots/ui-settings.png)
+
+![Utilisateurs de l'ordinateur WPF](docs/screenshots/ui-users.png)
 
 ![Maintenance WPF](docs/screenshots/ui-maintenance.png)
 
@@ -452,6 +525,8 @@ Ouvrir PowerShell avec des droits administrateur dans `publish` :
 .\ParentalControl.exe --uninstall-service
 .\ParentalControl.exe --uninstall-task
 ```
+
+La désinstallation annule aussi les stratégies des navigateurs définies dans les comptes filtrés.
 
 ## Visual Studio et tests unitaires
 

@@ -28,32 +28,32 @@ The 80% target applies to production source code and is not a test-count target.
 
 ## Current baseline
 
-Measurement date: 2026-12-10.
+Measurement date: 2026-12-11.
 
 | Metric | Result |
 |---|---:|
-| Line coverage | 86.8% |
-| Branch coverage | 77.6% |
-| Covered lines | 4245 of 4888 |
-| Covered branches | 1421 of 1830 |
-| Covered methods | 755 of 821 (91.9%) |
-| Line coverage without integration code | 94.2% |
+| Line coverage | 86.1% |
+| Branch coverage | 78.0% |
+| Covered lines | 4961 of 5760 |
+| Covered branches | 1755 of 2250 |
+| Covered methods | 882 of 956 (92.2%) |
+| Line coverage without integration code | 93.3% |
 | Branch coverage without integration code | 83.5% |
-| Test count | 329 functional + 11 SAST |
+| Test count | 369 functional + 11 SAST |
 
 The excluded integration code, as in SonarCloud and Codecov, is `Program.cs`, `App.xaml.cs`,
 `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and `WindowsRegistration.cs`. The interface
 adapters only connect Windows windows, dialogs and processes: the logic lives in `MainViewModel`
 and its helper classes, verified by the tests. With the previous exclusions only (`Program.cs`,
-`App.xaml.cs`, `WindowsRegistration.cs`) coverage is 90.5% of lines and 79.6% of branches.
+`App.xaml.cs`, `WindowsRegistration.cs`) coverage is 90.1% of lines and 80.4% of branches.
 
 | Assembly | Line coverage |
 |---|---:|
-| ParentalControl | 78.1% |
+| ParentalControl | 79.2% |
 | ParentalControl.Configuration | 100.0% |
-| ParentalControl.Management | 98.9% |
-| ParentalControl.Tracking | 91.7% |
-| ParentalControl.UI.WPF | 86.8% |
+| ParentalControl.Management | 99.0% |
+| ParentalControl.Tracking | 91.8% |
+| ParentalControl.UI.WPF | 87.0% |
 
 | Component | Line coverage |
 |---|---:|
@@ -63,11 +63,11 @@ and its helper classes, verified by the tests. With the previous exclusions only
 | BlocklistComposer | 100.0% |
 | CategoryListDownloader | 99.1% |
 | HostsBlocker | 98.5% |
-| DnsMessage | 93.2% |
-| TrackingWorker | 80.4% |
+| DnsMessage | 93.3% |
+| TrackingWorker | 80.5% |
 
 The 80% gate is met for lines across all production code and, excluding integration code, for
-branches too; across all code branches are at 77.6%.
+branches too; across all code branches are at 78.0%.
 
 ## Reports
 

@@ -40,9 +40,38 @@ sous `src/Tests/` sont exclus des résultats et de la severité.
 9. Seuls les noms de règle avec le préfixe de l'application et sans guillemets sont transmis à
    `netsh`.
 
+## Écritures dans les profils utilisateur
+
+Pour désactiver le DNS chiffré des navigateurs, la protection, qui s'exécute en tant que SYSTEM,
+écrit dans les profils des comptes filtrés sous `HKEY_USERS\<SID>\Software\Policies`
+([DNS chiffré et VPN](../README.fr.md#dns-chiffré-et-vpn)). Ces écritures sont limitées ainsi :
+
+- uniquement les valeurs fixes de la liste intégrée à `BrowserPolicies` : aucune donnée lue dans
+  des fichiers, sur le réseau ou auprès des utilisateurs n'atteint le registre ;
+- uniquement les profils avec un SID de compte (`S-1-5-21-…` ou `S-1-12-1-…`), jamais `.DEFAULT`,
+  les clés `_Classes` ni des chemins composés ;
+- les clés créées reçoivent une ACL protégée, sans héritage : contrôle total pour SYSTEM et les
+  administrateurs, lecture seule pour le compte, `RESTRICTED` et les applications ; le compte ne
+  peut ni les modifier ni les supprimer ;
+- les clés des stratégies qui existaient déjà, par exemple créées par le compte, passent à la
+  protection avec la même ACL ; leurs autorisations précédentes sont notées et rétablies lors de
+  l'annulation ;
+- la protection active les privilèges de sauvegarde, de restauration et de prise de possession de
+  SYSTEM : un compte ne peut donc pas l'exclure des clés de son profil en modifiant leurs
+  autorisations ;
+- `browser-policies.json`, dans le dossier protégé, note les valeurs précédentes et les clés
+  créées : l'annulation ne rétablit que les valeurs qui ont encore la valeur de la protection et ne
+  supprime que les clés restées vides ;
+- la désinstallation charge les profils des comptes non connectés avec les privilèges de
+  sauvegarde et de restauration de l'administrateur et les décharge aussitôt après.
+
 ## Recommandations résiduelles
 
 - Exécuter uniquement depuis un dossier protégé contre les modifications standard.
 - Préférer DNS-over-TLS ou DNS-over-HTTPS.
-- Bloquer les DoH publics directs et le fallback UDP/53.
+- Bloquer avec le pare-feu ou une stratégie gérée les serveurs DoH joignables uniquement par
+  adresse IP et le fallback UDP/53 : les stratégies des navigateurs et la catégorie Contournement du
+  filtre couvrent les navigateurs gérés et les noms connus.
+- Utiliser des comptes standard pour les enfants : un administrateur peut modifier ou supprimer les
+  stratégies.
 - Répéter la revue après toute modification de l'installer ou du listener DNS.

@@ -29,9 +29,9 @@ La CLI usa el mismo núcleo que el paquete completo con UI WPF.
 | `--repair-db` | Repara la base o la restaura desde una copia | Administrador |
 | `--reset-db --yes` | Vacía el historial recreando la base | Administrador |
 | `--install-task` | Crea tarea de inicio | Administrador |
-| `--uninstall-task` | Elimina tarea | Administrador |
+| `--uninstall-task` | Elimina tarea y deshace las directivas de los navegadores | Administrador |
 | `--install-service` | Instala servicio | Administrador |
-| `--uninstall-service` | Elimina servicio | Administrador |
+| `--uninstall-service` | Elimina servicio y deshace las directivas de los navegadores | Administrador |
 
 ## Protección
 
@@ -55,15 +55,27 @@ La UI activa la protección ejecutando `--install-task` y la desactiva con `--un
 está instalada como servicio o, si no, con `--uninstall-task`, siempre con la solicitud de
 elevación UAC.
 
+Los comandos de eliminación esperan a que la protección termine, restauran el DNS de los
+adaptadores de red, quitan las reglas del firewall y deshacen las directivas de los navegadores
+establecidas en las cuentas filtradas, restaurando los valores y permisos anteriores
+([DNS cifrado y VPN](../README.es.md#dns-cifrado-y-vpn)): el perfil de una cuenta sin sesión
+iniciada se carga durante la limpieza. Muestran el número de cuentas limpiadas y enumeran por SID
+aquellas cuyo perfil no se pudo modificar: sus directivas quedan en
+`HKEY_USERS\<SID>\Software\Policies` y en `browser-policies.json`, para que una eliminación
+posterior pueda reintentarlo.
+
 La tarea y el servicio vuelven a leer `C:\Program Files\ParentalControl\appsettings.json` pocos
 segundos después de cada guardado: no hace falta reinstalarlos ni reiniciarlos, salvo para cambiar
 `Tracking.DnsPort`. Reinstalar actualiza la aplicación pero conserva el archivo de configuración
 existente.
 
 Junto al archivo de configuración, la tarea o el servicio escriben `status.json`: cuándo leyeron la
-configuración, cuándo terminaron de aplicarla, cuándo actualizaron las listas y cuántos dominios
-bloquean. La UI lo usa para confirmar que un guardado está en vigor. El archivo es solo
-informativo: un error de escritura no detiene la protección y las reinstalaciones no lo copian.
+configuración, cuándo terminaron de aplicarla, cuándo actualizaron las listas, cuántos dominios
+bloquean y en qué cuentas están en vigor las directivas de los navegadores. La UI lo usa para
+confirmar que un guardado está en vigor. El archivo es solo informativo: un error de escritura no
+detiene la protección y las reinstalaciones no lo copian. En la misma carpeta,
+`browser-policies.json` anota lo que la protección cambió en los perfiles de las cuentas, para
+poder deshacerlo; las reinstalaciones también conservan este archivo.
 
 ## Base de datos
 

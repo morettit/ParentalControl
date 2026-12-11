@@ -39,9 +39,35 @@ prueba bajo `src/Tests/` quedan excluidos de hallazgos y severidad.
    preceden de `'`.
 9. Solo los nombres de regla con el prefijo de la aplicación y sin comillas llegan a `netsh`.
 
+## Escrituras en los perfiles de usuario
+
+Para desactivar el DNS cifrado de los navegadores, la protección, que se ejecuta como SYSTEM,
+escribe en los perfiles de las cuentas filtradas en `HKEY_USERS\<SID>\Software\Policies`
+([DNS cifrado y VPN](../README.es.md#dns-cifrado-y-vpn)). Estas escrituras se limitan así:
+
+- solo los valores fijos de la lista incluida en `BrowserPolicies`: ningún dato leído de archivos,
+  de la red o de los usuarios llega al registro;
+- solo perfiles con SID de cuenta (`S-1-5-21-…` o `S-1-12-1-…`), nunca `.DEFAULT`, las claves
+  `_Classes` ni rutas compuestas;
+- las claves creadas reciben una ACL protegida, sin herencia: control total para SYSTEM y los
+  administradores, solo lectura para la cuenta, `RESTRICTED` y las aplicaciones; la cuenta no
+  puede modificarlas ni eliminarlas;
+- las claves de las directivas que ya existían, por ejemplo creadas por la cuenta, pasan a la
+  protección con la misma ACL; sus permisos anteriores se anotan y se restauran al deshacer;
+- la protección activa los privilegios de copia de seguridad, restauración y toma de posesión de
+  SYSTEM, así una cuenta no puede excluirla de las claves de su perfil cambiando sus permisos;
+- `browser-policies.json`, en la carpeta protegida, anota los valores anteriores y las claves
+  creadas: deshacer solo restaura los valores que aún tienen el valor de la protección y solo
+  elimina las claves que quedan vacías;
+- la desinstalación carga los perfiles de las cuentas sin sesión iniciada con los privilegios de
+  copia de seguridad y restauración del administrador y los descarga justo después.
+
 ## Recomendaciones residuales
 
 - Ejecutar solo desde una carpeta protegida contra usuarios estándar.
 - Preferir DNS-over-TLS o DNS-over-HTTPS.
-- Bloquear DoH públicos directos y fallback UDP/53.
+- Bloquear con el firewall o una directiva administrada los servidores DoH accesibles solo por
+  dirección IP y el fallback UDP/53: las directivas de los navegadores y la categoría Elusión del
+  filtro cubren los navegadores administrados y los nombres conocidos.
+- Usar cuentas estándar para los hijos: un administrador puede cambiar o quitar las directivas.
 - Repetir la revisión tras modificar el instalador o listener DNS.

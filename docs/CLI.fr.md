@@ -29,9 +29,9 @@ La CLI utilise le même noyau que l'interface WPF complète.
 | `--repair-db` | Répare la base ou la restaure depuis une sauvegarde | Administrateur |
 | `--reset-db --yes` | Vide l'historique en recréant la base | Administrateur |
 | `--install-task` | Crée la tâche au démarrage | Administrateur |
-| `--uninstall-task` | Supprime la tâche | Administrateur |
+| `--uninstall-task` | Supprime la tâche et annule les stratégies des navigateurs | Administrateur |
 | `--install-service` | Installe le service | Administrateur |
-| `--uninstall-service` | Supprime le service | Administrateur |
+| `--uninstall-service` | Supprime le service et annule les stratégies des navigateurs | Administrateur |
 
 ## Protection
 
@@ -56,16 +56,27 @@ Les deux commandes d'installation copient d'abord l'application dans
 `--install-task` et la désactive avec `--uninstall-service` si elle est installée comme service,
 sinon avec `--uninstall-task`, toujours avec une demande d'élévation UAC.
 
+Les commandes de suppression attendent la fin de la protection, rétablissent le DNS des cartes
+réseau, suppriment les règles du pare-feu et annulent les stratégies des navigateurs définies dans
+les comptes filtrés, en rétablissant les valeurs et autorisations précédentes
+([DNS chiffré et VPN](../README.fr.md#dns-chiffré-et-vpn)) : le profil d'un compte non connecté est
+chargé le temps du nettoyage. Elles affichent le nombre de comptes nettoyés et listent par SID ceux
+dont le profil n'a pas pu être modifié : leurs stratégies restent sous
+`HKEY_USERS\<SID>\Software\Policies` et dans `browser-policies.json`, afin qu'une suppression
+ultérieure puisse réessayer.
+
 La tâche et le service relisent `C:\Program Files\ParentalControl\appsettings.json` quelques
 secondes après chaque enregistrement : inutile de les réinstaller ou de les redémarrer, sauf pour
 modifier `Tracking.DnsPort`. Une réinstallation met à jour l'application mais conserve le fichier
 de paramètres existant.
 
 À côté du fichier des paramètres, la tâche ou le service écrivent `status.json` : quand ils ont lu
-les paramètres, quand ils ont fini de les appliquer, quand ils ont mis à jour les listes et combien
-de domaines ils bloquent. L'interface l'utilise pour confirmer qu'un enregistrement est en vigueur.
-Le fichier est purement informatif : une erreur d'écriture n'arrête pas la protection et les
-réinstallations ne le copient pas.
+les paramètres, quand ils ont fini de les appliquer, quand ils ont mis à jour les listes, combien
+de domaines ils bloquent et dans quels comptes les stratégies des navigateurs sont en vigueur.
+L'interface l'utilise pour confirmer qu'un enregistrement est en vigueur. Le fichier est purement
+informatif : une erreur d'écriture n'arrête pas la protection et les réinstallations ne le copient
+pas. Dans le même dossier, `browser-policies.json` note ce que la protection a modifié dans les
+profils des comptes, pour pouvoir l'annuler ; les réinstallations conservent aussi ce fichier.
 
 ## Base de données
 

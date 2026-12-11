@@ -143,6 +143,7 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(InstallationText));
         OnPropertyChanged(nameof(LastCheckedText));
         OnPropertyChanged(nameof(StateDetailsText));
+        RefreshBrowserPolicyStatus();
         await RefreshOverviewAsync();
     }
 

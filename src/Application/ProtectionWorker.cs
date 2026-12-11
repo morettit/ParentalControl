@@ -54,7 +54,7 @@ public sealed class ProtectionWorker(
             if (settingsChanged)
             {
                 loaded = config;
-                UpdateStatus(_status with { SettingsLoadedAt = DateTimeOffset.UtcNow });
+                UpdateStatus(status => status with { SettingsLoadedAt = DateTimeOffset.UtcNow });
             }
 
             // A shorter refresh interval is honoured at once.
@@ -66,7 +66,7 @@ public sealed class ProtectionWorker(
                 {
                     if (await ApplyAsync(config, stoppingToken) is { } blockedDomains)
                     {
-                        UpdateStatus(_status with
+                        UpdateStatus(status => status with
                         {
                             ListsUpdatedAt = DateTimeOffset.UtcNow,
                             BlockedDomains = blockedDomains
@@ -87,7 +87,7 @@ public sealed class ProtectionWorker(
 
             if (settingsChanged)
             {
-                UpdateStatus(_status with { SettingsAppliedAt = DateTimeOffset.UtcNow });
+                UpdateStatus(status => status with { SettingsAppliedAt = DateTimeOffset.UtcNow });
             }
 
             var delay = lastApplied + interval - DateTimeOffset.UtcNow;
@@ -242,21 +242,24 @@ public sealed class ProtectionWorker(
         }
     }
 
-    // The status file is informational: failing to write it never stops the protection.
-    private void UpdateStatus(ServiceStatus status)
+    // The status file is informational: failing to write it never stops the protection. The
+    // browser policy monitor reports through the same file, so only the protection's part of
+    // the status is changed here.
+    private void UpdateStatus(Func<ServiceStatus, ServiceStatus> change)
     {
-        _status = status;
         if (statusFile is null)
         {
+            _status = change(_status);
             return;
         }
 
         try
         {
-            statusFile.Write(status);
+            _status = statusFile.Update(change);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            _status = statusFile.Current;
             logger.LogWarning(ex, "Could not write the service status file.");
         }
     }

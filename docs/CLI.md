@@ -30,9 +30,9 @@ ogni operazione viene eseguita dal terminale e termina con un codice di uscita.
 | `--repair-db` | Ripara il database o lo ripristina da un backup | Amministratore |
 | `--reset-db --yes` | Svuota la cronologia ricreando il database | Amministratore |
 | `--install-task` | Crea il task all'avvio come SYSTEM | Amministratore |
-| `--uninstall-task` | Rimuove il task | Amministratore |
+| `--uninstall-task` | Rimuove il task e annulla i criteri dei browser | Amministratore |
 | `--install-service` | Installa il servizio Windows | Amministratore |
-| `--uninstall-service` | Rimuove il servizio Windows | Amministratore |
+| `--uninstall-service` | Rimuove il servizio Windows e annulla i criteri dei browser | Amministratore |
 
 ## Comandi di protezione
 
@@ -61,16 +61,27 @@ Entrambi i comandi di installazione copiano prima l'applicazione in
 disattiva con `--uninstall-service` se è installata come servizio, altrimenti con
 `--uninstall-task`, sempre con la richiesta di elevazione UAC.
 
+I comandi di rimozione aspettano che la protezione sia terminata, ripristinano il DNS delle schede
+di rete, rimuovono le regole firewall e annullano i criteri dei browser impostati negli account
+filtrati, ripristinando i valori e i permessi precedenti
+([DNS crittografato e VPN](../README.md#dns-crittografato-e-vpn)): il profilo di un account non
+collegato viene caricato per il tempo della pulizia. Stampano il numero di account ripuliti ed
+elencano per SID quelli il cui profilo non si è potuto modificare: i loro criteri restano sotto
+`HKEY_USERS\<SID>\Software\Policies` e in `browser-policies.json`, così una rimozione successiva
+può riprovare.
+
 Il task e il servizio rileggono `C:\Program Files\ParentalControl\appsettings.json` entro pochi
 secondi da ogni salvataggio: non serve reinstallarli né riavviarli, salvo per cambiare
 `Tracking.DnsPort`. Una reinstallazione aggiorna l'applicazione ma conserva il file delle
 impostazioni già presente.
 
 Accanto al file delle impostazioni il task o il servizio scrivono `status.json`: quando hanno
-letto le impostazioni, quando hanno finito di applicarle, quando hanno aggiornato gli elenchi e
-quanti domini bloccano. L'interfaccia lo usa per confermare che un salvataggio è in vigore. Il
-file è solo informativo: un errore di scrittura non ferma la protezione e le reinstallazioni non
-lo copiano.
+letto le impostazioni, quando hanno finito di applicarle, quando hanno aggiornato gli elenchi,
+quanti domini bloccano e in quali account sono in vigore i criteri dei browser. L'interfaccia lo
+usa per confermare che un salvataggio è in vigore. Il file è solo informativo: un errore di
+scrittura non ferma la protezione e le reinstallazioni non lo copiano. Nella stessa cartella
+`browser-policies.json` annota cosa la protezione ha cambiato nei profili degli account, per
+poterlo annullare; anche questo file è conservato dalle reinstallazioni.
 
 ## Comandi del database
 

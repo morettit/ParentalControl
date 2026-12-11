@@ -15,6 +15,9 @@ public sealed class TrackingWorker(
     IOptionsMonitor<ProtectionOptions> settings) : BackgroundService
 {
     public const string BlockedSource = "hosts-blocklist";
+
+    // The "canary" name Firefox looks up before turning on DNS over HTTPS by itself.
+    public const string FirefoxCanaryDomain = "use-application-dns.net";
     private const int MaxBatchSize = 1_000;
     private const int MaxDnsMessageSize = 4_096;
     private const int MaxConcurrentQueries = 256;
@@ -511,6 +514,13 @@ public sealed class TrackingWorker(
         if (!DnsMessage.TryReadQuestion(query.Span, out var question))
         {
             return DnsMessage.BuildFailureDnsResponse(query.Span);
+        }
+
+        // Firefox turns off its automatic DNS over HTTPS on networks where this name does not
+        // exist: the filter says so for every account, without recording it as a block.
+        if (question.Name.TrimEnd('.').Equals(FirefoxCanaryDomain, StringComparison.OrdinalIgnoreCase))
+        {
+            return DnsMessage.BuildNameErrorDnsResponse(query.Span);
         }
 
         var blocks = Volatile.Read(ref _blocks);

@@ -27,6 +27,13 @@ public partial class MainWindow : Window
         MaintenanceSection.BringIntoView();
     }
 
+    public void ScrollToBrowserLock()
+    {
+        // With the end of the users panel, so that the last line does not touch the window edge.
+        BrowserLockSection.BringIntoView(new Rect(
+            new Size(BrowserLockSection.ActualWidth, BrowserLockSection.ActualHeight + 24)));
+    }
+
     protected override void OnClosing(CancelEventArgs e)
     {
         if (!_viewModel.ConfirmPendingChanges())

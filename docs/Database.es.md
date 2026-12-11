@@ -62,6 +62,8 @@ direcciones completas de páginas.
   atribuye a quien usa el equipo. Sin nadie conectado el usuario queda vacío, como en los bloqueos
   registrados antes de la migración `003`.
 - Con `Tracking.Enabled = false` el filtro sigue bloqueando, pero no registra nada.
+- La respuesta `NXDOMAIN` al nombre `use-application-dns.net`, con la que la protección impide que
+  Firefox active por sí solo el DNS cifrado, no es un bloqueo y no se registra.
 - Si la base no se puede abrir, la protección sigue bloqueando sin registrar, escribe el error en
   el log y lo vuelve a intentar a los 15 minutos, o en seguida si cambia la ruta.
 
@@ -107,7 +109,7 @@ Las solicitudes bloqueadas de los últimos 30 días.
 `ix_blocked_attempts_user(user_sid, timestamp_utc)`.
 
 `category` contiene la clave fija de una categoría predefinida (`adult`, `gambling`, `malware`,
-`fakenews`, `social`, `tracking`), `configured` para los sitios añadidos a mano o el nombre de una
+`fakenews`, `bypass`, `social`, `tracking`), `configured` para los sitios añadidos a mano o el nombre de una
 categoría personalizada; la interfaz muestra el nombre traducido. `source` y `blocked` forman parte
 del esquema original: la protección siempre escribe `hosts-blocklist` y `1`, y la interfaz solo lee
 las filas con `blocked = 1`. La interfaz filtra los usuarios por `user_sid` y muestra el `user_name`

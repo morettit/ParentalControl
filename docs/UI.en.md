@@ -75,6 +75,7 @@ translated into the interface language:
 | `gambling` | Gambling | yes |
 | `malware` | Dangerous sites | yes |
 | `fakenews` | Fake news | yes |
+| `bypass` | Filter bypass (encrypted DNS, VPNs, proxies and Tor) | yes |
 | `social` | Social networks | no |
 | `tracking` | Microsoft telemetry (Windows and Office usage data) | no |
 
@@ -84,8 +85,9 @@ other categories and from the predefined keys (including `configured`, used for 
 hand). A category that is on needs at least one list.
 
 Every category is off by default. **Use recommended categories** (and **Choose what to block** on
-the overview) turns on the four recommended categories without saving them: the choice takes
-effect only with **Save and apply**.
+the overview) turns on the five recommended categories without saving them: the choice takes
+effect only with **Save and apply**. A predefined category added by an update shows up turned off,
+with its lists, even when the settings file comes from an earlier version.
 
 The details of each category also have **Block for exempt users too**: the category, when on, is
 blocked for the accounts exempt from the filter as well (see [Settings](#settings)). The switch is
@@ -128,7 +130,17 @@ connection: browsing it never creates backups or modifies the database.
   are signed in** chooses *Filter according to who is using the computer* (default) or *Filter
   while a filtered user is signed in*, which with fast user switching also filters the parents
   while a child's session stays open. How it works is described in
-  [Filtered users](../README.en.md#filtered-users).
+  [Filtered users](../README.en.md#filtered-users). **Lock browsers' secure DNS for filtered
+  accounts** (on by default) turns off the encrypted DNS of Chrome, Edge, Firefox, Brave and
+  Vivaldi in filtered accounts. With the protection installed, the switch is followed by the
+  accounts where the lock already applies (or *Applied when a filtered account signs in to
+  Windows*), the browsers found and, with a warning, those that do not accept policies, such as
+  Opera, which only the Filter bypass category can stop
+  ([Encrypted DNS and VPNs](../README.en.md#encrypted-dns-and-vpns)). An error lists the accounts
+  where the lock could not be applied.
+
+![WPF computer users](screenshots/ui-users.png)
+
 - **Advanced** (collapsible section): DNS server that receives the allowed requests (IP address
   with an optional port, different from the local filter), history file and backup folder with
   **Browse…**, number of backups to keep (1 to 365) and **Restore default values**.
@@ -347,7 +359,8 @@ classDiagram
 All interface logic lives in the view model and its helper classes, verified by
 `MainViewModelTests` and `UiHelperTests` with fake services: no test opens windows, starts elevated
 processes, uses the network or the user profile, and files are created in temporary folders. One
-test checks that every text used by the XAML and the view model exists in all four languages.
+test checks that every text used by the XAML and the view model exists in all four languages and
+that no text has accented letters damaged by a wrong encoding.
 
 Only the thin desktop adapters are excluded from coverage, as in SonarCloud and Codecov:
 `App.xaml.cs`, `MainWindow.xaml.cs` and the `src/UI.WPF/Desktop/` folder.
@@ -355,6 +368,6 @@ Only the thin desktop adapters are excluded from coverage, as in SonarCloud and 
 Screenshots are regenerated with sample data, without reading or changing the computer:
 
 ```powershell
-.\ParentalControl.UI.WPF.exe --capture-ui --capture-tab <dashboard|protezione|cronologia|impostazioni|manutenzione> `
+.\ParentalControl.UI.WPF.exe --capture-ui --capture-tab <dashboard|protezione|cronologia|impostazioni|utenti|manutenzione> `
   --capture-output <file.png> --ui-language en-US
 ```

@@ -28,33 +28,33 @@ La cible de 80 % concerne le code de production, pas le nombre de tests.
 
 ## Base actuelle
 
-Mesure du 2026-12-10.
+Mesure du 2026-12-11.
 
 | Métrique | Résultat |
 |---|---:|
-| Couverture de lignes | 86,8 % |
-| Couverture de branches | 77,6 % |
-| Lignes couvertes | 4245 sur 4888 |
-| Branches couvertes | 1421 sur 1830 |
-| Méthodes couvertes | 755 sur 821 (91,9 %) |
-| Couverture de lignes sans code d'intégration | 94,2 % |
+| Couverture de lignes | 86,1 % |
+| Couverture de branches | 78,0 % |
+| Lignes couvertes | 4961 sur 5760 |
+| Branches couvertes | 1755 sur 2250 |
+| Méthodes couvertes | 882 sur 956 (92,2 %) |
+| Couverture de lignes sans code d'intégration | 93,3 % |
 | Couverture de branches sans code d'intégration | 83,5 % |
-| Tests | 329 fonctionnels + 11 SAST |
+| Tests | 369 fonctionnels + 11 SAST |
 
 Le code d'intégration exclu, comme dans SonarCloud et Codecov, est `Program.cs`, `App.xaml.cs`,
 `MainWindow.xaml.cs`, le dossier `src/UI.WPF/Desktop/` et `WindowsRegistration.cs`. Les
 adaptateurs de l'interface ne font que relier fenêtres, dialogues et processus Windows : la logique
 se trouve dans `MainViewModel` et ses classes d'aide, vérifiées par les tests. Avec les seules
 exclusions précédentes (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`), la couverture est
-de 90,5 % des lignes et 79,6 % des branches.
+de 90,1 % des lignes et 80,4 % des branches.
 
 | Assembly | Couverture de lignes |
 |---|---:|
-| ParentalControl | 78,1 % |
+| ParentalControl | 79,2 % |
 | ParentalControl.Configuration | 100,0 % |
-| ParentalControl.Management | 98,9 % |
-| ParentalControl.Tracking | 91,7 % |
-| ParentalControl.UI.WPF | 86,8 % |
+| ParentalControl.Management | 99,0 % |
+| ParentalControl.Tracking | 91,8 % |
+| ParentalControl.UI.WPF | 87,0 % |
 
 | Composant | Couverture de lignes |
 |---|---:|
@@ -64,11 +64,11 @@ de 90,5 % des lignes et 79,6 % des branches.
 | BlocklistComposer | 100,0 % |
 | CategoryListDownloader | 99,1 % |
 | HostsBlocker | 98,5 % |
-| DnsMessage | 93,2 % |
-| TrackingWorker | 80,4 % |
+| DnsMessage | 93,3 % |
+| TrackingWorker | 80,5 % |
 
 Le seuil de 80 % est atteint pour les lignes sur tout le code de production et, en excluant le
-code d'intégration, aussi pour les branches ; sur tout le code, les branches sont à 77,6 %.
+code d'intégration, aussi pour les branches ; sur tout le code, les branches sont à 78,0 %.
 
 ## Rapports
 

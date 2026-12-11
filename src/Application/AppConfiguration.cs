@@ -50,6 +50,12 @@ public static class AppConfiguration
         builder.Services.AddHostedService<ProtectionWorker>();
         builder.Services.AddSingleton<IUserSessionSource, WindowsUserSessions>();
         builder.Services.AddHostedService<UserFilterMonitor>();
+        builder.Services.AddSingleton<IUserProfiles>(_ => RegistryUserProfiles.ForThisComputer());
+        builder.Services.AddSingleton(provider => new BrowserPolicyManager(
+            provider.GetRequiredService<IUserProfiles>(),
+            new BrowserPolicyStateFile(Path.Combine(contentRoot, BrowserPolicyStateFile.FileName)),
+            provider.GetRequiredService<ILogger<BrowserPolicyManager>>()));
+        builder.Services.AddHostedService<BrowserPolicyMonitor>();
         builder.Services.AddWindowsService(options =>
         {
             options.ServiceName = WindowsRegistration.ServiceName;

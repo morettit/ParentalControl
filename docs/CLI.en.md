@@ -29,9 +29,9 @@ The CLI uses the same core as the full UI package and exits after completing a c
 | `--repair-db` | Repairs the database or restores it from a backup | Administrator |
 | `--reset-db --yes` | Empties the history by recreating the database | Administrator |
 | `--install-task` | Creates the startup task | Administrator |
-| `--uninstall-task` | Removes the startup task | Administrator |
+| `--uninstall-task` | Removes the startup task and undoes the browser policies | Administrator |
 | `--install-service` | Installs the Windows service | Administrator |
-| `--uninstall-service` | Removes the Windows service | Administrator |
+| `--uninstall-service` | Removes the Windows service and undoes the browser policies | Administrator |
 
 ## Protection commands
 
@@ -56,14 +56,24 @@ The UI turns the protection on by running `--install-task` and turns it off with
 `--uninstall-service` when it is installed as a service, otherwise with `--uninstall-task`, always
 with a UAC elevation prompt.
 
+The removal commands wait for the protection to end, reset the DNS of the network adapters, remove
+the firewall rules and undo the browser policies set in filtered accounts, restoring the previous
+values and permissions ([Encrypted DNS and VPNs](../README.en.md#encrypted-dns-and-vpns)): the profile of a
+signed-out account is loaded for the time of the cleanup. They print the number of accounts cleaned
+and list by SID those whose profile could not be changed: their policies stay under
+`HKEY_USERS\<SID>\Software\Policies` and in `browser-policies.json`, so that a later removal can
+try again.
+
 The task and the service read `C:\Program Files\ParentalControl\appsettings.json` again within a
 few seconds of every save: there is no need to reinstall or restart them, except to change
 `Tracking.DnsPort`. Reinstalling updates the application but keeps the existing settings file.
 
 Next to the settings file the task or the service writes `status.json`: when they read the
-settings, when they finished applying them, when they updated the lists and how many domains they
-block. The UI uses it to confirm that a save is in effect. The file is informational only: a write
-error never stops the protection and reinstalls do not copy it.
+settings, when they finished applying them, when they updated the lists, how many domains they
+block and in which accounts the browser policies are in force. The UI uses it to confirm that a
+save is in effect. The file is informational only: a write error never stops the protection and
+reinstalls do not copy it. In the same folder `browser-policies.json` records what the protection
+changed in the account profiles, so that it can be undone; reinstalls keep this file too.
 
 ## Database commands
 

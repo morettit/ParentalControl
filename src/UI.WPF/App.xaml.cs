@@ -16,6 +16,7 @@ public partial class App : Application
             "protezione" => "protezione",
             "cronologia" => "cronologia",
             "impostazioni" => "impostazioni",
+            "utenti" => "utenti",
             "manutenzione" => "manutenzione",
             _ => "dashboard"
         };
@@ -27,7 +28,7 @@ public partial class App : Application
         {
             "protezione" => (int)AppPage.Protection,
             "cronologia" => (int)AppPage.History,
-            "impostazioni" or "manutenzione" => (int)AppPage.Settings,
+            "impostazioni" or "utenti" or "manutenzione" => (int)AppPage.Settings,
             _ => (int)AppPage.Overview
         };
     }
@@ -74,6 +75,10 @@ public partial class App : Application
             if (tab == "manutenzione")
             {
                 window.ScrollToMaintenance();
+            }
+            else if (tab == "utenti")
+            {
+                window.ScrollToBrowserLock();
             }
             Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
             {

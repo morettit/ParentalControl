@@ -533,6 +533,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
             }
             Categories.Clear();
             foreach (var (name, list) in _options.CategoryLists
+                         .Concat(MissingPredefinedCategories())
                          .OrderBy(entry => CategoryCatalog.GetOrder(entry.Key))
                          .ThenBy(entry => entry.Key, StringComparer.CurrentCultureIgnoreCase))
             {
@@ -567,6 +568,47 @@ public sealed partial class MainViewModel : IDataErrorInfo
         _canEditSettings = _settingsLoadError is null && _services.CanModifySettings(_settingsPath);
         UpdatePendingChanges();
         OnEditabilityChanged();
+    }
+
+    // A settings file written by an older version lacks the predefined categories added since:
+    // they are offered, turned off, from the settings shipped with the interface, and written
+    // to the file at the next save. The protection already knows them from its own defaults.
+    private IEnumerable<KeyValuePair<string, CategoryListOptions>> MissingPredefinedCategories()
+    {
+        ProtectionOptions? defaults;
+        try
+        {
+            using var stream = _services.OpenDefaultSettings();
+            if (stream is null)
+            {
+                return [];
+            }
+
+            defaults = new ConfigurationBuilder()
+                .AddJsonStream(stream)
+                .Build()
+                .GetSection(ProtectionOptions.SectionName)
+                .Get<ProtectionOptions>();
+        }
+        catch (Exception exception) when (
+            exception is InvalidDataException or InvalidOperationException or FormatException or JsonException)
+        {
+            return [];
+        }
+
+        if (defaults is null)
+        {
+            return [];
+        }
+
+        return defaults.CategoryLists
+            .Where(entry => CategoryCatalog.IsPredefined(entry.Key) &&
+                            !_options.CategoryLists.Keys.Any(key =>
+                                key.Equals(entry.Key, StringComparison.OrdinalIgnoreCase)))
+            .Select(entry => KeyValuePair.Create(
+                entry.Key,
+                new CategoryListOptions { Enabled = false, Urls = entry.Value.Urls }))
+            .ToArray();
     }
 
     private void OnCategoriesChanged(object? sender, NotifyCollectionChangedEventArgs e)

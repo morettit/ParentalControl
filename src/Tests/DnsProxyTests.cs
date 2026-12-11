@@ -140,6 +140,39 @@ public sealed class DnsProxyTests
     }
 
     [Fact]
+    public async Task FirefoxCanary_IsAnsweredAsMissingForEveryoneWithoutBeingRecorded()
+    {
+        using var directory = new TemporaryDirectory();
+        using var upstream = new FakeUpstream(respond: true);
+        var options = CreateOptions(directory, upstream.Address);
+        var worker = await StartAsync(options);
+        try
+        {
+            // Even an exempt user, for whom nothing else is blocked, gets the answer.
+            worker.SetScope(new FilterScope(false, [], "S-1-5-21-1-2-3-1001", "Mamma"));
+            foreach (var name in new[] { TrackingWorker.FirefoxCanaryDomain, "USE-Application-DNS.net" })
+            {
+                var answer = await TestDns.QueryUdpAsync(
+                    worker.DnsEndpoint!,
+                    TestDns.BuildQuery(0x0e0e, name),
+                    ReplyTimeout);
+
+                Assert.Equal(3, TestDns.ResponseCode(answer));
+                Assert.Equal(0, TestDns.ReadUInt16(answer, 6));
+            }
+
+            worker.SetScope(new FilterScope(true, [], "S-1-5-21-1-2-3-1002", "Marco"));
+            await TestDns.QueryUdpAsync(worker.DnsEndpoint!, TestDns.BuildQuery(0x0f0f, "blocked.example"), ReplyTimeout);
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
+
+        Assert.Equal("blocked.example", Assert.Single(await ReadRecordsAsync(options.Value.Tracking)).Domain);
+    }
+
+    [Fact]
     public async Task HostNameUpstream_IsRejectedAndAllowedQueriesFail()
     {
         using var directory = new TemporaryDirectory();

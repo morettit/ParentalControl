@@ -77,6 +77,7 @@ et un nom traduit dans la langue de l'interface :
 | `gambling` | Jeux d'argent | oui |
 | `malware` | Sites dangereux | oui |
 | `fakenews` | Fausses informations | oui |
+| `bypass` | Contournement du filtre (DNS chiffré, VPN, proxy et Tor) | oui |
 | `social` | Réseaux sociaux | non |
 | `tracking` | Télémétrie Microsoft (données d'utilisation de Windows et d'Office) | non |
 
@@ -87,8 +88,10 @@ d'union et tirets bas, différent des autres catégories et des clés prédéfin
 une liste.
 
 Toutes les catégories sont désactivées par défaut. **Utiliser les catégories recommandées** (et
-**Choisir quoi bloquer** dans la vue d'ensemble) active les quatre catégories recommandées sans les
-enregistrer : le choix ne s'applique qu'avec **Enregistrer et appliquer**.
+**Choisir quoi bloquer** dans la vue d'ensemble) active les cinq catégories recommandées sans les
+enregistrer : le choix ne s'applique qu'avec **Enregistrer et appliquer**. Une catégorie prédéfinie
+ajoutée par une mise à jour apparaît désactivée, avec ses listes, même si le fichier des paramètres
+provient d'une version antérieure.
 
 Le détail de chaque catégorie propose aussi **Bloquer aussi pour les utilisateurs exemptés** : la
 catégorie, si elle est active, est aussi bloquée pour les comptes exemptés du filtre (voir
@@ -135,7 +138,17 @@ ne modifie pas la base de données.
   utilise l'ordinateur* (par défaut) ou *Filtrer tant qu'un utilisateur filtré est connecté*, qui,
   avec le changement rapide d'utilisateur, filtre aussi les parents tant que la session d'un enfant
   reste ouverte. Le fonctionnement est décrit dans
-  [Utilisateurs filtrés](../README.fr.md#utilisateurs-filtrés).
+  [Utilisateurs filtrés](../README.fr.md#utilisateurs-filtrés). **Verrouiller le DNS sécurisé des
+  navigateurs pour les comptes filtrés** (activé par défaut) désactive le DNS chiffré de Chrome,
+  Edge, Firefox, Brave et Vivaldi dans les comptes filtrés. Avec la protection installée,
+  l'interrupteur est suivi des comptes où le verrouillage s'applique déjà (ou *S'applique quand un
+  compte filtré ouvre une session Windows*), des navigateurs trouvés et, avec un avertissement, de
+  ceux qui n'acceptent pas de stratégies, comme Opera, que seule la catégorie Contournement du filtre
+  peut arrêter ([DNS chiffré et VPN](../README.fr.md#dns-chiffré-et-vpn)). Une erreur liste les
+  comptes où le verrouillage n'a pas pu être appliqué.
+
+![Utilisateurs de l'ordinateur WPF](screenshots/ui-users.png)
+
 - **Avancé** (section repliable) : serveur DNS qui reçoit les requêtes autorisées (adresse IP avec
   un port facultatif, différente du filtre local), fichier de l'historique et dossier des
   sauvegardes avec **Parcourir…**, nombre de sauvegardes à conserver (de 1 à 365) et **Rétablir les
@@ -366,7 +379,8 @@ Toute la logique de l'interface se trouve dans le view model et ses classes d'ai
 `MainViewModelTests` et `UiHelperTests` avec des services simulés : aucun test n'ouvre de fenêtre,
 ne lance de processus élevé, n'utilise le réseau ou le profil de l'utilisateur, et les fichiers sont
 créés dans des dossiers temporaires. Un test vérifie que chaque texte utilisé par le XAML et le view
-model existe dans les quatre langues.
+model existe dans les quatre langues et qu'aucun texte n'a de lettres accentuées abîmées par un
+mauvais encodage.
 
 Seuls les adaptateurs minimes vers le bureau restent exclus de la couverture, comme dans SonarCloud
 et Codecov : `App.xaml.cs`, `MainWindow.xaml.cs` et le dossier `src/UI.WPF/Desktop/`.
@@ -374,6 +388,6 @@ et Codecov : `App.xaml.cs`, `MainWindow.xaml.cs` et le dossier `src/UI.WPF/Deskt
 Les captures se régénèrent avec des données d'exemple, sans lire ni modifier l'ordinateur :
 
 ```powershell
-.\ParentalControl.UI.WPF.exe --capture-ui --capture-tab <dashboard|protezione|cronologia|impostazioni|manutenzione> `
+.\ParentalControl.UI.WPF.exe --capture-ui --capture-tab <dashboard|protezione|cronologia|impostazioni|utenti|manutenzione> `
   --capture-output <fichier.png> --ui-language fr-FR
 ```

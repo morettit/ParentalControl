@@ -12,6 +12,7 @@ public static class DesktopComposition
         return new MainViewModelServices
         {
             ResolveSettingsPath = () => InstallationPaths.ResolveSettingsPath(AppContext.BaseDirectory),
+            OpenDefaultSettings = ShippedSettings.Open,
             // Only the CLI may be scheduled: never fall back to the UI executable itself.
             TaskScheduler = new TaskSchedulerService(
                 Path.Combine(AppContext.BaseDirectory, TaskSchedulerService.CliExecutableName)),

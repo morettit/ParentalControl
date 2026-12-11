@@ -1,42 +1,58 @@
 Summary
-  Generated on: 11/12/2026 - 00:08:07
-  Coverage date: 11/12/2026 - 00:08:05
+  Generated on: 11/12/2026 - 12:19:11
+  Coverage date: 11/12/2026 - 12:19:09
   Parser: Cobertura
   Assemblies: 5
-  Classes: 79
-  Files: 65
-  Line coverage: 86.8%
-  Covered lines: 4245
-  Uncovered lines: 643
-  Coverable lines: 4888
-  Total lines: 10096
-  Branch coverage: 77.6% (1421 of 1830)
-  Covered branches: 1421
-  Total branches: 1830
-  Method coverage: 91.9% (755 of 821)
-  Full method coverage: 83.9% (689 of 821)
-  Covered methods: 755
-  Fully covered methods: 689
-  Total methods: 821
+  Classes: 97
+  Files: 73
+  Line coverage: 86.1%
+  Covered lines: 4961
+  Uncovered lines: 799
+  Coverable lines: 5760
+  Total lines: 11777
+  Branch coverage: 78% (1755 of 2250)
+  Covered branches: 1755
+  Total branches: 2250
+  Method coverage: 92.2% (882 of 956)
+  Full method coverage: 83.9% (803 of 956)
+  Covered methods: 882
+  Fully covered methods: 803
+  Total methods: 956
 
-ParentalControl                                                                                                                                     78.1%
-  ParentalControl.Application.AppConfiguration                                                                                                      97.6%
+ParentalControl                                                                                                                                     79.2%
+  ParentalControl.Application.AppConfiguration                                                                                                      97.7%
+  ParentalControl.Application.BrowserPolicyChange                                                                                                    100%
+  ParentalControl.Application.BrowserPolicyCleanup                                                                                                   100%
+  ParentalControl.Application.BrowserPolicyKeySecurity                                                                                               100%
+  ParentalControl.Application.BrowserPolicyManager                                                                                                    99%
+  ParentalControl.Application.BrowserPolicyMonitor                                                                                                  97.5%
+  ParentalControl.Application.BrowserPolicyProfile                                                                                                   100%
+  ParentalControl.Application.BrowserPolicyState                                                                                                     100%
+  ParentalControl.Application.BrowserPolicyStateFile                                                                                                 100%
   ParentalControl.Application.CliCommandDispatcher                                                                                                   100%
   ParentalControl.Application.ProtectionRunner                                                                                                      82.8%
   ParentalControl.Application.ProtectionSettingsMonitor                                                                                             93.3%
   ParentalControl.Application.ProtectionStatusSnapshot                                                                                               100%
-  ParentalControl.Application.ProtectionWorker                                                                                                      93.5%
+  ParentalControl.Application.ProtectionWorker                                                                                                      93.6%
+  ParentalControl.Application.RegistryData                                                                                                           100%
   ParentalControl.Application.UserFilterMonitor                                                                                                     97.2%
   ParentalControl.Application.UserFilterPolicy                                                                                                       100%
   ParentalControl.Blocklists.BlocklistComposer                                                                                                       100%
   ParentalControl.Blocklists.CategoryListDownloader                                                                                                 99.1%
+  ParentalControl.Windows.BrowserPolicies                                                                                                            100%
+  ParentalControl.Windows.BrowserPolicy                                                                                                              100%
   ParentalControl.Windows.FirewallBlocker                                                                                                             25%
   ParentalControl.Windows.HostsBlocker                                                                                                              98.5%
+  ParentalControl.Windows.ProcessPrivileges                                                                                                         92.8%
   ParentalControl.Windows.ProcessRunner                                                                                                               96%
+  ParentalControl.Windows.RegistryUserProfile                                                                                                       62.4%
+  ParentalControl.Windows.RegistryUserProfiles                                                                                                       100%
   ParentalControl.Windows.UserSession                                                                                                                100%
-  ParentalControl.Windows.WindowsRegistration                                                                                                       34.3%
+  ParentalControl.Windows.WindowsRegistration                                                                                                       27.3%
   ParentalControl.Windows.WindowsUserSessions                                                                                                       81.3%
   Program                                                                                                                                              0%
+  System.Text.RegularExpressions.Generated                                                                                                          80.2%
+  System.Text.RegularExpressions.Generated.<RegexGenerator_g>FC985E0DABCA0E1753240DFAF9027CE321EC17AE393E269D56F22C194E5640AD4__AccountSid_0        83.3%
 
 ParentalControl.Configuration                                                                                                                        100%
   ParentalControl.Configuration.CategoryListOptions                                                                                                  100%
@@ -47,7 +63,8 @@ ParentalControl.Configuration                                                   
   ParentalControl.Configuration.UiOptions                                                                                                            100%
   ParentalControl.Configuration.UserFilterOptions                                                                                                    100%
 
-ParentalControl.Management                                                                                                                          98.9%
+ParentalControl.Management                                                                                                                            99%
+  ParentalControl.Management.BrowserPolicyStatus                                                                                                     100%
   ParentalControl.Management.DnsProbe                                                                                                                100%
   ParentalControl.Management.InstallationPaths                                                                                                       100%
   ParentalControl.Management.ServiceStatus                                                                                                           100%
@@ -57,10 +74,10 @@ ParentalControl.Management                                                      
   ParentalControl.Management.TrackingMaintenanceService                                                                                              100%
   ParentalControl.Management.TrackingQueryService                                                                                                    100%
 
-ParentalControl.Tracking                                                                                                                            91.7%
+ParentalControl.Tracking                                                                                                                            91.8%
   ParentalControl.Tracking.BlockedDomainMap                                                                                                          100%
   ParentalControl.Tracking.BlockedDomainView                                                                                                         100%
-  ParentalControl.Tracking.DnsMessage                                                                                                               93.2%
+  ParentalControl.Tracking.DnsMessage                                                                                                               93.3%
   ParentalControl.Tracking.DnsQuestion                                                                                                               100%
   ParentalControl.Tracking.FilterScope                                                                                                               100%
   ParentalControl.Tracking.HistoryAggregate                                                                                                          100%
@@ -71,10 +88,10 @@ ParentalControl.Tracking                                                        
   ParentalControl.Tracking.SQLiteRecoveryService                                                                                                    95.3%
   ParentalControl.Tracking.SQLiteTrackingStore                                                                                                      98.7%
   ParentalControl.Tracking.TrackingRecord                                                                                                            100%
-  ParentalControl.Tracking.TrackingWorker                                                                                                           80.4%
+  ParentalControl.Tracking.TrackingWorker                                                                                                           80.5%
 
-ParentalControl.UI.WPF                                                                                                                              86.8%
-  ParentalControl.UI.WPF.App                                                                                                                        27.1%
+ParentalControl.UI.WPF                                                                                                                                87%
+  ParentalControl.UI.WPF.App                                                                                                                        26.6%
   ParentalControl.UI.WPF.BlockedSiteViewModel                                                                                                         75%
   ParentalControl.UI.WPF.CategoryCatalog                                                                                                             100%
   ParentalControl.UI.WPF.CategorySettingViewModel                                                                                                   97.6%
@@ -99,6 +116,7 @@ ParentalControl.UI.WPF                                                          
   ParentalControl.UI.WPF.RelayCommand                                                                                                                100%
   ParentalControl.UI.WPF.SettingsChange                                                                                                              100%
   ParentalControl.UI.WPF.SettingsSnapshot                                                                                                            100%
+  ParentalControl.UI.WPF.ShippedSettings                                                                                                             100%
   ParentalControl.UI.WPF.TrackingHistoryItem                                                                                                        77.7%
   ParentalControl.UI.WPF.UserAccount                                                                                                                 100%
   ParentalControl.UI.WPF.UserAccountViewModel                                                                                                        100%

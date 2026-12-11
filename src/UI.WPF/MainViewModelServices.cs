@@ -1,3 +1,4 @@
+using System.IO;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 
@@ -9,6 +10,10 @@ namespace ParentalControl.UI.WPF;
 public sealed class MainViewModelServices
 {
     public required Func<string> ResolveSettingsPath { get; init; }
+
+    // The settings shipped with the interface, built into it: predefined categories that an
+    // older installed settings file does not list yet are offered from here.
+    public Func<Stream?> OpenDefaultSettings { get; init; } = () => null;
 
     public required ITaskSchedulerService TaskScheduler { get; init; }
 

@@ -61,6 +61,17 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
+    <!-- Applied or still waiting for the accounts to sign in: a different icon, not only a colour. -->
+    <Style x:Key="BrowserLockGlyph" TargetType="local:IconText" BasedOn="{StaticResource Glyph}">
+      <Setter Property="Text" Value="&#xE946;"/>
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsBrowserLockApplied}" Value="True">
+          <Setter Property="Text" Value="&#xE73E;"/>
+          <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
     <!-- The message bar shows a different icon for each kind of message, not only a colour. -->
     <Style x:Key="StatusGlyph" TargetType="local:IconText" BasedOn="{StaticResource Glyph}">
       <Setter Property="Text" Value="&#xE946;"/>
@@ -758,6 +769,47 @@
                             ItemContainerStyle="{StaticResource FilterOptionItem}"
                             AutomationProperties.LabeledBy="{Binding ElementName=UserFilterModeLabel}"/>
                   <TextBlock Text="{DynamicResource UserFilterModeHint}" Style="{StaticResource Hint}"/>
+                  <CheckBox Style="{StaticResource ToggleSwitch}"
+                            Margin="0,18,0,0"
+                            HorizontalAlignment="Left"
+                            Content="{DynamicResource LockBrowsersLabel}"
+                            IsChecked="{Binding LockBrowsers}"/>
+                  <TextBlock Text="{DynamicResource LockBrowsersHint}" Style="{StaticResource Hint}"/>
+                </StackPanel>
+                <StackPanel x:Name="BrowserLockSection"
+                            Margin="0,12,0,0"
+                            Visibility="{Binding HasBrowserLockDetails, Converter={StaticResource VisibilityConverter}}">
+                  <DockPanel Visibility="{Binding HasBrowserLockStatus, Converter={StaticResource VisibilityConverter}}">
+                    <local:IconText Style="{StaticResource BrowserLockGlyph}" Margin="0,1,8,0" VerticalAlignment="Top"/>
+                    <TextBlock Text="{Binding BrowserLockStatusText}" TextWrapping="Wrap"/>
+                  </DockPanel>
+                  <DockPanel Margin="0,6,0,0"
+                             Visibility="{Binding HasBrowserLockFailures, Converter={StaticResource VisibilityConverter}}">
+                    <local:IconText Text="&#xEA39;"
+                                    Style="{StaticResource Glyph}"
+                                    Margin="0,1,8,0"
+                                    VerticalAlignment="Top"
+                                    Foreground="{StaticResource ErrorBrush}"/>
+                    <TextBlock Text="{Binding BrowserLockFailedText}" TextWrapping="Wrap"/>
+                  </DockPanel>
+                  <DockPanel Margin="0,6,0,0"
+                             Visibility="{Binding HasBrowsersFound, Converter={StaticResource VisibilityConverter}}">
+                    <local:IconText Text="&#xE774;"
+                                    Style="{StaticResource Glyph}"
+                                    Margin="0,1,8,0"
+                                    VerticalAlignment="Top"
+                                    Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="{Binding BrowsersFoundText}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                  </DockPanel>
+                  <DockPanel Margin="0,6,0,0"
+                             Visibility="{Binding HasUnmanagedBrowsers, Converter={StaticResource VisibilityConverter}}">
+                    <local:IconText Text="&#xE7BA;"
+                                    Style="{StaticResource Glyph}"
+                                    Margin="0,1,8,0"
+                                    VerticalAlignment="Top"
+                                    Foreground="{StaticResource WarningBrush}"/>
+                    <TextBlock Text="{Binding UnmanagedBrowsersText}" TextWrapping="Wrap"/>
+                  </DockPanel>
                 </StackPanel>
               </StackPanel>
             </Border>

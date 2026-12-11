@@ -41,9 +41,36 @@ fixture sotto `src/Tests/` sono esclusi dai risultati, dalla severità e dal con
 9. Solo i nomi di regola con il prefisso dell'applicazione e senza virgolette vengono passati a
    `netsh`.
 
+## Scritture nei profili degli utenti
+
+Per disattivare il DNS crittografato dei browser, la protezione, che gira come SYSTEM, scrive nei
+profili degli account filtrati sotto `HKEY_USERS\<SID>\Software\Policies`
+([DNS crittografato e VPN](../README.md#dns-crittografato-e-vpn)). Le scritture sono limitate così:
+
+- solo i valori fissi dell'elenco incorporato in `BrowserPolicies`: nessun dato letto da file, rete
+  o utenti arriva nel registro;
+- solo profili con SID di account (`S-1-5-21-…` o `S-1-12-1-…`), mai `.DEFAULT`, le chiavi
+  `_Classes` o percorsi composti;
+- le chiavi create hanno un ACL protetto, senza ereditarietà: controllo completo a SYSTEM e agli
+  amministratori, sola lettura all'account, a `RESTRICTED` e alle app; l'account non può né
+  modificarle né eliminarle;
+- le chiavi dei criteri che esistevano già, per esempio create dall'account, passano alla
+  protezione con lo stesso ACL; i permessi precedenti vengono annotati e ripristinati
+  all'annullamento;
+- la protezione abilita i privilegi di backup, ripristino e presa di possesso di SYSTEM, così un
+  account non può escluderla dalle chiavi del proprio profilo cambiandone i permessi;
+- `browser-policies.json`, nella cartella protetta, annota i valori precedenti e le chiavi create:
+  l'annullamento ripristina solo i valori che hanno ancora il valore della protezione ed elimina
+  solo le chiavi rimaste vuote;
+- la disinstallazione carica i profili degli account non collegati con i privilegi di backup e
+  ripristino dell'amministratore e li scarica subito dopo.
+
 ## Raccomandazioni residue
 
 - Avviare esclusivamente da directory protetta in `C:\Program Files`.
 - Preferire DNS-over-TLS o DNS-over-HTTPS per l'autenticità del trasporto.
-- Bloccare DoH pubblici diretti e fallback UDP/53 tramite policy Windows gestita.
+- Bloccare con il firewall o una policy gestita i server DoH raggiungibili solo per indirizzo IP e
+  il fallback UDP/53: i criteri dei browser e la categoria Elusione del filtro coprono i browser
+  gestiti e i nomi noti.
+- Usare account standard per i figli: un amministratore può cambiare o rimuovere i criteri.
 - Ripetere la revisione SAST dopo modifiche a installer o listener DNS.

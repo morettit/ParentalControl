@@ -40,12 +40,15 @@ ParentalControl is a C#/.NET 10 Windows application that:
 - blocks domains through the Windows `hosts` file;
 - filters by Windows user: exempt accounts, such as the parents', are not filtered except for the
   categories blocked for everyone;
+- turns off the encrypted DNS of browsers in filtered accounts and offers a category for the
+  services that get around the filter (encrypted DNS, VPNs, proxies and Tor);
 - runs as a Windows service or startup scheduled task;
 - provides a loopback DNS TCP/UDP proxy for blocked-domain tracking;
 - stores recent events and aggregated counters in embedded SQLite.
 
 The hosts-file mechanism does not block shared IP addresses and is not a complete professional
-category filter. VPNs and encrypted DNS can bypass host-based protections.
+category filter. VPNs and encrypted DNS can bypass host-based protections:
+[Encrypted DNS and VPNs](#encrypted-dns-and-vpns) describes how the protection counters them.
 
 ## Configuration
 
@@ -68,7 +71,8 @@ Configure `appsettings.json`:
     "Users": {
       "Mode": "ActiveSession",
       "Exempt": [],
-      "Everyone": []
+      "Everyone": [],
+      "LockBrowsers": true
     },
     "Tracking": {
       "Enabled": true,
@@ -119,7 +123,8 @@ exempt, like **Settings > Computer users** in the interface:
   "Exempt": [
     { "Sid": "S-1-5-21-1111111111-2222222222-3333333333-1001", "Name": "Mom" }
   ],
-  "Everyone": [ "malware", "configured" ]
+  "Everyone": [ "malware", "configured" ],
+  "LockBrowsers": true
 }
 ```
 
@@ -130,6 +135,8 @@ exempt, like **Settings > Computer users** in the interface:
 - `Mode`: with `ActiveSession` (default) only the person using the computer counts, that is the
   user of the active session; with `AnySession` the blocks stay while a filtered account is signed
   in, also in a background session.
+- `LockBrowsers`: with `true` (default) the protection turns off the encrypted DNS of browsers in
+  filtered accounts (see [Encrypted DNS and VPNs](#encrypted-dns-and-vpns)).
 
 The protection checks the signed-in users every 2 seconds. When the users that the mode considers
 are all exempt, the DNS filter blocks only the categories in `Everyone`; in every other case, also
@@ -138,12 +145,48 @@ rules or the blocked sites change, the Windows DNS cache is cleared. The `hosts`
 every account: with at least one exempt account it holds only the categories in `Everyone`, while
 the DNS filter blocks the others. Without exempt accounts nothing changes. Without hosts entries
 those other categories rely on the DNS filter alone: a browser where the user turns on encrypted DNS
-(DNS over HTTPS) does not query it and bypasses them, so turn it off with browser policies.
+(DNS over HTTPS) does not query it and would bypass them, so the protection turns it off in the
+browsers of filtered accounts.
 
 Windows does not tell the DNS filter which account sent a request: with fast user switching and
 `ActiveSession`, the programs left open in the background session of a filtered account follow the
 rules of the person using the computer. `AnySession` avoids this, but also filters the exempt
 accounts until that session is closed.
+
+### Encrypted DNS and VPNs
+
+A browser with encrypted DNS (DNS over HTTPS, DoH) turned on, a VPN or a proxy does not query the
+local DNS filter and would get around the blocks. The protection closes these gaps on three
+levels:
+
+- **Browser policies.** With `Users.LockBrowsers` on (the default) the protection writes into the
+  profile of each filtered account, under `HKEY_USERS\<SID>\Software\Policies`, the policies that
+  turn off the encrypted DNS of Chrome, Edge, Brave, Vivaldi and Chromium
+  (`DnsOverHttpsMode` = `off`) and of Firefox (`DNSOverHTTPS` with `Enabled` = 0 and `Locked` = 1),
+  as well as Brave's Tor windows (`TorDisabled` = 1). The policies also cover browsers installed
+  later, which show that they are managed by an organization. The profile of an account is
+  available only while the account is signed in: the protection checks it every 5 seconds, puts
+  back removed values and makes the policy keys its own and read-only for the account, including
+  those that existed before. An account counts as locked only once every policy is in place.
+- **Filter bypass category** (`bypass`). Blocks the known encrypted DNS, VPN, proxy and Tor
+  servers (HaGeZi `doh-vpn-proxy-bypass` list). It is one of the recommended categories and the
+  only defence for browsers that do not accept policies, such as Opera, and for other
+  applications.
+- **Firefox.** The proxy answers every account that the name `use-application-dns.net` does not
+  exist (`NXDOMAIN`), without recording it in the history: Firefox then does not turn on encrypted
+  DNS by itself.
+
+Exempt accounts get no policies. When an account becomes exempt or `LockBrowsers` is turned off,
+the protection undoes only its own changes and restores the previous values and permissions,
+within 5 seconds or the next time the account signs in. The changes are recorded in
+`browser-policies.json` next to the settings, and uninstalling undoes them in signed-out accounts
+too. **Settings > Computer users** shows the accounts already protected, those where the lock could
+not be applied, the browsers found and those that do not accept policies.
+
+Some limits remain: a DoH service reachable only by IP address does not go through DNS and is not
+blocked; the children's accounts must be standard accounts, because an administrator can change
+the policies; an expert user who tampers with their own registry could suspend the policies for a
+few seconds, until the protection restores them, and if it cannot apply them the interface says so.
 
 ## Additional sources
 
@@ -152,7 +195,8 @@ accounts until that session is closed.
 - **OISD NSFW**: an explicitly maintained NSFW domain list with wildcard support.
 - **ShadowWhisperer BlockLists**: category-focused public repository used for gambling.
 - **HaGeZi DNS Blocklists**: maintained thematic lists used for gambling, threat intelligence,
-  social networks, fake/scam sites and Microsoft tracking.
+  social networks, fake/scam sites, filter bypass (encrypted DNS, VPNs, proxies and Tor) and
+  Microsoft tracking.
 - **hMirror/URLhaus**: public mirror of URLhaus malware data.
 
 These sources are deliberately optional and disabled where they are not intended to be active.
@@ -194,6 +238,9 @@ At runtime the proxy:
 - while only exempt accounts are at the computer, blocks only the categories blocked for everyone
   (see [Filtered users](#filtered-users)), and clears the Windows DNS cache with
   `ipconfig /flushdns` when the rules change;
+- always answers `NXDOMAIN` for `use-application-dns.net`, for every account and without recording
+  it, so that Firefox does not turn on encrypted DNS by itself (see
+  [Encrypted DNS and VPNs](#encrypted-dns-and-vpns));
 - keeps running when `Tracking.Enabled` is `false`, because Windows resolves every name through
   `127.0.0.1`; in that case blocked attempts are simply not recorded.
 
@@ -260,6 +307,18 @@ classDiagram
     class WindowsUserSessions {
         +GetSessions()
     }
+    class BrowserPolicyMonitor {
+        +ExecuteAsync()
+        +Refresh()
+    }
+    class BrowserPolicyManager {
+        +Refresh()
+        +RemoveAll()
+    }
+    class RegistryUserProfiles {
+        +Open()
+        +MachineBrowsers()
+    }
     class SQLiteTrackingStore {
         +InitializeAsync()
         +OpenReadOnlyAsync()
@@ -301,6 +360,11 @@ classDiagram
     UserFilterMonitor --> WindowsUserSessions
     UserFilterMonitor --> UserFilterPolicy
     UserFilterMonitor --> TrackingWorker
+    ProtectionSettingsMonitor <-- BrowserPolicyMonitor
+    BrowserPolicyMonitor --> WindowsUserSessions
+    BrowserPolicyMonitor --> BrowserPolicyManager
+    BrowserPolicyManager --> RegistryUserProfiles
+    WindowsRegistration --> BrowserPolicyManager
     TrackingWorker --> SQLiteTrackingStore
     SQLiteTrackingStore --> SQLiteRecoveryService
 ```
@@ -322,6 +386,9 @@ flowchart TD
     Mapping["Update domain -> category map"]
     DNS["Listen on DNS UDP/TCP 127.0.0.1:53"]
     Users["Every 2 seconds: signed-in users\n-> categories in force"]
+    Browsers["Every 5 seconds: browser policies\nin signed-in filtered accounts"]
+    Canary{"use-application-dns.net?"}
+    NameError["Answer NXDOMAIN\nwithout recording it"]
     Query{"Is domain blocked\nfor the person at the computer?"}
     Block["Return 0.0.0.0 or ::\nEnqueue tracking event with the user"]
     Forward["Forward to upstream DNS"]
@@ -334,8 +401,11 @@ flowchart TD
     Start --> Cached --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
     Start --> Users
+    Start --> Browsers
     Users -.->|categories in force| Query
-    DNS --> Query
+    DNS --> Canary
+    Canary -->|Yes| NameError --> DNS
+    Canary -->|No| Query
     Query -->|Yes| Block --> DNS
     Query -->|No| Forward --> DNS
     Start --> Open --> Write
@@ -373,6 +443,8 @@ Remove:
 .\ParentalControl.exe --uninstall-task
 ```
 
+Removing the protection also undoes the browser policies set in filtered accounts.
+
 ## Visual Studio and unit tests
 
 Open `ParentalControl.slnx` or run:
@@ -405,8 +477,8 @@ protection applies them without restarts, confirming it in the message bar. With
 rights the settings are read-only, with a **Restart as administrator** button. The language
 (Italian, English, Spanish or French) is a personal preference of each Windows user and does not
 change `appsettings.json`. **Settings > Computer users** chooses the accounts exempt from the
-filter, the Protection page the categories blocked for them too, and the history shows the user of
-each block.
+filter and the lock on browsers' encrypted DNS, the Protection page the categories blocked for the
+exempt accounts too, and the history shows the user of each block.
 
 ### WPF screenshots
 
@@ -424,16 +496,18 @@ each block.
 
 ![WPF settings](docs/screenshots/ui-settings.png)
 
+![WPF computer users](docs/screenshots/ui-users.png)
+
 ![WPF maintenance](docs/screenshots/ui-maintenance.png)
 
 ## SAST and coverage
 
 The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The updated measurement reports:
 
-- 329 passing functional tests;
+- 369 passing functional tests;
 - 11 passing SAST tests;
-- 86.8% line coverage and 77.6% branch coverage across all production code;
-- 94.2% line coverage and 83.5% branch coverage excluding non-testable integration code
+- 86.1% line coverage and 78.0% branch coverage across all production code;
+- 93.3% line coverage and 83.5% branch coverage excluding non-testable integration code
   (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and
   `WindowsRegistration.cs`), as in SonarCloud and Codecov;
 - `MainViewModel`: 98.7%;
@@ -441,8 +515,8 @@ The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The updated meas
 - `SQLiteRecoveryService`: 95.3%;
 - `CategoryListDownloader`: 99.1%;
 - `HostsBlocker`: 98.5%;
-- `DnsMessage`: 93.2%;
-- `TrackingWorker`: 80.4%.
+- `DnsMessage`: 93.3%;
+- `TrackingWorker`: 80.5%.
 
 The complete report and repeatable commands are in
 [docs/README.coverage.en.md](docs/README.coverage.en.md).
@@ -451,7 +525,7 @@ SAST findings and applied fixes are documented in
 
 The solution is considered effectively covered only at or above 80% line coverage and
 80% branch coverage across production source code. Both targets are met on testable code; across
-all production code lines are above 80% while branches are at 77.6%: the remainder requires
+all production code lines are above 80% while branches are at 78.0%: the remainder requires
 Windows integration tests for the installer, firewall, service and WPF windows.
 
 Coverage reports:

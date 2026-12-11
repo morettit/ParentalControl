@@ -60,6 +60,8 @@ address.
   the person using the computer. With nobody signed in the user stays empty, as in the blocks
   recorded before migration `003`.
 - With `Tracking.Enabled = false` the filter keeps blocking but records nothing.
+- The `NXDOMAIN` answer to `use-application-dns.net`, with which the protection stops Firefox from
+  turning on encrypted DNS by itself, is not a block and is not recorded.
 - If the database cannot be opened, the protection keeps blocking without recording, logs the
   error and retries after 15 minutes, or at once when the path changes.
 
@@ -105,7 +107,7 @@ Indexes: `ix_blocked_attempts_timestamp(timestamp_utc)`, `ix_blocked_attempts_do
 `ix_blocked_attempts_user(user_sid, timestamp_utc)`.
 
 `category` holds the fixed key of a predefined category (`adult`, `gambling`, `malware`,
-`fakenews`, `social`, `tracking`), `configured` for sites added by hand, or the name of a custom
+`fakenews`, `bypass`, `social`, `tracking`), `configured` for sites added by hand, or the name of a custom
 category; the interface shows the translated name. `source` and `blocked` belong to the original
 schema: the protection always writes `hosts-blocklist` and `1`, and the interface reads only rows
 with `blocked = 1`. The interface filters users by `user_sid` and shows the latest `user_name` of

@@ -20,6 +20,7 @@
     <None Include="..\..\appsettings.json" Link="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <EmbeddedResource Include="..\..\appsettings.json" LogicalName="ParentalControl.UI.WPF.appsettings.json" />
     <None Include="Localization\Locales\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <TargetPath>Localization\Locales\%(Filename)%(Extension)</TargetPath>

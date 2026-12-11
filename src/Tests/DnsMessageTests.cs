@@ -54,6 +54,7 @@ public sealed class DnsMessageTests
 
         var blocked = DnsMessage.BuildBlockedDnsResponse(query);
         var failure = DnsMessage.BuildFailureDnsResponse(query);
+        var nameError = DnsMessage.BuildNameErrorDnsResponse(query);
 
         Assert.Equal(0x81, blocked[2]);
         Assert.Equal(0x80, blocked[3]);
@@ -61,6 +62,10 @@ public sealed class DnsMessageTests
         Assert.Equal(2, TestDns.ResponseCode(failure));
         Assert.Equal(1, TestDns.ReadUInt16(failure, 4));
         Assert.Equal(TestDns.QuestionEnd(query), failure.Length);
+        Assert.Equal(0x81, nameError[2]);
+        Assert.Equal(3, TestDns.ResponseCode(nameError));
+        Assert.Equal(0, TestDns.ReadUInt16(nameError, 6));
+        Assert.Equal(TestDns.QuestionEnd(query), nameError.Length);
     }
 
     [Fact]

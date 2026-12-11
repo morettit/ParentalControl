@@ -41,10 +41,13 @@ Applicazione C# per Windows che combina:
 - blocco DNS tramite file `hosts`, senza bloccare indirizzi IP condivisi;
 - filtro in base all'utente Windows: gli account esenti, per esempio quelli dei genitori, non
   vengono filtrati, tranne che per le categorie bloccate per tutti;
+- blocco del DNS crittografato dei browser negli account filtrati e categoria per i servizi che
+  aggirano il filtro (DNS crittografato, VPN, proxy e Tor);
 - esecuzione continua come servizio Windows o task schedulato all'avvio.
 
 Questa soluzione blocca domini tramite `hosts` e non è un filtro professionale a categorie.
-VPN, DNS crittografati o altre configurazioni possono limitarne l'efficacia.
+VPN, DNS crittografati o altre configurazioni possono limitarne l'efficacia: la sezione
+[DNS crittografato e VPN](#dns-crittografato-e-vpn) descrive come la protezione li contrasta.
 
 ## Configurazione
 
@@ -73,7 +76,8 @@ Modificare `appsettings.json`:
     "Users": {
       "Mode": "ActiveSession",
       "Exempt": [],
-      "Everyone": []
+      "Everyone": [],
+      "LockBrowsers": true
     }
   }
 }
@@ -119,7 +123,8 @@ indica chi ne è esente, come **Impostazioni > Utenti del computer** nell'interf
   "Exempt": [
     { "Sid": "S-1-5-21-1111111111-2222222222-3333333333-1001", "Name": "Mamma" }
   ],
-  "Everyone": [ "malware", "configured" ]
+  "Everyone": [ "malware", "configured" ],
+  "LockBrowsers": true
 }
 ```
 
@@ -130,6 +135,8 @@ indica chi ne è esente, come **Impostazioni > Utenti del computer** nell'interf
 - `Mode`: con `ActiveSession` (predefinito) conta solo chi usa il computer, cioè l'utente della
   sessione attiva; con `AnySession` i blocchi restano finché è collegato un account filtrato, anche
   in una sessione in background.
+- `LockBrowsers`: con `true` (predefinito) la protezione disattiva il DNS crittografato dei browser
+  negli account filtrati (vedi [DNS crittografato e VPN](#dns-crittografato-e-vpn)).
 
 La protezione controlla ogni 2 secondi gli utenti collegati. Quando gli utenti considerati dalla
 modalità sono tutti esenti, il filtro DNS blocca solo le categorie in `Everyone`; in tutti gli altri
@@ -138,13 +145,50 @@ tutto. Quando cambiano le regole o i siti bloccati viene svuotata la cache DNS d
 `hosts` vale per tutti gli account: con almeno un account esente contiene solo le categorie in
 `Everyone`, mentre le altre sono bloccate dal filtro DNS. Senza account esenti il comportamento non
 cambia. Senza le voci nel file `hosts` quelle altre categorie dipendono solo dal filtro DNS: un
-browser in cui l'utente attiva il DNS crittografato (DNS over HTTPS) non lo interroga e le aggira,
-quindi conviene disattivarlo con i criteri del browser.
+browser in cui l'utente attiva il DNS crittografato (DNS over HTTPS) non lo interroga e le
+aggirerebbe: per questo la protezione lo disattiva nei browser degli account filtrati.
 
 Windows non comunica al filtro DNS quale account ha inviato una richiesta: con il cambio rapido
 utente e `ActiveSession`, i programmi rimasti aperti nella sessione in background di un account
 filtrato seguono le regole di chi usa il computer. `AnySession` evita questo caso, ma filtra anche
 gli account esenti finché quella sessione non viene chiusa.
+
+### DNS crittografato e VPN
+
+Un browser con il DNS crittografato (DNS over HTTPS, DoH) attivo, una VPN o un proxy non
+interrogano il filtro DNS locale e aggirerebbero i blocchi. La protezione chiude questi varchi su
+tre livelli:
+
+- **Criteri dei browser.** Con `Users.LockBrowsers` attivo (predefinito) la protezione scrive nel
+  profilo di ogni account filtrato, sotto `HKEY_USERS\<SID>\Software\Policies`, i criteri che
+  disattivano il DNS crittografato di Chrome, Edge, Brave, Vivaldi e Chromium
+  (`DnsOverHttpsMode` = `off`) e di Firefox (`DNSOverHTTPS` con `Enabled` = 0 e `Locked` = 1),
+  oltre alle finestre Tor di Brave (`TorDisabled` = 1). I criteri valgono anche per i browser
+  installati in seguito, che indicano di essere gestiti da un'organizzazione. Il profilo di un
+  account è disponibile solo mentre l'account è collegato: la protezione lo controlla ogni
+  5 secondi, rimette i valori rimossi e rende le chiavi dei criteri sue e in sola lettura per
+  l'account, anche quelle che esistevano già. Un account risulta bloccato solo quando tutti i
+  criteri sono al loro posto.
+- **Categoria Elusione del filtro** (`bypass`). Blocca i server noti di DNS crittografato, VPN,
+  proxy e Tor (lista HaGeZi `doh-vpn-proxy-bypass`). È una delle categorie consigliate e l'unica
+  difesa per i browser che non accettano criteri, come Opera, e per le altre applicazioni.
+- **Firefox.** Il proxy risponde a tutti gli account che il nome `use-application-dns.net` non
+  esiste (`NXDOMAIN`), senza registrarlo nella cronologia: così Firefox non attiva da solo il DNS
+  crittografato.
+
+Gli account esenti non ricevono criteri. Quando un account diventa esente o `LockBrowsers` viene
+disattivato, la protezione annulla solo le proprie modifiche e ripristina i valori e i permessi
+precedenti, entro 5 secondi o al successivo accesso dell'account. Le modifiche sono annotate in
+`browser-policies.json` accanto alle impostazioni e la disinstallazione le annulla anche negli
+account non collegati. **Impostazioni > Utenti del computer** indica gli account già protetti,
+quelli per cui il blocco non si è potuto applicare, i browser trovati e quelli che non accettano
+criteri.
+
+Restano alcuni limiti: un servizio DoH raggiungibile solo tramite indirizzo IP non passa dal DNS e
+non viene bloccato; gli account dei figli devono essere account standard, perché un amministratore
+può cambiare i criteri; un utente esperto che manomette il proprio registro potrebbe sospendere i
+criteri per qualche secondo, finché la protezione non li ripristina, e se non riesce ad applicarli
+l'interfaccia lo segnala.
 
 ## Fonti aggiuntive
 
@@ -155,7 +199,8 @@ gli account esenti finché quella sessione non viene chiusa.
 - **ShadowWhisperer BlockLists**: repository pubblico focalizzato su categorie. Il file Gambling
   distingue casinò e scommesse ed è stato aggiunto alla categoria omonima.
 - **HaGeZi DNS Blocklists**: progetto pubblico con liste tematiche; aggiunte per gambling,
-  malware/phishing, social, fake/scam e tracking nativo Windows/Office.
+  malware/phishing, social, fake/scam, elusione del filtro (DNS crittografato, VPN, proxy e Tor) e
+  tracking nativo Windows/Office.
 - **hMirror/URLhaus**: mirror mantenuto del feed URLhaus, aggiunto come seconda sorgente malware
   indipendente dalla lista principale URLhaus.
 
@@ -185,6 +230,8 @@ Per rimuovere:
 .\ParentalControl.exe --uninstall-service
 .\ParentalControl.exe --uninstall-task
 ```
+
+La rimozione annulla anche i criteri dei browser impostati negli account filtrati.
 
 ## Visual Studio e unit test
 
@@ -218,8 +265,8 @@ manutenzione della cronologia. Le modifiche si salvano in modo esplicito con **S
 permessi di amministratore le impostazioni sono in sola lettura, con il pulsante **Riavvia come
 amministratore**. La lingua (italiano, inglese, spagnolo o francese) è una preferenza personale di
 ogni utente Windows e non modifica `appsettings.json`. In **Impostazioni > Utenti del computer** si
-scelgono gli account esenti dal filtro, nella pagina Protezione le categorie bloccate anche per loro,
-e la cronologia indica l'utente di ogni blocco.
+scelgono gli account esenti dal filtro e il blocco del DNS crittografato dei browser, nella pagina
+Protezione le categorie bloccate anche per gli esenti, e la cronologia indica l'utente di ogni blocco.
 
 ### Schermate UI
 
@@ -237,16 +284,18 @@ e la cronologia indica l'utente di ogni blocco.
 
 ![Impostazioni UI WPF](docs/screenshots/ui-settings.png)
 
+![Utenti del computer UI WPF](docs/screenshots/ui-users.png)
+
 ![Manutenzione UI WPF](docs/screenshots/ui-maintenance.png)
 
 ## Misurazione SAST e copertura
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione aggiornata registra:
 
-- 329 test funzionali superati;
+- 369 test funzionali superati;
 - 11 test SAST superati;
-- 86,8% line coverage e 77,6% branch coverage su tutto il codice di produzione;
-- 94,2% line coverage e 83,5% branch coverage escludendo il codice di integrazione non
+- 86,1% line coverage e 78,0% branch coverage su tutto il codice di produzione;
+- 93,3% line coverage e 83,5% branch coverage escludendo il codice di integrazione non
   testabile (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/UI.WPF/Desktop/`
   e `WindowsRegistration.cs`), come in SonarCloud e Codecov;
 - `MainViewModel`: 98,7%;
@@ -254,8 +303,8 @@ La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione aggi
 - `SQLiteRecoveryService`: 95,3%;
 - `CategoryListDownloader`: 99,1%;
 - `HostsBlocker`: 98,5%;
-- `DnsMessage`: 93,2%;
-- `TrackingWorker`: 80,4%.
+- `DnsMessage`: 93,3%;
+- `TrackingWorker`: 80,5%.
 
 Il report completo e i comandi ripetibili sono descritti in
 [docs/README.coverage.md](docs/README.coverage.md).
@@ -265,7 +314,7 @@ La verifica SAST e le relative correzioni sono documentate in
 La soluzione è considerata efficacemente coperta solo a partire da almeno l'80% delle linee
 e dell'80% dei rami del codice di produzione. Sul codice testabile entrambi i target sono
 raggiunti; sull'intero codice di produzione le linee superano l'80% mentre i rami restano al
-77,6%: il residuo richiede test di integrazione Windows per installer, firewall, servizio e
+78,0%: il residuo richiede test di integrazione Windows per installer, firewall, servizio e
 finestre WPF.
 
 Report coverage tradotti:
@@ -298,6 +347,9 @@ Schema SQLite, migrazioni versionate e recovery sono documentati in
 src/
   Application/
     AppConfiguration.cs
+    BrowserPolicyManager.cs
+    BrowserPolicyMonitor.cs
+    BrowserPolicyState.cs
     CliCommandDispatcher.cs
     Program.cs
     ProtectionRunner.cs
@@ -308,9 +360,12 @@ src/
     BlocklistComposer.cs
     CategoryListDownloader.cs
   Windows/
+    BrowserPolicies.cs
     FirewallBlocker.cs
     HostsBlocker.cs
+    ProcessPrivileges.cs
     ProcessRunner.cs
+    UserProfileRegistry.cs
     WindowsRegistration.cs
     WindowsUserSessions.cs
 src/Configuration/
@@ -321,10 +376,11 @@ src/Tests/
 src/Tests.SAST/
 ```
 
-- `Application`: entry point, configurazione, comandi CLI, orchestrazione dei worker e utenti filtrati.
+- `Application`: entry point, configurazione, comandi CLI, orchestrazione dei worker, utenti
+  filtrati e criteri dei browser.
 - `Blocklists`: download, parsing, cache e composizione delle liste per categoria.
-- `Windows`: file `hosts`, pulizia delle regole firewall legacy, processi, utenti collegati e
-  installazione servizio/task.
+- `Windows`: file `hosts`, pulizia delle regole firewall legacy, processi, utenti collegati,
+  registro dei profili utente e installazione servizio/task.
 - `Configuration`: modelli tipizzati delle opzioni.
 - `Management`: servizi per la UI e risoluzione sicura degli strumenti di sistema.
 - `Tracking`: proxy DNS locale, messaggi DNS, SQLite e retention.
@@ -404,6 +460,18 @@ classDiagram
     class WindowsUserSessions {
         +GetSessions()
     }
+    class BrowserPolicyMonitor {
+        +ExecuteAsync()
+        +Refresh()
+    }
+    class BrowserPolicyManager {
+        +Refresh()
+        +RemoveAll()
+    }
+    class RegistryUserProfiles {
+        +Open()
+        +MachineBrowsers()
+    }
     class SQLiteTrackingStore {
         +InitializeAsync()
         +OpenReadOnlyAsync()
@@ -445,6 +513,11 @@ classDiagram
     UserFilterMonitor --> WindowsUserSessions
     UserFilterMonitor --> UserFilterPolicy
     UserFilterMonitor --> TrackingWorker
+    ProtectionSettingsMonitor <-- BrowserPolicyMonitor
+    BrowserPolicyMonitor --> WindowsUserSessions
+    BrowserPolicyMonitor --> BrowserPolicyManager
+    BrowserPolicyManager --> RegistryUserProfiles
+    WindowsRegistration --> BrowserPolicyManager
     TrackingWorker --> SQLiteTrackingStore
     SQLiteTrackingStore --> SQLiteRecoveryService
 ```
@@ -465,6 +538,9 @@ flowchart TD
     Mapping["Aggiorna dominio -> categoria"]
     DNS["Ascolta DNS UDP/TCP su 127.0.0.1:53"]
     Users["Ogni 2 secondi: utenti collegati\n-> categorie in vigore"]
+    Browsers["Ogni 5 secondi: criteri dei browser\nnegli account filtrati collegati"]
+    Canary{"use-application-dns.net?"}
+    NameError["Rispondi NXDOMAIN\nsenza registrarlo"]
     Query{"Dominio bloccato\nper chi usa il computer?"}
     ResponseBlock["Rispondi 0.0.0.0 o ::\nAccoda evento con l'utente"]
     Forward["Inoltra al DNS upstream"]
@@ -477,8 +553,11 @@ flowchart TD
     Start --> Cached --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
     Start --> Users
+    Start --> Browsers
     Users -.->|categorie in vigore| Query
-    DNS --> Query
+    DNS --> Canary
+    Canary -->|Sì| NameError --> DNS
+    Canary -->|No| Query
     Query -->|Sì| ResponseBlock --> DNS
     Query -->|No| Forward --> DNS
     Start --> Open --> Write
@@ -507,6 +586,9 @@ flowchart TD
 - Mentre al computer ci sono solo account esenti, il proxy blocca soltanto le categorie bloccate per
   tutti (vedi [Utenti filtrati](#utenti-filtrati)); quando le regole cambiano svuota la cache DNS di
   Windows con `ipconfig /flushdns`.
+- Il nome `use-application-dns.net` riceve sempre `NXDOMAIN`, per tutti gli account e senza
+  registrarlo, così Firefox non attiva da solo il DNS crittografato (vedi
+  [DNS crittografato e VPN](#dns-crittografato-e-vpn)).
 - Il proxy resta attivo anche con `Tracking.Enabled = false`, perché Windows risolve tutti i nomi
   tramite `127.0.0.1`: in questo caso i tentativi bloccati non vengono registrati.
 - Una fonte di categoria irraggiungibile e senza copia in cache viene saltata e registrata nel log:

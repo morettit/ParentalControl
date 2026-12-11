@@ -1,4 +1,9 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Security.Principal;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Win32;
 using ParentalControl.Application;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
@@ -63,9 +68,12 @@ public static class WindowsRegistration
 
         await ProcessRunner.TryRunAsync("sc.exe", $"stop \"{ServiceName}\"");
         await ProcessRunner.TryRunAsync("sc.exe", $"delete \"{ServiceName}\"");
+        await ProcessRunner.TryRunAsync("schtasks.exe", $"/End /TN \"{TaskName}\"");
         await ProcessRunner.TryRunAsync("schtasks.exe", $"/Delete /TN \"{TaskName}\" /F");
+        WaitForProtectionToExit();
         await ResetLoopbackDnsAsync();
         await RemoveLocalDnsFirewallAsync();
+        await RemoveBrowserPoliciesAsync();
         await Console.Out.WriteLineAsync("Windows service removed.");
         return 0;
     }
@@ -101,11 +109,105 @@ public static class WindowsRegistration
             return 5;
         }
 
+        await ProcessRunner.TryRunAsync("schtasks.exe", $"/End /TN \"{TaskName}\"");
         await ProcessRunner.TryRunAsync("schtasks.exe", $"/Delete /TN \"{TaskName}\" /F");
+        WaitForProtectionToExit();
         await ResetLoopbackDnsAsync();
         await RemoveLocalDnsFirewallAsync();
+        await RemoveBrowserPoliciesAsync();
         await Console.Out.WriteLineAsync("Startup task removed.");
         return 0;
+    }
+
+    // The protection still running would put the browser policies back right after the
+    // cleanup, so its process must have ended first.
+    private static void WaitForProtectionToExit()
+    {
+        var name = Path.GetFileNameWithoutExtension(Environment.ProcessPath) ?? "ParentalControl";
+        foreach (var process in Process.GetProcessesByName(name))
+        {
+            using (process)
+            {
+                if (process.Id == Environment.ProcessId)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    process.WaitForExit(TimeSpan.FromSeconds(30));
+                }
+                catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+                {
+                    // Already gone, or not ours to wait for.
+                }
+            }
+        }
+    }
+
+    // The policies live in the profiles of the filtered accounts: the profile of a signed-in
+    // account is changed directly, the others are loaded for the time of the cleanup.
+    private static async Task RemoveBrowserPoliciesAsync()
+    {
+        var stateFile = new BrowserPolicyStateFile(Path.Combine(
+            InstallationPaths.ProtectedDirectory,
+            BrowserPolicyStateFile.FileName));
+        if (!File.Exists(stateFile.Path))
+        {
+            return;
+        }
+
+        var manager = new BrowserPolicyManager(
+            RegistryUserProfiles.ForThisComputer(),
+            stateFile,
+            NullLogger<BrowserPolicyManager>.Instance);
+        var cleanup = manager.RemoveAll(OpenProfileForCleanup);
+        await Console.Out.WriteLineAsync($"Browser policies removed for {cleanup.Cleaned} accounts.");
+        if (cleanup.Failed.Count > 0)
+        {
+            await Console.Error.WriteLineAsync(
+                "Could not remove the browser policies of these accounts, which an administrator can " +
+                $@"delete from HKEY_USERS\<SID>\Software\Policies: {string.Join(", ", cleanup.Failed)}.");
+        }
+    }
+
+    private static IUserProfileRegistry? OpenProfileForCleanup(string sid)
+    {
+        if (RegistryUserProfiles.ForThisComputer().Open(sid) is { } signedIn)
+        {
+            return signedIn;
+        }
+
+        using var profileList = Registry.LocalMachine.OpenSubKey(
+            $@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\{sid}");
+        if (profileList?.GetValue("ProfileImagePath") is not string profilePath)
+        {
+            return null;
+        }
+
+        var hive = Path.Combine(Environment.ExpandEnvironmentVariables(profilePath), "NTUSER.DAT");
+        if (!File.Exists(hive))
+        {
+            return null;
+        }
+
+        // Loading another account's profile requires the backup and restore privileges, which an
+        // elevated administrator holds but has to turn on.
+        ProcessPrivileges.TryEnable(ProcessPrivileges.Backup, ProcessPrivileges.Restore);
+        var mountName = "ParentalControl-" + sid;
+        var loaded = RegLoadKey(HkeyUsers, mountName, hive);
+        if (loaded != 0)
+        {
+            throw new Win32Exception(loaded);
+        }
+
+        return new RegistryUserProfile(
+            Registry.Users,
+            mountName,
+            sid,
+            BrowserPolicies.CreateKeySecurity(sid),
+            privileged: true,
+            () => RegUnLoadKey(HkeyUsers, mountName));
     }
 
     private static TrackingOptions LoadTrackingOptions(string executable)
@@ -263,6 +365,7 @@ public static class WindowsRegistration
 
         var name = Path.GetFileName(relativePath);
         return name.StartsWith(InstallationPaths.StatusFileName, StringComparison.OrdinalIgnoreCase) ||
+               name.StartsWith(BrowserPolicyStateFile.FileName, StringComparison.OrdinalIgnoreCase) ||
                name.StartsWith(InstallationPaths.SettingsFileName + ".", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -339,4 +442,14 @@ public static class WindowsRegistration
                "*S-1-5-32-544:(OI)(CI)(F) " +
                "*S-1-5-32-545:(OI)(CI)(RX)";
     }
+
+    private static readonly IntPtr HkeyUsers = new(unchecked((int)0x80000003));
+
+    [DllImport("advapi32.dll", EntryPoint = "RegLoadKeyW", CharSet = CharSet.Unicode)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int RegLoadKey(IntPtr key, string subKey, string file);
+
+    [DllImport("advapi32.dll", EntryPoint = "RegUnLoadKeyW", CharSet = CharSet.Unicode)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int RegUnLoadKey(IntPtr key, string subKey);
 }

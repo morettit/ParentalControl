@@ -489,21 +489,4 @@ public sealed class UserFilterTests
         }
         return true;
     }
-
-    private sealed class FakeSessions(params UserSession[] signedIn) : IUserSessionSource
-    {
-        private volatile UserSession[] _sessions = signedIn;
-
-        public Exception? Failure { get; set; }
-
-        public void Set(params UserSession[] sessions)
-        {
-            _sessions = sessions;
-        }
-
-        public IReadOnlyList<UserSession> GetSessions()
-        {
-            return Failure is { } failure ? throw failure : _sessions;
-        }
-    }
 }

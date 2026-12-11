@@ -376,6 +376,110 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
+    public async Task Users_LockTheBrowsersAndShowWhereTheProtectionDidIt()
+    {
+        using var harness = new ViewModelHarness();
+        harness.Scheduler.Installation = ProtectionInstallation.Service;
+        var statusFile = new ServiceStatusFile(InstallationPaths.ResolveStatusPath(harness.SettingsPath));
+        statusFile.Write(new ServiceStatus { BrowserPolicies = new BrowserPolicyStatus() });
+        var viewModel = harness.Create();
+        Assert.True(viewModel.LockBrowsers);
+        // Nothing is said about the browsers before the protection is found installed.
+        Assert.False(viewModel.HasBrowserLockStatus);
+
+        await viewModel.InitializeAsync();
+        Assert.Equal(UiStrings.Get("BrowserLockPending"), viewModel.BrowserLockStatusText);
+        Assert.False(viewModel.IsBrowserLockApplied);
+        Assert.True(viewModel.HasBrowserLockDetails);
+        Assert.False(viewModel.HasBrowsersFound);
+        Assert.False(viewModel.HasUnmanagedBrowsers);
+
+        // An account no longer on the computer is shown by its SID.
+        statusFile.Write(new ServiceStatus
+        {
+            BrowserPolicies = new BrowserPolicyStatus
+            {
+                Users = [FakeAccounts.ChildSid, "S-1-5-21-100-200-300-1009"],
+                Browsers = ["Chrome", "Opera"],
+                Unmanaged = ["Opera"]
+            }
+        });
+        await viewModel.RefreshStatusCommand.ExecuteAsync();
+        Assert.Equal("Bloccato per: Marco, S-1-5-21-100-200-300-1009.", viewModel.BrowserLockStatusText);
+        Assert.True(viewModel.IsBrowserLockApplied);
+        Assert.Equal("Browser trovati: Chrome, Opera.", viewModel.BrowsersFoundText);
+        Assert.StartsWith("Non si possono bloccare: Opera.", viewModel.UnmanagedBrowsersText);
+        Assert.False(viewModel.HasBrowserLockFailures);
+
+        // Nothing is said to be on its way while the lock fails for a filtered account.
+        statusFile.Write(new ServiceStatus
+        {
+            BrowserPolicies = new BrowserPolicyStatus { Failed = [FakeAccounts.ChildSid] }
+        });
+        await viewModel.RefreshStatusCommand.ExecuteAsync();
+        Assert.False(viewModel.HasBrowserLockStatus);
+        Assert.StartsWith("Non applicato per: Marco.", viewModel.BrowserLockFailedText);
+        Assert.True(viewModel.HasBrowserLockDetails);
+
+        viewModel.LockBrowsers = false;
+        Assert.Equal("1 modifica non salvata: DNS sicuro dei browser", viewModel.UnsavedChangesText);
+        await viewModel.SaveSettingsCommand.ExecuteAsync();
+        await viewModel.PendingApplyConfirmation;
+
+        Assert.False(harness.ReadSettings()["ParentalControl"]!["Users"]!["LockBrowsers"]!.GetValue<bool>());
+        Assert.False(viewModel.HasBrowserLockStatus);
+        // With the lock turned off a failure is no longer a concern.
+        Assert.False(viewModel.HasBrowserLockFailures);
+        Assert.False(harness.Create().LockBrowsers);
+
+        harness.Scheduler.Installation = ProtectionInstallation.None;
+        await viewModel.RefreshStatusCommand.ExecuteAsync();
+        Assert.False(viewModel.HasBrowserLockDetails);
+    }
+
+    [Fact]
+    public async Task Categories_AddedByAnUpdateAreOfferedTurnedOff()
+    {
+        using var harness = new ViewModelHarness
+        {
+            DefaultSettings = """
+                {
+                  "ParentalControl": {
+                    "CategoryLists": {
+                      "bypass": { "Enabled": true, "Urls": [ "https://lists.example/bypass.txt" ] },
+                      "adult": { "Enabled": true, "Urls": [ "https://lists.example/other.txt" ] },
+                      "School": { "Enabled": true, "Urls": [ "https://lists.example/school.txt" ] }
+                    }
+                  }
+                }
+                """
+        };
+        var viewModel = harness.Create();
+
+        Assert.Equal(
+            new[] { "adult", "gambling", "malware", "fakenews", "bypass", "social", "tracking" },
+            viewModel.Categories.Select(category => category.Name));
+        var bypass = viewModel.Categories.Single(category => category.Name == "bypass");
+        Assert.False(bypass.Enabled);
+        Assert.Equal("https://lists.example/bypass.txt", bypass.UrlsText);
+        Assert.Equal("Elusione del filtro", bypass.DisplayName);
+        Assert.Equal("https://lists.example/adult.txt", viewModel.Categories[0].UrlsText);
+        Assert.False(viewModel.HasUnsavedChanges);
+
+        await viewModel.UseRecommendedCommand.ExecuteAsync();
+        Assert.True(bypass.Enabled);
+        Assert.Equal("5 di 7 attive", viewModel.CategoryCountText);
+        await viewModel.SaveSettingsCommand.ExecuteAsync();
+        await viewModel.PendingApplyConfirmation;
+        Assert.True(harness.ReadSettings()["ParentalControl"]!["CategoryLists"]!["bypass"]!["Enabled"]!.GetValue<bool>());
+
+        // Damaged defaults offer nothing more than the settings file.
+        harness.DefaultSettings = "{ damaged";
+        harness.WriteSettings();
+        Assert.Equal(6, harness.Create().Categories.Count);
+    }
+
+    [Fact]
     public void ConfirmPendingChanges_FollowsTheUserChoice()
     {
         using var harness = new ViewModelHarness();
@@ -1491,6 +1595,9 @@ public sealed class MainViewModelTests
         Assert.Equal("Mamma, Papà, Marco, Giulia", string.Join(", ", viewModel.Users.Select(user => user.Name)));
         Assert.Equal("Il tuo account", viewModel.Users[0].DetailText);
         Assert.Equal(UiStrings.Get("ExemptNoticeSelf"), viewModel.ExemptNoticeText);
+        Assert.Equal("Bloccato per: Marco, Giulia.", viewModel.BrowserLockStatusText);
+        Assert.Equal("Browser trovati: Chrome, Edge, Firefox, Opera.", viewModel.BrowsersFoundText);
+        Assert.StartsWith("Non si possono bloccare: Opera.", viewModel.UnmanagedBrowsersText);
         Assert.Equal("Tutti gli utenti, Giulia, Marco", string.Join(", ", viewModel.HistoryUserOptions.Select(option => option.DisplayName)));
         Assert.Equal("Marco", viewModel.History[0].UserText);
         Assert.Equal(original, File.ReadAllText(harness.SettingsPath));

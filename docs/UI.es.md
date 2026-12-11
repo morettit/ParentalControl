@@ -76,6 +76,7 @@ historial, y un nombre traducido al idioma de la interfaz:
 | `gambling` | Juegos de azar | sí |
 | `malware` | Sitios peligrosos | sí |
 | `fakenews` | Noticias falsas | sí |
+| `bypass` | Elusión del filtro (DNS cifrado, VPN, proxy y Tor) | sí |
 | `social` | Redes sociales | no |
 | `tracking` | Telemetría de Microsoft (datos de uso de Windows y Office) | no |
 
@@ -86,8 +87,10 @@ guiones bajos, distinto del de las demás categorías y de las claves predefinid
 lista.
 
 Todas las categorías están desactivadas de forma predeterminada. **Usar las categorías
-recomendadas** (y **Elegir qué bloquear** en el resumen) activa las cuatro categorías recomendadas
-sin guardarlas: la elección solo se aplica con **Guardar y aplicar**.
+recomendadas** (y **Elegir qué bloquear** en el resumen) activa las cinco categorías recomendadas
+sin guardarlas: la elección solo se aplica con **Guardar y aplicar**. Una categoría predefinida
+añadida por una actualización aparece desactivada, con sus listas, aunque el archivo de
+configuración sea de una versión anterior.
 
 El detalle de cada categoría incluye también **Bloquear también para los usuarios exentos**: la
 categoría, si está activa, se bloquea también para las cuentas exentas del filtro (ver
@@ -134,6 +137,16 @@ una conexión de solo lectura: consultarlo no crea copias de seguridad ni modifi
   (predeterminado) o *Filtrar mientras haya un usuario filtrado conectado*, que con el cambio rápido
   de usuario filtra también a los padres mientras la sesión de un hijo siga abierta. El
   funcionamiento se describe en [Usuarios filtrados](../README.es.md#usuarios-filtrados).
+  **Bloquear el DNS seguro de los navegadores en las cuentas filtradas** (activado de forma
+  predeterminada) desactiva el DNS cifrado de Chrome, Edge, Firefox, Brave y Vivaldi en las cuentas
+  filtradas. Con la protección instalada, bajo el interruptor aparecen las cuentas en las que el
+  bloqueo ya se aplica (o *Se aplica cuando una cuenta filtrada inicia sesión en Windows*), los
+  navegadores encontrados y, con un aviso, los que no aceptan directivas, como Opera, que solo se
+  detienen con la categoría Elusión del filtro ([DNS cifrado y VPN](../README.es.md#dns-cifrado-y-vpn)).
+  Un error enumera las cuentas en las que el bloqueo no se pudo aplicar.
+
+![Usuarios del equipo WPF](screenshots/ui-users.png)
+
 - **Avanzado** (sección plegable): servidor DNS que recibe las solicitudes permitidas (dirección IP
   con puerto opcional, distinta del filtro local), archivo del historial y carpeta de copias de
   seguridad con **Examinar…**, número de copias que conservar (de 1 a 365) y **Restablecer valores
@@ -361,7 +374,7 @@ Toda la lógica de la interfaz está en el view model y en sus clases auxiliares
 `MainViewModelTests` y `UiHelperTests` con servicios simulados: ninguna prueba abre ventanas, inicia
 procesos elevados, usa la red o el perfil del usuario, y los archivos se crean en carpetas
 temporales. Una prueba comprueba que cada texto usado por el XAML y el view model existe en los
-cuatro idiomas.
+cuatro idiomas y que ningún texto tiene letras acentuadas dañadas por una codificación incorrecta.
 
 Solo quedan fuera de la cobertura, como en SonarCloud y Codecov, los adaptadores mínimos hacia el
 escritorio: `App.xaml.cs`, `MainWindow.xaml.cs` y la carpeta `src/UI.WPF/Desktop/`.
@@ -369,6 +382,6 @@ escritorio: `App.xaml.cs`, `MainWindow.xaml.cs` y la carpeta `src/UI.WPF/Desktop
 Las capturas se regeneran con datos de ejemplo, sin leer ni modificar el equipo:
 
 ```powershell
-.\ParentalControl.UI.WPF.exe --capture-ui --capture-tab <dashboard|protezione|cronologia|impostazioni|manutenzione> `
+.\ParentalControl.UI.WPF.exe --capture-ui --capture-tab <dashboard|protezione|cronologia|impostazioni|utenti|manutenzione> `
   --capture-output <archivo.png> --ui-language es-ES
 ```

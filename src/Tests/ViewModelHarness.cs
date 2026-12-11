@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ParentalControl.Management;
@@ -35,6 +36,8 @@ internal sealed class ViewModelHarness : IDisposable
     public FakeHistory? History { get; set; }
     public FakeMaintenance? Maintenance { get; set; }
     public Func<string>? ResolveSettingsPath { get; set; }
+    // The settings shipped with the interface, as JSON; none by default.
+    public string? DefaultSettings { get; set; }
     public string? StartupLanguage { get; set; }
     public bool CanModify { get; set; } = true;
     public DateTimeOffset Now { get; set; } = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
@@ -45,6 +48,9 @@ internal sealed class ViewModelHarness : IDisposable
         return new MainViewModel(new MainViewModelServices
         {
             ResolveSettingsPath = () => ResolveSettingsPath?.Invoke() ?? SettingsPath,
+            OpenDefaultSettings = () => DefaultSettings is null
+                ? null
+                : new MemoryStream(Encoding.UTF8.GetBytes(DefaultSettings)),
             TaskScheduler = Scheduler,
             Dialogs = Dialogs,
             Session = Session,

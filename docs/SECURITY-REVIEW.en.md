@@ -39,9 +39,36 @@ SAST analysis evaluates production source code only. Test projects and test fixt
 8. CSV values starting with `=`, `+`, `-`, `@`, tab or carriage return are prefixed with `'`.
 9. Only rule names with the application prefix and without quotes are passed to `netsh`.
 
+## Writes into user profiles
+
+To turn off the encrypted DNS of browsers, the protection, which runs as SYSTEM, writes into the
+profiles of filtered accounts under `HKEY_USERS\<SID>\Software\Policies`
+([Encrypted DNS and VPNs](../README.en.md#encrypted-dns-and-vpns)). These writes are limited as
+follows:
+
+- only the fixed values of the list built into `BrowserPolicies`: no data read from files, the
+  network or users reaches the registry;
+- only profiles with an account SID (`S-1-5-21-…` or `S-1-12-1-…`), never `.DEFAULT`, the
+  `_Classes` keys or composed paths;
+- the keys it creates get a protected ACL, without inheritance: full control for SYSTEM and the
+  administrators, read-only for the account, `RESTRICTED` and apps; the account can neither change
+  nor delete them;
+- policy keys that existed before, for example created by the account, are taken over with the
+  same ACL; their previous permissions are recorded and restored by the undo;
+- the protection turns on the backup, restore and take-ownership privileges of SYSTEM, so an
+  account cannot shut it out of the keys of its profile by changing their permissions;
+- `browser-policies.json`, in the protected folder, records the previous values and the keys
+  created: undoing restores only the values that still hold the protection's value and deletes
+  only the keys left empty;
+- uninstalling loads the profiles of signed-out accounts with the administrator's backup and
+  restore privileges and unloads them right after.
+
 ## Residual recommendations
 
 - Run only from an installation directory protected from standard-user writes.
 - Prefer authenticated DNS upstream transport, such as DNS-over-TLS/HTTPS.
-- Block direct public DoH and fallback UDP/53 paths through managed policy.
+- Block DoH servers reachable only by IP address and fallback UDP/53 paths with the firewall or a
+  managed policy: the browser policies and the Filter bypass category cover managed browsers and
+  known names.
+- Give children standard accounts: an administrator can change or remove the policies.
 - Repeat SAST after installer or DNS listener changes.

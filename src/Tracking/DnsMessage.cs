@@ -16,6 +16,7 @@ public static class DnsMessage
     private const byte RecursionAvailableFlag = 0x80;
     private const byte NoError = 0x00;
     private const byte ServerFailure = 0x02;
+    private const byte NameError = 0x03;
 
     public static bool IsQuery(ReadOnlySpan<byte> packet)
     {
@@ -114,6 +115,17 @@ public static class DnsMessage
 
     public static byte[] BuildFailureDnsResponse(ReadOnlySpan<byte> request)
     {
+        return BuildErrorResponse(request, ServerFailure);
+    }
+
+    // Answers that the name does not exist (NXDOMAIN).
+    public static byte[] BuildNameErrorDnsResponse(ReadOnlySpan<byte> request)
+    {
+        return BuildErrorResponse(request, NameError);
+    }
+
+    private static byte[] BuildErrorResponse(ReadOnlySpan<byte> request, byte responseCode)
+    {
         if (request.Length < HeaderLength)
         {
             return [];
@@ -126,7 +138,7 @@ public static class DnsMessage
         WriteResponseHeader(
             response,
             request,
-            ServerFailure,
+            responseCode,
             questionCount: questionEnd is null ? (ushort)0 : (ushort)1,
             answerCount: 0);
         return response;

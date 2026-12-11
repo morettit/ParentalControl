@@ -9,10 +9,10 @@ namespace ParentalControl.UI.WPF;
 public static class CategoryCatalog
 {
     private static readonly string[] Predefined =
-        ["adult", "gambling", "malware", "fakenews", "social", "tracking"];
+        ["adult", "gambling", "malware", "fakenews", "bypass", "social", "tracking"];
 
     private static readonly string[] Recommended =
-        ["adult", "gambling", "malware", "fakenews"];
+        ["adult", "gambling", "malware", "fakenews", "bypass"];
 
     public static IReadOnlyList<string> PredefinedKeys => Predefined;
 
