@@ -76,5 +76,6 @@ escribe en los perfiles de las cuentas filtradas en `HKEY_USERS\<SID>\Software\P
 - Activar y desactivar la protección desde una cuenta que el menor no use: la interfaz ejecuta
   como administrador la CLI que tiene al lado, que con el zip extraído o el ejecutable Full está en
   una carpeta de esa cuenta (`%LOCALAPPDATA%\ParentalControl\Package` para el ejecutable Full,
-  restaurada en cada inicio). Los ejecutables no están firmados.
+  restaurada en cada inicio). Los ejecutables todavía no están firmados
+  ([firma de código](CodeSigning.es.md)).
 - Repetir la revisión tras modificar el instalador o listener DNS.

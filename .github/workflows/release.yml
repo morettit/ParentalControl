@@ -37,11 +37,22 @@ jobs:
       - name: SAST tests
         run: dotnet test src/Tests.SAST/ParentalControl.Tests.SAST.csproj --configuration Release --no-build
 
-      # Full and CLI packages, each as a zip and as a single executable, and their SHA-256.
+      # Full and CLI packages, each as a zip and as a single executable, and their SHA-256, built in
+      # three stages: a signing service signs release/ui/ParentalControl.UI.WPF.exe and
+      # release/cli/ParentalControl.exe after the first one, release/launcher/
+      # ParentalControl.Launcher.exe after the second (docs/CodeSigning.md).
       # A run started by hand must use a tag, such as v2.0.0, as its reference.
+      - name: Build the interface and the CLI
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -Tag $env:TAG -Output release -Step Binaries
+
+      - name: Build the Full executable
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -Tag $env:TAG -Output release -Step Package
+
       - name: Build release assets
         shell: pwsh
-        run: ./scripts/build-release.ps1 -Tag $env:TAG -Output release
+        run: ./scripts/build-release.ps1 -Tag $env:TAG -Output release -Step Assets
 
       # The notes in .github/release-notes/<tag>.md, when present, precede the generated ones.
       - name: Create GitHub release

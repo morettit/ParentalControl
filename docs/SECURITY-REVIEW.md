@@ -78,5 +78,6 @@ profili degli account filtrati sotto `HKEY_USERS\<SID>\Software\Policies`
 - Attivare e disattivare la protezione da un account che il minore non usa: l'interfaccia esegue
   come amministratore la CLI che ha accanto, che con lo zip estratto o l'eseguibile Full si trova
   in una cartella di quell'account (per l'eseguibile Full `%LOCALAPPDATA%\ParentalControl\Package`,
-  ripristinata a ogni avvio). Gli eseguibili non sono firmati.
+  ripristinata a ogni avvio). Gli eseguibili non sono ancora firmati
+  ([firma del codice](CodeSigning.md)).
 - Ripetere la revisione SAST dopo modifiche a installer o listener DNS.

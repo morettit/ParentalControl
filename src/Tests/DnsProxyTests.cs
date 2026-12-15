@@ -216,6 +216,35 @@ public sealed class DnsProxyTests
         }
     }
 
+    // With a fixed port, such as 53, another program holding its TCP side leaves DNS over UDP.
+    [Fact]
+    public async Task FixedPortWithTcpTaken_KeepsAnsweringOverUdp()
+    {
+        using var directory = new TemporaryDirectory();
+        var (udp, tcp) = TestNetwork.BindUdpAndTcp();
+        using var otherProgram = tcp;
+        int port;
+        using (udp)
+        {
+            port = ((IPEndPoint)udp.LocalEndPoint!).Port;
+        }
+        var settings = CreateSettings(directory, upstream: "127.0.0.1:1");
+        settings.Tracking.DnsPort = port;
+        var worker = await StartAsync(TestOptionsMonitor.Create(settings));
+        try
+        {
+            var query = TestDns.BuildQuery(0x0c0c, "blocked.example");
+            var answer = await TestDns.QueryUdpAsync(worker.DnsEndpoint!, query, ReplyTimeout);
+
+            Assert.Equal(port, worker.DnsEndpoint!.Port);
+            Assert.True(DnsMessage.IsValidDnsResponse(query, answer));
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
+    }
+
     [Fact]
     public async Task ReceiveExactlyAsync_ReturnsFalseWhenThePeerClosesEarly()
     {
@@ -481,17 +510,14 @@ public sealed class DnsProxyTests
     // A loopback resolver listening on the same ephemeral port over UDP and TCP.
     private sealed class FakeUpstream : IDisposable
     {
-        private readonly Socket _udp = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-        private readonly Socket _tcp = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        private readonly Socket _udp;
+        private readonly Socket _tcp;
         private readonly CancellationTokenSource _stop = new();
 
         public FakeUpstream(bool respond)
         {
-            _udp.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-            var port = ((IPEndPoint)_udp.LocalEndPoint!).Port;
-            _tcp.Bind(new IPEndPoint(IPAddress.Loopback, port));
-            _tcp.Listen(8);
-            Address = $"127.0.0.1:{port}";
+            (_udp, _tcp) = TestNetwork.BindUdpAndTcp();
+            Address = $"127.0.0.1:{((IPEndPoint)_udp.LocalEndPoint!).Port}";
             if (respond)
             {
                 _ = ServeUdpAsync();

@@ -21,6 +21,7 @@ public sealed class TrackingWorker(
     private const int MaxBatchSize = 1_000;
     private const int MaxDnsMessageSize = 4_096;
     private const int MaxConcurrentQueries = 256;
+    private const int EphemeralPortAttempts = 20;
     private static readonly TimeSpan StoreRetryDelay = TimeSpan.FromMinutes(15);
 
     private readonly Channel<TrackingRecord> _channel =
@@ -369,7 +370,39 @@ public sealed class TrackingWorker(
         }
     }
 
+    // Port 0 lets the system choose the number, as the tests do. TCP takes the number given to UDP,
+    // which another program may already hold for TCP, so a few numbers are tried. A fixed port,
+    // such as 53, keeps answering over UDP when its TCP side is taken.
     private bool TryBindSockets(int port)
+    {
+        var attempts = port == 0 ? EphemeralPortAttempts : 1;
+        SocketException? tcpError = null;
+        for (var attempt = 1; attempt <= attempts; attempt++)
+        {
+            if (attempt > 1)
+            {
+                _udpSocket!.Dispose();
+                _udpSocket = null;
+            }
+            if (!TryBindUdp(port))
+            {
+                return false;
+            }
+
+            tcpError = TryBindTcp(DnsEndpoint!.Port);
+            if (tcpError is null)
+            {
+                return true;
+            }
+        }
+
+        logger.LogWarning(tcpError,
+            "Could not listen on TCP DNS port {Port}.",
+            DnsEndpoint!.Port);
+        return true;
+    }
+
+    private bool TryBindUdp(int port)
     {
         try
         {
@@ -379,6 +412,7 @@ public sealed class TrackingWorker(
                 ProtocolType.Udp);
             _udpSocket.Bind(new IPEndPoint(IPAddress.Loopback, port));
             DnsEndpoint = (IPEndPoint)_udpSocket.LocalEndPoint!;
+            return true;
         }
         catch (SocketException ex)
         {
@@ -389,25 +423,26 @@ public sealed class TrackingWorker(
             _udpSocket = null;
             return false;
         }
+    }
 
+    private SocketException? TryBindTcp(int port)
+    {
         try
         {
             _tcpSocket = new Socket(
                 AddressFamily.InterNetwork,
                 SocketType.Stream,
                 ProtocolType.Tcp);
-            _tcpSocket.Bind(new IPEndPoint(IPAddress.Loopback, DnsEndpoint.Port));
+            _tcpSocket.Bind(new IPEndPoint(IPAddress.Loopback, port));
             _tcpSocket.Listen(64);
+            return null;
         }
         catch (SocketException ex)
         {
-            logger.LogWarning(ex,
-                "Could not listen on TCP DNS port {Port}.",
-                DnsEndpoint.Port);
             _tcpSocket?.Dispose();
             _tcpSocket = null;
+            return ex;
         }
-        return true;
     }
 
     // Serialized and always based on the latest settings, so a reload racing with the proxy

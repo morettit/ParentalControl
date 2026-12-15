@@ -433,9 +433,9 @@ La base SQLite, les migrations SQL et le recovery sont décrits dans
 
 ## SAST et couverture
 
-La dernière mesure avec Cobertura indique 385 tests fonctionnels et 11 tests SAST réussis,
-avec 85,3 % de couverture des lignes et 77,4 % des branches sur tout le code de production, et
-93,5 % des lignes et 84,1 % des branches en excluant le code d'intégration non testable
+La dernière mesure avec Cobertura indique 386 tests fonctionnels et 11 tests SAST réussis,
+avec 85,4 % de couverture des lignes et 77,5 % des branches sur tout le code de production, et
+93,6 % des lignes et 84,2 % des branches en excluant le code d'intégration non testable
 (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, le dossier `src/UI.WPF/Desktop/` et
 `WindowsRegistration.cs`), comme dans SonarCloud et Codecov.
 Voir [docs/README.coverage.fr.md](docs/README.coverage.fr.md) et
@@ -452,10 +452,10 @@ Composants principaux:
 - `CategoryListDownloader`: 99,1% lignes;
 - `HostsBlocker`: 98,5% lignes;
 - `DnsMessage`: 93,3% lignes;
-- `TrackingWorker`: 80,5% lignes.
+- `TrackingWorker`: 82,6% lignes.
 
 Les deux objectifs sont atteints sur le code testable ; sur tout le code de production, les lignes
-dépassent 80 % et les branches sont à 77,4 % : le reste exige des tests d'intégration Windows pour
+dépassent 80 % et les branches sont à 77,5 % : le reste exige des tests d'intégration Windows pour
 l'installeur, le pare-feu, le service et les fenêtres WPF.
 
 Rapports de couverture :
@@ -538,8 +538,9 @@ protection copie l'application dans `C:\Program Files\ParentalControl`
 ([tâche et service](docs/CLI.fr.md#tâche-et-service)).
 
 Pour vérifier un fichier téléchargé, comparer `Get-FileHash <fichier> -Algorithm SHA256` avec sa
-ligne dans `SHA256SUMS`. Les exécutables ne sont pas signés : au premier lancement, Windows
-SmartScreen peut demander une confirmation.
+ligne dans `SHA256SUMS`. Les exécutables ne sont pas encore signés : au premier lancement,
+Windows SmartScreen peut demander une confirmation. Les causes, les remèdes et la signature des
+releases sont décrits dans [Signature du code et SmartScreen](docs/CodeSigning.fr.md).
 
 Les releases sont publiées avec un tag `v<major>.<minor>.<patch>` : le workflow `Release` compile et
 teste la solution, puis exécute `scripts/build-release.ps1`, qui produit aussi les mêmes fichiers en

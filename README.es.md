@@ -429,9 +429,9 @@ La base SQLite, las migraciones SQL y la recuperación están descritas en
 
 ## SAST y cobertura
 
-La última medición con Cobertura indica 385 pruebas funcionales y 11 SAST aprobadas,
-con 85,3 % de líneas y 77,4 % de ramas cubiertas en todo el código de producción, y 93,5 % de
-líneas y 84,1 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
+La última medición con Cobertura indica 386 pruebas funcionales y 11 SAST aprobadas,
+con 85,4 % de líneas y 77,5 % de ramas cubiertas en todo el código de producción, y 93,6 % de
+líneas y 84,2 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
 `App.xaml.cs`, `MainWindow.xaml.cs`, la carpeta `src/UI.WPF/Desktop/` y `WindowsRegistration.cs`),
 como en SonarCloud y Codecov.
 Consultar [docs/README.coverage.es.md](docs/README.coverage.es.md) y
@@ -447,10 +447,10 @@ Componentes principales:
 - `CategoryListDownloader`: 99,1% líneas;
 - `HostsBlocker`: 98,5% líneas;
 - `DnsMessage`: 93,3% líneas;
-- `TrackingWorker`: 80,5% líneas.
+- `TrackingWorker`: 82,6% líneas.
 
 En el código comprobable se alcanzan ambos objetivos; en todo el código de producción las líneas
-superan el 80 % y las ramas quedan en el 77,4 %: el resto requiere pruebas de integración Windows
+superan el 80 % y las ramas quedan en el 77,5 %: el resto requiere pruebas de integración Windows
 para instalador, firewall, servicio y ventanas WPF.
 
 Informes de cobertura:
@@ -532,8 +532,9 @@ anteriores que ya no se usan. Al activar la protección, la aplicación se copia
 en `C:\Program Files\ParentalControl` ([tarea y servicio](docs/CLI.es.md#tarea-y-servicio)).
 
 Para verificar un archivo descargado, comparar `Get-FileHash <archivo> -Algorithm SHA256` con su
-línea en `SHA256SUMS`. Los ejecutables no están firmados: la primera vez Windows SmartScreen puede
-pedir una confirmación.
+línea en `SHA256SUMS`. Los ejecutables todavía no están firmados: la primera vez Windows
+SmartScreen puede pedir una confirmación. Las causas, los remedios y la firma de las releases se
+describen en [Firma de código y SmartScreen](docs/CodeSigning.es.md).
 
 Las releases se publican con una etiqueta `v<major>.<minor>.<patch>`: el workflow `Release` compila
 y prueba la solución y luego ejecuta `scripts/build-release.ps1`, que también genera los mismos

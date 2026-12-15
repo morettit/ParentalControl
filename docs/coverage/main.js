@@ -373,7 +373,7 @@ var assemblies = [
       { "name": "ParentalControl.Tracking.SQLiteRecoveryService", "rp": "ParentalControl.Tracking_SQLiteRecoveryService.html", "cl": 206, "ucl": 10, "cal": 216, "tl": 398, "cb": 52, "tb": 58, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Tracking.SQLiteTrackingStore", "rp": "ParentalControl.Tracking_SQLiteTrackingStore.html", "cl": 318, "ucl": 4, "cal": 322, "tl": 485, "cb": 36, "tb": 42, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Tracking.TrackingRecord", "rp": "ParentalControl.Tracking_TrackingRecord.html", "cl": 8, "ucl": 0, "cal": 8, "tl": 12, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Tracking.TrackingWorker", "rp": "ParentalControl.Tracking_TrackingWorker.html", "cl": 302, "ucl": 73, "cal": 375, "tl": 713, "cb": 82, "tb": 118, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Tracking.TrackingWorker", "rp": "ParentalControl.Tracking_TrackingWorker.html", "cl": 319, "ucl": 67, "cal": 386, "tl": 748, "cb": 93, "tb": 128, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
     ]},
   {
     "name": "ParentalControl.UI.WPF",
@@ -650,7 +650,7 @@ var riskHotspots = [
       { "value": 16, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.Tracking", "class": "ParentalControl.Tracking.TrackingWorker", "reportPath": "ParentalControl.Tracking_TrackingWorker.html", "methodName": "HandleTcpClientAsync()", "methodShortName": "HandleTcpClientAsync()", "fileIndex": 0, "line": 615,
+    "assembly": "ParentalControl.Tracking", "class": "ParentalControl.Tracking.TrackingWorker", "reportPath": "ParentalControl.Tracking_TrackingWorker.html", "methodName": "HandleTcpClientAsync()", "methodShortName": "HandleTcpClientAsync()", "fileIndex": 0, "line": 650,
     "metrics": [
       { "value": 21, "exceeded": false },
       { "value": 16, "exceeded": true },

@@ -76,5 +76,6 @@ follows:
 - Turn the protection on and off from an account the child does not use: the interface runs as
   administrator the CLI next to it, which with the extracted zip or the Full executable lies in a
   folder of that account (`%LOCALAPPDATA%\ParentalControl\Package` for the Full executable,
-  restored at every start). The executables are not signed.
+  restored at every start). The executables are not signed yet
+  ([code signing](CodeSigning.en.md)).
 - Repeat SAST after installer or DNS listener changes.

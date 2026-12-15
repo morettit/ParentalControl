@@ -226,8 +226,9 @@ non più in uso. Attivando la protezione, l'applicazione si copia in
 ([comandi del task e del servizio](docs/CLI.md#comandi-del-task-e-del-servizio)).
 
 Per verificare un file scaricato, confrontare `Get-FileHash <file> -Algorithm SHA256` con la sua
-riga in `SHA256SUMS`. Gli eseguibili non sono firmati: al primo avvio Windows SmartScreen può
-chiedere una conferma.
+riga in `SHA256SUMS`. Gli eseguibili non sono ancora firmati: al primo avvio Windows SmartScreen
+può chiedere una conferma. Cause, rimedi e firma delle release sono descritti in
+[Firma del codice e SmartScreen](docs/CodeSigning.md).
 
 Le release si pubblicano con un tag `v<major>.<minor>.<patch>`: il workflow `Release` compila e
 testa la soluzione, poi esegue `scripts/build-release.ps1`, che produce gli stessi file anche in
@@ -332,10 +333,10 @@ Protezione le categorie bloccate anche per gli esenti, e la cronologia indica l'
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione aggiornata registra:
 
-- 385 test funzionali superati;
+- 386 test funzionali superati;
 - 11 test SAST superati;
-- 85,3% line coverage e 77,4% branch coverage su tutto il codice di produzione;
-- 93,5% line coverage e 84,1% branch coverage escludendo il codice di integrazione non
+- 85,4% line coverage e 77,5% branch coverage su tutto il codice di produzione;
+- 93,6% line coverage e 84,2% branch coverage escludendo il codice di integrazione non
   testabile (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/UI.WPF/Desktop/`
   e `WindowsRegistration.cs`), come in SonarCloud e Codecov;
 - `MainViewModel`: 98,7%;
@@ -344,7 +345,7 @@ La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione aggi
 - `CategoryListDownloader`: 99,1%;
 - `HostsBlocker`: 98,5%;
 - `DnsMessage`: 93,3%;
-- `TrackingWorker`: 80,5%.
+- `TrackingWorker`: 82,6%.
 
 Il report completo e i comandi ripetibili sono descritti in
 [docs/README.coverage.md](docs/README.coverage.md).
@@ -354,7 +355,7 @@ La verifica SAST e le relative correzioni sono documentate in
 La soluzione è considerata efficacemente coperta solo a partire da almeno l'80% delle linee
 e dell'80% dei rami del codice di produzione. Sul codice testabile entrambi i target sono
 raggiunti; sull'intero codice di produzione le linee superano l'80% mentre i rami restano al
-77,4%: il residuo richiede test di integrazione Windows per installer, firewall, servizio e
+77,5%: il residuo richiede test di integrazione Windows per installer, firewall, servizio e
 finestre WPF.
 
 Report coverage tradotti:

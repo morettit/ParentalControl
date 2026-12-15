@@ -32,21 +32,21 @@ Measurement date: 2026-12-15.
 
 | Metric | Result |
 |---|---:|
-| Line coverage | 85.3% |
-| Branch coverage | 77.4% |
-| Covered lines | 5134 of 6014 |
-| Covered branches | 1830 of 2364 |
-| Covered methods | 911 of 995 (91.5%) |
-| Line coverage without integration code | 93.5% |
-| Branch coverage without integration code | 84.1% |
-| Test count | 385 functional + 11 SAST |
+| Line coverage | 85.4% |
+| Branch coverage | 77.5% |
+| Covered lines | 5151 of 6025 |
+| Covered branches | 1841 of 2374 |
+| Covered methods | 913 of 997 (91.5%) |
+| Line coverage without integration code | 93.6% |
+| Branch coverage without integration code | 84.2% |
+| Test count | 386 functional + 11 SAST |
 
 The excluded integration code, as in SonarCloud and Codecov, is the `Program.cs` of the CLI and of
 the launcher, `App.xaml.cs`, `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and
 `WindowsRegistration.cs`. The interface
 adapters only connect Windows windows, dialogs and processes: the logic lives in `MainViewModel`
 and its helper classes, verified by the tests. With the previous exclusions only (`Program.cs`,
-`App.xaml.cs`, `WindowsRegistration.cs`) coverage is 89.8% of lines and 80.1% of branches.
+`App.xaml.cs`, `WindowsRegistration.cs`) coverage is 89.9% of lines and 80.2% of branches.
 Without its `Program.cs`, the launcher of the Full release is 93.4% covered.
 
 | Assembly | Line coverage |
@@ -55,7 +55,7 @@ Without its `Program.cs`, the launcher of the Full release is 93.4% covered.
 | ParentalControl.Configuration | 100.0% |
 | ParentalControl.Launcher | 60.0% |
 | ParentalControl.Management | 99.0% |
-| ParentalControl.Tracking | 91.8% |
+| ParentalControl.Tracking | 92.4% |
 | ParentalControl.UI.WPF | 85.9% |
 
 | Component | Line coverage |
@@ -67,10 +67,10 @@ Without its `Program.cs`, the launcher of the Full release is 93.4% covered.
 | CategoryListDownloader | 99.1% |
 | HostsBlocker | 98.5% |
 | DnsMessage | 93.3% |
-| TrackingWorker | 80.5% |
+| TrackingWorker | 82.6% |
 
 The 80% gate is met for lines across all production code and, excluding integration code, for
-branches too; across all code branches are at 77.4%.
+branches too; across all code branches are at 77.5%.
 
 ## Reports
 

@@ -1,23 +1,23 @@
 Summary
-  Generated on: 15/12/2026 - 19:17:27
-  Coverage date: 15/12/2026 - 19:16:48
+  Generated on: 15/12/2026 - 21:03:57
+  Coverage date: 15/12/2026 - 21:03:13
   Parser: Cobertura
   Assemblies: 6
   Classes: 104
   Files: 80
-  Line coverage: 85.3%
-  Covered lines: 5134
-  Uncovered lines: 880
-  Coverable lines: 6014
-  Total lines: 12425
-  Branch coverage: 77.4% (1830 of 2364)
-  Covered branches: 1830
-  Total branches: 2364
-  Method coverage: 91.5% (911 of 995)
-  Full method coverage: 83.6% (832 of 995)
-  Covered methods: 911
-  Fully covered methods: 832
-  Total methods: 995
+  Line coverage: 85.4%
+  Covered lines: 5151
+  Uncovered lines: 874
+  Coverable lines: 6025
+  Total lines: 12460
+  Branch coverage: 77.5% (1841 of 2374)
+  Covered branches: 1841
+  Total branches: 2374
+  Method coverage: 91.5% (913 of 997)
+  Full method coverage: 83.5% (833 of 997)
+  Covered methods: 913
+  Fully covered methods: 833
+  Total methods: 997
 
 ParentalControl                                                                                                                                     79.6%
   ParentalControl.Application.AppConfiguration                                                                                                      97.7%
@@ -81,7 +81,7 @@ ParentalControl.Management                                                      
   ParentalControl.Management.TrackingMaintenanceService                                                                                              100%
   ParentalControl.Management.TrackingQueryService                                                                                                    100%
 
-ParentalControl.Tracking                                                                                                                            91.8%
+ParentalControl.Tracking                                                                                                                            92.4%
   ParentalControl.Tracking.BlockedDomainMap                                                                                                          100%
   ParentalControl.Tracking.BlockedDomainView                                                                                                         100%
   ParentalControl.Tracking.DnsMessage                                                                                                               93.3%
@@ -95,7 +95,7 @@ ParentalControl.Tracking                                                        
   ParentalControl.Tracking.SQLiteRecoveryService                                                                                                    95.3%
   ParentalControl.Tracking.SQLiteTrackingStore                                                                                                      98.7%
   ParentalControl.Tracking.TrackingRecord                                                                                                            100%
-  ParentalControl.Tracking.TrackingWorker                                                                                                           80.5%
+  ParentalControl.Tracking.TrackingWorker                                                                                                           82.6%
 
 ParentalControl.UI.WPF                                                                                                                              85.9%
   ParentalControl.UI.WPF.App                                                                                                                        25.6%

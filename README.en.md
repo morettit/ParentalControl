@@ -438,8 +438,9 @@ into `C:\Program Files\ParentalControl`
 ([task and service commands](docs/CLI.en.md#task-and-service-commands)).
 
 To check a downloaded file, compare `Get-FileHash <file> -Algorithm SHA256` with its line in
-`SHA256SUMS`. The executables are not signed: Windows SmartScreen may ask for confirmation the
-first time.
+`SHA256SUMS`. The executables are not signed yet: Windows SmartScreen may ask for confirmation
+the first time. Causes, remedies and release signing are described in
+[Code signing and SmartScreen](docs/CodeSigning.en.md).
 
 Releases are published with a `v<major>.<minor>.<patch>` tag: the `Release` workflow builds and
 tests the solution, then runs `scripts/build-release.ps1`, which also produces the same files
@@ -544,10 +545,10 @@ exempt accounts too, and the history shows the user of each block.
 
 The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The updated measurement reports:
 
-- 385 passing functional tests;
+- 386 passing functional tests;
 - 11 passing SAST tests;
-- 85.3% line coverage and 77.4% branch coverage across all production code;
-- 93.5% line coverage and 84.1% branch coverage excluding non-testable integration code
+- 85.4% line coverage and 77.5% branch coverage across all production code;
+- 93.6% line coverage and 84.2% branch coverage excluding non-testable integration code
   (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and
   `WindowsRegistration.cs`), as in SonarCloud and Codecov;
 - `MainViewModel`: 98.7%;
@@ -556,7 +557,7 @@ The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The updated meas
 - `CategoryListDownloader`: 99.1%;
 - `HostsBlocker`: 98.5%;
 - `DnsMessage`: 93.3%;
-- `TrackingWorker`: 80.5%.
+- `TrackingWorker`: 82.6%.
 
 The complete report and repeatable commands are in
 [docs/README.coverage.en.md](docs/README.coverage.en.md).
@@ -565,7 +566,7 @@ SAST findings and applied fixes are documented in
 
 The solution is considered effectively covered only at or above 80% line coverage and
 80% branch coverage across production source code. Both targets are met on testable code; across
-all production code lines are above 80% while branches are at 77.4%: the remainder requires
+all production code lines are above 80% while branches are at 77.5%: the remainder requires
 Windows integration tests for the installer, firewall, service and WPF windows.
 
 Coverage reports:

@@ -157,6 +157,33 @@ internal static class TestNetwork
         return ((IPEndPoint)socket.LocalEndPoint!).Port;
     }
 
+    // A UDP socket and a listening TCP socket on one loopback port chosen by the system. TCP takes
+    // the number given to UDP, which another program may already hold for TCP, so a few numbers
+    // are tried.
+    public static (Socket Udp, Socket Tcp) BindUdpAndTcp()
+    {
+        SocketException? lastError = null;
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            var udp = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+            var tcp = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+            try
+            {
+                udp.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+                tcp.Bind(new IPEndPoint(IPAddress.Loopback, ((IPEndPoint)udp.LocalEndPoint!).Port));
+                tcp.Listen(8);
+                return (udp, tcp);
+            }
+            catch (SocketException exception)
+            {
+                udp.Dispose();
+                tcp.Dispose();
+                lastError = exception;
+            }
+        }
+        throw new InvalidOperationException("No loopback port was free for both UDP and TCP.", lastError);
+    }
+
     // Answers exactly one HTTP request with a 200 response and the given body.
     public static async Task ServeHttpOnceAsync(TcpListener listener, string content)
     {
