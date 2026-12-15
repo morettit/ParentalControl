@@ -28,29 +28,32 @@ The 80% target applies to production source code and is not a test-count target.
 
 ## Current baseline
 
-Measurement date: 2026-12-11.
+Measurement date: 2026-12-15.
 
 | Metric | Result |
 |---|---:|
-| Line coverage | 85.6% |
-| Branch coverage | 77.2% |
-| Covered lines | 5033 of 5874 |
-| Covered branches | 1784 of 2310 |
-| Covered methods | 896 of 976 (91.8%) |
-| Line coverage without integration code | 93.4% |
-| Branch coverage without integration code | 83.7% |
-| Test count | 374 functional + 11 SAST |
+| Line coverage | 85.3% |
+| Branch coverage | 77.4% |
+| Covered lines | 5134 of 6014 |
+| Covered branches | 1830 of 2364 |
+| Covered methods | 911 of 995 (91.5%) |
+| Line coverage without integration code | 93.5% |
+| Branch coverage without integration code | 84.1% |
+| Test count | 385 functional + 11 SAST |
 
-The excluded integration code, as in SonarCloud and Codecov, is `Program.cs`, `App.xaml.cs`,
-`MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and `WindowsRegistration.cs`. The interface
+The excluded integration code, as in SonarCloud and Codecov, is the `Program.cs` of the CLI and of
+the launcher, `App.xaml.cs`, `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and
+`WindowsRegistration.cs`. The interface
 adapters only connect Windows windows, dialogs and processes: the logic lives in `MainViewModel`
 and its helper classes, verified by the tests. With the previous exclusions only (`Program.cs`,
-`App.xaml.cs`, `WindowsRegistration.cs`) coverage is 89.6% of lines and 79.6% of branches.
+`App.xaml.cs`, `WindowsRegistration.cs`) coverage is 89.8% of lines and 80.1% of branches.
+Without its `Program.cs`, the launcher of the Full release is 93.4% covered.
 
 | Assembly | Line coverage |
 |---|---:|
-| ParentalControl | 79.2% |
+| ParentalControl | 79.6% |
 | ParentalControl.Configuration | 100.0% |
+| ParentalControl.Launcher | 60.0% |
 | ParentalControl.Management | 99.0% |
 | ParentalControl.Tracking | 91.8% |
 | ParentalControl.UI.WPF | 85.9% |
@@ -67,7 +70,7 @@ and its helper classes, verified by the tests. With the previous exclusions only
 | TrackingWorker | 80.5% |
 
 The 80% gate is met for lines across all production code and, excluding integration code, for
-branches too; across all code branches are at 77.2%.
+branches too; across all code branches are at 77.4%.
 
 ## Reports
 

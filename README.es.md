@@ -26,6 +26,7 @@
 - [Despliegue del proxy DNS local](#despliegue-del-proxy-dns-local)
 - [Diagramas UML](#diagramas-uml)
 - [Flujo BPMN](#flujo-bpmn)
+- [Descargas](#descargas)
 - [Compilación](#compilación)
 - [Instalación](#instalación)
 - [Visual Studio y pruebas unitarias](#visual-studio-y-pruebas-unitarias)
@@ -405,6 +406,7 @@ src/Configuration/
 src/Management/
 src/Tracking/
 src/UI.WPF/
+src/Launcher/
 src/Tests/
 src/Tests.SAST/
 ```
@@ -418,6 +420,7 @@ src/Tests.SAST/
 - `Management`: servicios de la UI y resolución segura de las herramientas del sistema;
 - `Tracking`: proxy DNS local, mensajes DNS, SQLite y retención;
 - `UI.WPF`: interfaz gráfica y localizaciones;
+- `Launcher`: ejecutable único de la release Full;
 - `Tests` y `Tests.SAST`: pruebas xUnit que no modifican el sistema real.
 
 La base SQLite, las migraciones SQL y la recuperación están descritas en
@@ -426,9 +429,9 @@ La base SQLite, las migraciones SQL y la recuperación están descritas en
 
 ## SAST y cobertura
 
-La última medición con Cobertura indica 374 pruebas funcionales y 11 SAST aprobadas,
-con 85,6 % de líneas y 77,2 % de ramas cubiertas en todo el código de producción, y 93,4 % de
-líneas y 83,7 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
+La última medición con Cobertura indica 385 pruebas funcionales y 11 SAST aprobadas,
+con 85,3 % de líneas y 77,4 % de ramas cubiertas en todo el código de producción, y 93,5 % de
+líneas y 84,1 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
 `App.xaml.cs`, `MainWindow.xaml.cs`, la carpeta `src/UI.WPF/Desktop/` y `WindowsRegistration.cs`),
 como en SonarCloud y Codecov.
 Consultar [docs/README.coverage.es.md](docs/README.coverage.es.md) y
@@ -447,7 +450,7 @@ Componentes principales:
 - `TrackingWorker`: 80,5% líneas.
 
 En el código comprobable se alcanzan ambos objetivos; en todo el código de producción las líneas
-superan el 80 % y las ramas quedan en el 77,2 %: el resto requiere pruebas de integración Windows
+superan el 80 % y las ramas quedan en el 77,4 %: el resto requiere pruebas de integración Windows
 para instalador, firewall, servicio y ventanas WPF.
 
 Informes de cobertura:
@@ -508,6 +511,39 @@ usuario de cada bloqueo.
 
 Los paquetes NuGet directos/transitivos y las project references se describen en
 [docs/Dependencies.md](docs/Dependencies.md).
+
+## Descargas
+
+Cada [release](https://github.com/morettit/ParentalControl/releases) publica cinco archivos para
+Windows x64, que no requieren tener .NET instalado:
+
+| Archivo | Contenido |
+|---|---|
+| `ParentalControl-Full-<tag>-win-x64.exe` | Interfaz y CLI en un único archivo |
+| `ParentalControl-Full-<tag>-win-x64.zip` | Interfaz, CLI, configuración y textos, para extraer en una carpeta e iniciar con `ParentalControl.UI.WPF.exe` |
+| `ParentalControl-CLI-<tag>-win-x64.exe` | Solo la [CLI](docs/CLI.es.md), en un único archivo |
+| `ParentalControl-CLI-<tag>-win-x64.zip` | La CLI con `appsettings.json` |
+| `SHA256SUMS-<tag>.txt` | El SHA-256 de cada archivo |
+
+El ejecutable Full extrae sus archivos en `%LOCALAPPDATA%\ParentalControl\Package\<build>` y abre
+la interfaz desde allí: los inicios siguientes reutilizan la carpeta y restauran los archivos que
+faltan o han cambiado, salvo `appsettings.json`, y una nueva versión elimina las carpetas de las
+anteriores que ya no se usan. Al activar la protección, la aplicación se copia
+en `C:\Program Files\ParentalControl` ([tarea y servicio](docs/CLI.es.md#tarea-y-servicio)).
+
+Para verificar un archivo descargado, comparar `Get-FileHash <archivo> -Algorithm SHA256` con su
+línea en `SHA256SUMS`. Los ejecutables no están firmados: la primera vez Windows SmartScreen puede
+pedir una confirmación.
+
+Las releases se publican con una etiqueta `v<major>.<minor>.<patch>`: el workflow `Release` compila
+y prueba la solución y luego ejecuta `scripts/build-release.ps1`, que también genera los mismos
+archivos en local, en `release\assets`:
+
+```powershell
+.\scripts\build-release.ps1 -Tag v2.0.0
+```
+
+Si existe, `.github/release-notes/<tag>.md` precede a las notas generadas por GitHub.
 
 ## Compilación
 

@@ -28,30 +28,33 @@ La cible de 80 % concerne le code de production, pas le nombre de tests.
 
 ## Base actuelle
 
-Mesure du 2026-12-11.
+Mesure du 2026-12-15.
 
 | Métrique | Résultat |
 |---|---:|
-| Couverture de lignes | 85,6 % |
-| Couverture de branches | 77,2 % |
-| Lignes couvertes | 5033 sur 5874 |
-| Branches couvertes | 1784 sur 2310 |
-| Méthodes couvertes | 896 sur 976 (91,8 %) |
-| Couverture de lignes sans code d'intégration | 93,4 % |
-| Couverture de branches sans code d'intégration | 83,7 % |
-| Tests | 374 fonctionnels + 11 SAST |
+| Couverture de lignes | 85,3 % |
+| Couverture de branches | 77,4 % |
+| Lignes couvertes | 5134 sur 6014 |
+| Branches couvertes | 1830 sur 2364 |
+| Méthodes couvertes | 911 sur 995 (91,5 %) |
+| Couverture de lignes sans code d'intégration | 93,5 % |
+| Couverture de branches sans code d'intégration | 84,1 % |
+| Tests | 385 fonctionnels + 11 SAST |
 
-Le code d'intégration exclu, comme dans SonarCloud et Codecov, est `Program.cs`, `App.xaml.cs`,
-`MainWindow.xaml.cs`, le dossier `src/UI.WPF/Desktop/` et `WindowsRegistration.cs`. Les
+Le code d'intégration exclu, comme dans SonarCloud et Codecov, est `Program.cs` de la CLI et du
+launcher, `App.xaml.cs`, `MainWindow.xaml.cs`, le dossier `src/UI.WPF/Desktop/` et
+`WindowsRegistration.cs`. Les
 adaptateurs de l'interface ne font que relier fenêtres, dialogues et processus Windows : la logique
 se trouve dans `MainViewModel` et ses classes d'aide, vérifiées par les tests. Avec les seules
 exclusions précédentes (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`), la couverture est
-de 89,6 % des lignes et 79,6 % des branches.
+de 89,8 % des lignes et 80,1 % des branches. Sans son `Program.cs`, le launcher de la release
+Full est couvert à 93,4 %.
 
 | Assembly | Couverture de lignes |
 |---|---:|
-| ParentalControl | 79,2 % |
+| ParentalControl | 79,6 % |
 | ParentalControl.Configuration | 100,0 % |
+| ParentalControl.Launcher | 60,0 % |
 | ParentalControl.Management | 99,0 % |
 | ParentalControl.Tracking | 91,8 % |
 | ParentalControl.UI.WPF | 85,9 % |
@@ -68,7 +71,7 @@ de 89,6 % des lignes et 79,6 % des branches.
 | TrackingWorker | 80,5 % |
 
 Le seuil de 80 % est atteint pour les lignes sur tout le code de production et, en excluant le
-code d'intégration, aussi pour les branches ; sur tout le code, les branches sont à 77,2 %.
+code d'intégration, aussi pour les branches ; sur tout le code, les branches sont à 77,4 %.
 
 ## Rapports
 

@@ -1,25 +1,25 @@
 Summary
-  Generated on: 11/12/2026 - 22:45:54
-  Coverage date: 11/12/2026 - 22:45:52
+  Generated on: 15/12/2026 - 19:17:27
+  Coverage date: 15/12/2026 - 19:16:48
   Parser: Cobertura
-  Assemblies: 5
-  Classes: 99
-  Files: 76
-  Line coverage: 85.6%
-  Covered lines: 5033
-  Uncovered lines: 841
-  Coverable lines: 5874
-  Total lines: 12091
-  Branch coverage: 77.2% (1784 of 2310)
-  Covered branches: 1784
-  Total branches: 2310
-  Method coverage: 91.8% (896 of 976)
-  Full method coverage: 83.7% (817 of 976)
-  Covered methods: 896
-  Fully covered methods: 817
-  Total methods: 976
+  Assemblies: 6
+  Classes: 104
+  Files: 80
+  Line coverage: 85.3%
+  Covered lines: 5134
+  Uncovered lines: 880
+  Coverable lines: 6014
+  Total lines: 12425
+  Branch coverage: 77.4% (1830 of 2364)
+  Covered branches: 1830
+  Total branches: 2364
+  Method coverage: 91.5% (911 of 995)
+  Full method coverage: 83.6% (832 of 995)
+  Covered methods: 911
+  Fully covered methods: 832
+  Total methods: 995
 
-ParentalControl                                                                                                                                     79.2%
+ParentalControl                                                                                                                                     79.6%
   ParentalControl.Application.AppConfiguration                                                                                                      97.7%
   ParentalControl.Application.BrowserPolicyChange                                                                                                    100%
   ParentalControl.Application.BrowserPolicyCleanup                                                                                                   100%
@@ -39,6 +39,7 @@ ParentalControl                                                                 
   ParentalControl.Application.UserFilterPolicy                                                                                                       100%
   ParentalControl.Blocklists.BlocklistComposer                                                                                                       100%
   ParentalControl.Blocklists.CategoryListDownloader                                                                                                 99.1%
+  ParentalControl.Windows.ApplicationFiles                                                                                                           100%
   ParentalControl.Windows.BrowserPolicies                                                                                                            100%
   ParentalControl.Windows.BrowserPolicy                                                                                                              100%
   ParentalControl.Windows.FirewallBlocker                                                                                                             25%
@@ -48,7 +49,7 @@ ParentalControl                                                                 
   ParentalControl.Windows.RegistryUserProfile                                                                                                       62.4%
   ParentalControl.Windows.RegistryUserProfiles                                                                                                       100%
   ParentalControl.Windows.UserSession                                                                                                                100%
-  ParentalControl.Windows.WindowsRegistration                                                                                                       27.3%
+  ParentalControl.Windows.WindowsRegistration                                                                                                         20%
   ParentalControl.Windows.WindowsUserSessions                                                                                                       81.3%
   Program                                                                                                                                              0%
   System.Text.RegularExpressions.Generated                                                                                                          80.2%
@@ -62,6 +63,12 @@ ParentalControl.Configuration                                                   
   ParentalControl.Configuration.TrackingOptions                                                                                                      100%
   ParentalControl.Configuration.UiOptions                                                                                                            100%
   ParentalControl.Configuration.UserFilterOptions                                                                                                    100%
+
+ParentalControl.Launcher                                                                                                                              60%
+  ParentalControl.Launcher.EmbeddedPackage                                                                                                           100%
+  ParentalControl.Launcher.NativeMethods                                                                                                               0%
+  ParentalControl.Launcher.PackageFolder                                                                                                            91.4%
+  Program                                                                                                                                              0%
 
 ParentalControl.Management                                                                                                                            99%
   ParentalControl.Management.BrowserPolicyStatus                                                                                                     100%

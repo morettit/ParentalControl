@@ -57,7 +57,12 @@ elevati. `--uninstall-task` elimina solo il task gestito dall'applicazione.
 `--uninstall-service` ferma e elimina il servizio.
 
 Entrambi i comandi di installazione copiano prima l'applicazione in
-`C:\Program Files\ParentalControl`. La UI attiva la protezione eseguendo `--install-task` e la
+`C:\Program Files\ParentalControl`. Da una compilazione in più file copiano la cartella
+dell'eseguibile, senza i file che la protezione scrive durante l'esecuzione. Dagli eseguibili in
+un unico file di una [release](../README.md#download) copiano solo l'eseguibile, installato come
+`ParentalControl.exe`, e i file della release accanto a esso: l'interfaccia, i testi e un
+`appsettings.json` con la sezione `ParentalControl`. Gli altri file della stessa cartella, per
+esempio Download, restano dove sono. La UI attiva la protezione eseguendo `--install-task` e la
 disattiva con `--uninstall-service` se è installata come servizio, altrimenti con
 `--uninstall-task`, sempre con la richiesta di elevazione UAC.
 
@@ -73,7 +78,8 @@ può riprovare.
 Il task e il servizio rileggono `C:\Program Files\ParentalControl\appsettings.json` entro pochi
 secondi da ogni salvataggio: non serve reinstallarli né riavviarli, salvo per cambiare
 `Tracking.DnsPort`. Una reinstallazione aggiorna l'applicazione ma conserva il file delle
-impostazioni già presente.
+impostazioni già presente: per passare a una nuova versione si rimuove la protezione e la si
+installa con il nuovo eseguibile, oppure la si disattiva e riattiva dalla nuova interfaccia.
 
 Accanto al file delle impostazioni il task o il servizio scrivono `status.json`: quando hanno
 letto le impostazioni, quando hanno finito di applicarle, quando hanno aggiornato gli elenchi,

@@ -26,6 +26,7 @@
 - [Deploy del proxy DNS locale](#deploy-del-proxy-dns-locale)
 - [Diagrammi UML](#diagrammi-uml)
 - [Flusso BPMN](#flusso-bpmn)
+- [Download](#download)
 - [Compilazione](#compilazione)
 - [Installazione](#installazione)
 - [Visual Studio e unit test](#visual-studio-e-unit-test)
@@ -204,6 +205,40 @@ l'interfaccia lo segnala.
 - **hMirror/URLhaus**: mirror mantenuto del feed URLhaus, aggiunto come seconda sorgente malware
   indipendente dalla lista principale URLhaus.
 
+## Download
+
+Ogni [release](https://github.com/morettit/ParentalControl/releases) pubblica cinque file per
+Windows x64, che non richiedono .NET installato:
+
+| File | Contenuto |
+|---|---|
+| `ParentalControl-Full-<tag>-win-x64.exe` | Interfaccia e CLI in un unico file |
+| `ParentalControl-Full-<tag>-win-x64.zip` | Interfaccia, CLI, impostazioni e testi, da estrarre in una cartella e avviare con `ParentalControl.UI.WPF.exe` |
+| `ParentalControl-CLI-<tag>-win-x64.exe` | Solo la [CLI](docs/CLI.md), in un unico file |
+| `ParentalControl-CLI-<tag>-win-x64.zip` | La CLI con `appsettings.json` |
+| `SHA256SUMS-<tag>.txt` | L'impronta SHA-256 di ogni file |
+
+L'eseguibile Full estrae i suoi file in `%LOCALAPPDATA%\ParentalControl\Package\<build>` e apre
+l'interfaccia da lì: gli avvii successivi riusano la cartella ripristinando i file mancanti o
+modificati, tranne `appsettings.json`, e una nuova versione rimuove le cartelle delle precedenti
+non più in uso. Attivando la protezione, l'applicazione si copia in
+`C:\Program Files\ParentalControl`
+([comandi del task e del servizio](docs/CLI.md#comandi-del-task-e-del-servizio)).
+
+Per verificare un file scaricato, confrontare `Get-FileHash <file> -Algorithm SHA256` con la sua
+riga in `SHA256SUMS`. Gli eseguibili non sono firmati: al primo avvio Windows SmartScreen può
+chiedere una conferma.
+
+Le release si pubblicano con un tag `v<major>.<minor>.<patch>`: il workflow `Release` compila e
+testa la soluzione, poi esegue `scripts/build-release.ps1`, che produce gli stessi file anche in
+locale, in `release\assets`:
+
+```powershell
+.\scripts\build-release.ps1 -Tag v2.0.0
+```
+
+Se presente, `.github/release-notes/<tag>.md` precede le note generate da GitHub.
+
 ## Compilazione
 
 ```powershell
@@ -297,10 +332,10 @@ Protezione le categorie bloccate anche per gli esenti, e la cronologia indica l'
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione aggiornata registra:
 
-- 374 test funzionali superati;
+- 385 test funzionali superati;
 - 11 test SAST superati;
-- 85,6% line coverage e 77,2% branch coverage su tutto il codice di produzione;
-- 93,4% line coverage e 83,7% branch coverage escludendo il codice di integrazione non
+- 85,3% line coverage e 77,4% branch coverage su tutto il codice di produzione;
+- 93,5% line coverage e 84,1% branch coverage escludendo il codice di integrazione non
   testabile (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/UI.WPF/Desktop/`
   e `WindowsRegistration.cs`), come in SonarCloud e Codecov;
 - `MainViewModel`: 98,7%;
@@ -319,7 +354,7 @@ La verifica SAST e le relative correzioni sono documentate in
 La soluzione è considerata efficacemente coperta solo a partire da almeno l'80% delle linee
 e dell'80% dei rami del codice di produzione. Sul codice testabile entrambi i target sono
 raggiunti; sull'intero codice di produzione le linee superano l'80% mentre i rami restano al
-77,2%: il residuo richiede test di integrazione Windows per installer, firewall, servizio e
+77,4%: il residuo richiede test di integrazione Windows per installer, firewall, servizio e
 finestre WPF.
 
 Report coverage tradotti:
@@ -328,13 +363,15 @@ Report coverage tradotti:
 [Français](docs/README.coverage.fr.md) |
 Italiano
 
-La soluzione è organizzata in sette progetti .NET 10:
+La soluzione è organizzata in otto progetti .NET 10:
 
 - `ParentalControl`: servizio/task Windows, CLI, hosting e integrazione con Windows;
 - `ParentalControl.Configuration`: modello tipizzato delle opzioni e validazione del DNS upstream;
 - `ParentalControl.Tracking`: proxy DNS locale, database SQLite embedded, migrazioni e retention;
 - `ParentalControl.Management`: servizi usati dalla UI (manutenzione, cronologia in sola lettura, task);
 - `ParentalControl.UI.WPF`: interfaccia grafica WPF;
+- `ParentalControl.Launcher`: eseguibile unico della release Full, che estrae interfaccia e CLI
+  e apre l'interfaccia;
 - `ParentalControl.Tests`: suite xUnit che non modifica il sistema reale;
 - `ParentalControl.Tests.SAST`: controlli statici sul sorgente di produzione.
 
@@ -365,6 +402,7 @@ src/
     BlocklistComposer.cs
     CategoryListDownloader.cs
   Windows/
+    ApplicationFiles.cs
     BrowserPolicies.cs
     FirewallBlocker.cs
     HostsBlocker.cs
@@ -377,6 +415,7 @@ src/Configuration/
 src/Management/
 src/Tracking/
 src/UI.WPF/
+src/Launcher/
 src/Tests/
 src/Tests.SAST/
 ```
@@ -385,11 +424,12 @@ src/Tests.SAST/
   filtrati e criteri dei browser.
 - `Blocklists`: download, parsing, cache e composizione delle liste per categoria.
 - `Windows`: file `hosts`, pulizia delle regole firewall legacy, processi, utenti collegati,
-  registro dei profili utente e installazione servizio/task.
+  registro dei profili utente, installazione servizio/task e file che l'installazione copia.
 - `Configuration`: modelli tipizzati delle opzioni.
 - `Management`: servizi per la UI e risoluzione sicura degli strumenti di sistema.
 - `Tracking`: proxy DNS locale, messaggi DNS, SQLite e retention.
 - `UI.WPF`: interfaccia grafica e localizzazioni.
+- `Launcher`: eseguibile unico della release Full.
 - `Tests` e `Tests.SAST`: test xUnit indipendenti dalla macchina reale.
 
 ## Schema SQLite del tracking

@@ -22,6 +22,9 @@ sous `src/Tests/` sont exclus des résultats et de la severité.
 ## Corrections appliquées
 
 1. L'installation copie l'application dans `C:\Program Files\ParentalControl` avant l'enregistrement.
+   Depuis les exécutables en un seul fichier d'une release, elle copie seulement l'exécutable et
+   les fichiers de la release placés à côté, jamais d'autres fichiers du même dossier, et ne
+   remplace pas les paramètres déjà installés.
 2. Le transfert UDP utilise une socket connectée par requête et valide l'identifiant/la question.
    Une réponse invalide retourne SERVFAIL.
 3. Le transfert TCP valide la réponse upstream avant de la retourner.
@@ -74,4 +77,9 @@ Pour désactiver le DNS chiffré des navigateurs, la protection, qui s'exécute 
   filtre couvrent les navigateurs gérés et les noms connus.
 - Utiliser des comptes standard pour les enfants : un administrateur peut modifier ou supprimer les
   stratégies.
+- Activer et désactiver la protection depuis un compte que l'enfant n'utilise pas : l'interface
+  exécute en tant qu'administrateur la CLI placée à côté d'elle, qui avec le zip extrait ou
+  l'exécutable Full se trouve dans un dossier de ce compte
+  (`%LOCALAPPDATA%\ParentalControl\Package` pour l'exécutable Full, rétabli à chaque démarrage).
+  Les exécutables ne sont pas signés.
 - Répéter la revue après toute modification de l'installer ou du listener DNS.

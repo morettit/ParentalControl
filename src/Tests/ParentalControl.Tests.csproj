@@ -30,6 +30,13 @@
     <ProjectReference Include="..\Tracking\ParentalControl.Tracking.csproj" />
     <ProjectReference Include="..\Management\ParentalControl.Management.csproj" />
     <ProjectReference Include="..\UI.WPF\ParentalControl.UI.WPF.csproj" />
+    <ProjectReference Include="..\Launcher\ParentalControl.Launcher.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Resources named like the package that the release embeds in the launcher. -->
+    <EmbeddedResource Include="PackageFixture\**\*"
+                      LogicalName="Package/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

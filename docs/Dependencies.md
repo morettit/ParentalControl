@@ -36,7 +36,7 @@ dotnet list ParentalControl.slnx package --include-transitive
 | Management | Configuration, Tracking |
 | Tracking | Configuration |
 | UI.WPF | Configuration, Management |
-| Tests | App root, Configuration, Tracking, Management, UI.WPF |
+| Tests | App root, Configuration, Tracking, Management, UI.WPF, Launcher |
 | Tests.SAST | Lettura in sola lettura delle sorgenti di produzione |
 
 ## Verifica delle dipendenze

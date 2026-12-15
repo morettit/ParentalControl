@@ -120,11 +120,18 @@ public static class WindowsRegistration
     }
 
     // The protection still running would put the browser policies back right after the
-    // cleanup, so its process must have ended first.
+    // cleanup, so its process must have ended first. It runs as ParentalControl.exe, the name
+    // the release executables are installed under, or under the name of this executable.
     private static void WaitForProtectionToExit()
     {
-        var name = Path.GetFileNameWithoutExtension(Environment.ProcessPath) ?? "ParentalControl";
-        foreach (var process in Process.GetProcessesByName(name))
+        var names = new[]
+            {
+                Path.GetFileNameWithoutExtension(TaskSchedulerService.CliExecutableName),
+                Path.GetFileNameWithoutExtension(Environment.ProcessPath)
+            }
+            .Where(name => !string.IsNullOrEmpty(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+        foreach (var process in names.SelectMany(Process.GetProcessesByName))
         {
             using (process)
             {
@@ -286,17 +293,11 @@ public static class WindowsRegistration
     public static async Task<string> DeployToProtectedDirectoryAsync(
         string executablePath)
     {
-        var sourceDirectory = Path.GetFullPath(
-            Path.GetDirectoryName(executablePath)
-            ?? AppContext.BaseDirectory);
         var destinationDirectory = InstallationPaths.ProtectedDirectory;
         Directory.CreateDirectory(destinationDirectory);
 
-        await Task.Run(() => CopyApplicationFiles(sourceDirectory, destinationDirectory));
-
-        var protectedExecutable = Path.Combine(
-            destinationDirectory,
-            Path.GetFileName(executablePath));
+        var protectedExecutable = await Task.Run(() =>
+            ApplicationFiles.Deploy(executablePath, destinationDirectory));
         if (!File.Exists(protectedExecutable))
         {
             throw new InvalidOperationException(
@@ -323,50 +324,6 @@ public static class WindowsRegistration
             "icacls.exe",
             BuildAclArguments(destinationDirectory));
         return protectedExecutable;
-    }
-
-    // An existing settings file is never replaced: once installed it is the configuration
-    // edited from the UI, so reinstalling or updating must not restore the copy shipped next
-    // to the executable, which only seeds the first installation. Files produced at runtime
-    // next to the settings (service status, settings backups) are never deployed.
-    public static void CopyApplicationFiles(
-        string sourceDirectory,
-        string destinationDirectory)
-    {
-        var destinationRoot = Path.GetFullPath(destinationDirectory);
-        var installedSettings = Path.Combine(
-            destinationRoot,
-            InstallationPaths.SettingsFileName);
-        foreach (var sourceFile in Directory.GetFiles(
-                     sourceDirectory,
-                     "*",
-                     SearchOption.AllDirectories))
-        {
-            var relativePath = Path.GetRelativePath(sourceDirectory, sourceFile);
-            var destinationFile = Path.Combine(destinationRoot, relativePath);
-            if (IsRuntimeFile(relativePath) ||
-                (string.Equals(destinationFile, installedSettings, StringComparison.OrdinalIgnoreCase) &&
-                 File.Exists(destinationFile)))
-            {
-                continue;
-            }
-
-            Directory.CreateDirectory(Path.GetDirectoryName(destinationFile)!);
-            File.Copy(sourceFile, destinationFile, overwrite: true);
-        }
-    }
-
-    public static bool IsRuntimeFile(string relativePath)
-    {
-        if (!string.IsNullOrEmpty(Path.GetDirectoryName(relativePath)))
-        {
-            return false;
-        }
-
-        var name = Path.GetFileName(relativePath);
-        return name.StartsWith(InstallationPaths.StatusFileName, StringComparison.OrdinalIgnoreCase) ||
-               name.StartsWith(BrowserPolicyStateFile.FileName, StringComparison.OrdinalIgnoreCase) ||
-               name.StartsWith(InstallationPaths.SettingsFileName + ".", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsAdministrator()

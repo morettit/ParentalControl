@@ -124,25 +124,29 @@ public sealed class SafeCoverageExpansionTests
     }
 
     [Fact]
-    public void CopyApplicationFiles_SeedsTheSettingsOnceAndKeepsThemOnReinstall()
+    public void Deploy_SeedsTheSettingsOnceAndKeepsThemOnReinstall()
     {
         using var directory = new TemporaryDirectory();
         var source = Directory.CreateDirectory(directory.Combine("source")).FullName;
         var installed = directory.Combine("installed");
-        File.WriteAllText(Path.Combine(source, "ParentalControl.exe"), "v1");
-        File.WriteAllText(Path.Combine(source, "appsettings.json"), "initial");
-        Directory.CreateDirectory(Path.Combine(source, "Localization"));
-        File.WriteAllText(Path.Combine(source, "Localization", "it-IT.json"), "{}");
+        var executable = Path.Combine(source, "ParentalControl.exe");
+        File.WriteAllText(executable, "v1");
+        // Read like the configuration does, comments included.
+        const string initial = "{ // edited before installing\n \"ParentalControl\": { \"RefreshIntervalMinutes\": 30 } }";
+        File.WriteAllText(Path.Combine(source, "appsettings.json"), initial);
+        Directory.CreateDirectory(Path.Combine(source, "Localization", "Locales"));
+        File.WriteAllText(Path.Combine(source, "Localization", "Locales", "it-IT.json"), "{}");
 
-        WindowsRegistration.CopyApplicationFiles(source, installed);
+        var installedExecutable = ApplicationFiles.Deploy(executable, installed);
 
-        Assert.Equal("initial", File.ReadAllText(Path.Combine(installed, "appsettings.json")));
-        Assert.True(File.Exists(Path.Combine(installed, "Localization", "it-IT.json")));
+        Assert.Equal(Path.Combine(installed, "ParentalControl.exe"), installedExecutable);
+        Assert.Equal(initial, File.ReadAllText(Path.Combine(installed, "appsettings.json")));
+        Assert.True(File.Exists(Path.Combine(installed, "Localization", "Locales", "it-IT.json")));
 
         // Settings saved from the UI after the installation survive a reinstall or an update.
         File.WriteAllText(Path.Combine(installed, "appsettings.json"), "edited");
-        File.WriteAllText(Path.Combine(source, "ParentalControl.exe"), "v2");
-        WindowsRegistration.CopyApplicationFiles(source, installed);
+        File.WriteAllText(executable, "v2");
+        ApplicationFiles.Deploy(executable, installed);
 
         Assert.Equal("v2", File.ReadAllText(Path.Combine(installed, "ParentalControl.exe")));
         Assert.Equal("edited", File.ReadAllText(Path.Combine(installed, "appsettings.json")));
@@ -158,24 +162,118 @@ public sealed class SafeCoverageExpansionTests
     [InlineData("appsettings.json", false)]
     [InlineData("ParentalControl.exe", false)]
     [InlineData("Localization\\status.json", false)]
-    public void CopyApplicationFiles_NeverDeploysFilesProducedAtRuntime(string relativePath, bool expected)
+    public void Deploy_NeverCopiesFilesProducedAtRuntime(string relativePath, bool expected)
     {
-        Assert.Equal(expected, WindowsRegistration.IsRuntimeFile(relativePath));
+        Assert.Equal(expected, ApplicationFiles.IsRuntimeFile(relativePath));
     }
 
+    // A multi-file build has a folder of its own, copied whole except what a run left there.
     [Fact]
-    public void CopyApplicationFiles_SkipsTheStatusAndTheSettingsBackupsOfADevelopmentRun()
+    public void Deploy_CopiesAMultiFileBuildWithoutItsRuntimeFiles()
     {
         using var directory = new TemporaryDirectory();
         var source = Directory.CreateDirectory(directory.Combine("source")).FullName;
         var installed = directory.Combine("installed");
         File.WriteAllText(Path.Combine(source, "ParentalControl.exe"), "v1");
+        File.WriteAllText(Path.Combine(source, "ParentalControl.dll"), "assembly");
         File.WriteAllText(Path.Combine(source, "status.json"), "{}");
         File.WriteAllText(Path.Combine(source, "appsettings.json.backup-20261210-101500-000"), "{}");
 
-        WindowsRegistration.CopyApplicationFiles(source, installed);
+        var installedExecutable = ApplicationFiles.Deploy(Path.Combine(source, "ParentalControl.exe"), installed);
 
-        Assert.Equal("ParentalControl.exe", Path.GetFileName(Assert.Single(Directory.GetFiles(installed))));
+        Assert.Equal(Path.Combine(installed, "ParentalControl.exe"), installedExecutable);
+        Assert.Equal(
+            new[] { "ParentalControl.dll", "ParentalControl.exe" },
+            Directory.GetFiles(installed).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    // A release executable downloaded next to other files takes only its own files along, with
+    // the names the interface and the uninstallation look for.
+    [Fact]
+    public void Deploy_CopiesOnlyTheFilesOfASingleFileRelease()
+    {
+        using var directory = new TemporaryDirectory();
+        var downloads = Directory.CreateDirectory(directory.Combine("Downloads")).FullName;
+        var installed = directory.Combine("installed");
+        var executable = Path.Combine(downloads, "ParentalControl-CLI-v2.0.0-win-x64.exe");
+        File.WriteAllText(executable, "cli");
+        File.WriteAllText(Path.Combine(downloads, "ParentalControl.UI.WPF.exe"), "interface");
+        File.WriteAllText(Path.Combine(downloads, "appsettings.json"), "{ \"ConnectionStrings\": { \"Main\": \"x\" } }");
+        File.WriteAllText(Path.Combine(downloads, "holiday.jpg"), "photo");
+        Directory.CreateDirectory(Path.Combine(downloads, "Projects"));
+        File.WriteAllText(Path.Combine(downloads, "Projects", "notes.txt"), "notes");
+        Directory.CreateDirectory(Path.Combine(downloads, "Localization", "Locales"));
+        File.WriteAllText(Path.Combine(downloads, "Localization", "Locales", "de-DE.json"), "{}");
+        File.WriteAllText(Path.Combine(downloads, "Localization", "Locales", "readme.txt"), "text");
+        Directory.CreateDirectory(Path.Combine(downloads, "Assets", "Flags"));
+        File.WriteAllText(Path.Combine(downloads, "Assets", "Flags", "de.png"), "flag");
+
+        var installedExecutable = ApplicationFiles.Deploy(executable, installed);
+
+        Assert.Equal(Path.Combine(installed, "ParentalControl.exe"), installedExecutable);
+        Assert.Equal("cli", File.ReadAllText(installedExecutable));
+        Assert.Equal(
+            new[]
+            {
+                Path.Combine("Assets", "Flags", "de.png"),
+                Path.Combine("Localization", "Locales", "de-DE.json"),
+                "ParentalControl.UI.WPF.exe",
+                "ParentalControl.exe"
+            },
+            Directory.GetFiles(installed, "*", SearchOption.AllDirectories)
+                .Select(file => Path.GetRelativePath(installed, file))
+                .Order(StringComparer.Ordinal));
+    }
+
+    // Only a readable file with the application's section can become the installed settings:
+    // without it the installation writes the settings built into the executable.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("{ \"ParentalControl\": { \"RefreshIntervalMinutes\": ")]
+    [InlineData("{ \"ParentalControl\": [] }")]
+    [InlineData("[ { \"ParentalControl\": {} } ]")]
+    public void Deploy_LeavesSettingsWithoutTheApplicationSectionBehind(string? settings)
+    {
+        using var directory = new TemporaryDirectory();
+        var downloads = Directory.CreateDirectory(directory.Combine("Downloads")).FullName;
+        var installed = directory.Combine("installed");
+        var executable = Path.Combine(downloads, "ParentalControl-CLI-v2.0.0-win-x64.exe");
+        File.WriteAllText(executable, "cli");
+        if (settings is not null)
+        {
+            File.WriteAllText(Path.Combine(downloads, "appsettings.json"), settings);
+        }
+
+        ApplicationFiles.Deploy(executable, installed);
+
+        Assert.Equal(
+            new[] { "ParentalControl.exe" },
+            Directory.GetFiles(installed, "*", SearchOption.AllDirectories).Select(Path.GetFileName));
+    }
+
+    // Turning the protection on again from the installed interface runs the installed CLI:
+    // its files are already in place, and an executable installed by an older release under
+    // another name is copied under the name the interface runs.
+    [Fact]
+    public void Deploy_FromTheInstallationFolderKeepsItsFilesInPlace()
+    {
+        using var directory = new TemporaryDirectory();
+        var installed = Directory.CreateDirectory(directory.Combine("installed")).FullName;
+        var executable = Path.Combine(installed, "ParentalControl.exe");
+        File.WriteAllText(executable, "cli");
+        File.WriteAllText(Path.Combine(installed, "ParentalControl.UI.WPF.exe"), "interface");
+        File.WriteAllText(Path.Combine(installed, "appsettings.json"), "{ \"ParentalControl\": {} }");
+
+        using (File.Open(executable, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.Equal(executable, ApplicationFiles.Deploy(executable, installed));
+        }
+
+        var older = Path.Combine(installed, "ParentalControl-Light-v1.0.0-win-x64.exe");
+        File.WriteAllText(older, "older cli");
+        Assert.Equal(executable, ApplicationFiles.Deploy(older, installed));
+        Assert.Equal("older cli", File.ReadAllText(executable));
+        Assert.Equal("interface", File.ReadAllText(Path.Combine(installed, "ParentalControl.UI.WPF.exe")));
     }
 
     [Fact]

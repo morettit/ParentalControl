@@ -21,8 +21,10 @@ SAST analysis evaluates production source code only. Test projects and test fixt
 
 ## Applied fixes
 
-1. Installation copies the application directory to
-   `C:\Program Files\ParentalControl` before service or startup-task registration.
+1. Installation copies the application to `C:\Program Files\ParentalControl` before service or
+   startup-task registration. From the single-file executables of a release it copies only the
+   executable and the release files next to it, never other files of the same folder, and it
+   does not replace the installed settings.
 2. UDP forwarding uses a connected, per-query UDP socket. Responses are accepted only after
    transaction-ID and question validation; invalid responses produce DNS SERVFAIL.
 3. TCP forwarding validates upstream responses before returning them to local clients.
@@ -71,4 +73,8 @@ follows:
   managed policy: the browser policies and the Filter bypass category cover managed browsers and
   known names.
 - Give children standard accounts: an administrator can change or remove the policies.
+- Turn the protection on and off from an account the child does not use: the interface runs as
+  administrator the CLI next to it, which with the extracted zip or the Full executable lies in a
+  folder of that account (`%LOCALAPPDATA%\ParentalControl\Package` for the Full executable,
+  restored at every start). The executables are not signed.
 - Repeat SAST after installer or DNS listener changes.

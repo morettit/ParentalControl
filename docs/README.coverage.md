@@ -28,30 +28,33 @@ Il target 80% si applica al codice di produzione, non al numero dei test.
 
 ## Baseline attuale
 
-Misurazione: 2026-12-11.
+Misurazione: 2026-12-15.
 
 | Metrica | Risultato |
 |---|---:|
-| Line coverage | 85,6% |
-| Branch coverage | 77,2% |
-| Linee coperte | 5033 di 5874 |
-| Rami coperti | 1784 di 2310 |
-| Metodi coperti | 896 di 976 (91,8%) |
-| Line coverage senza codice di integrazione | 93,4% |
-| Branch coverage senza codice di integrazione | 83,7% |
-| Test | 374 funzionali + 11 SAST |
+| Line coverage | 85,3% |
+| Branch coverage | 77,4% |
+| Linee coperte | 5134 di 6014 |
+| Rami coperti | 1830 di 2364 |
+| Metodi coperti | 911 di 995 (91,5%) |
+| Line coverage senza codice di integrazione | 93,5% |
+| Branch coverage senza codice di integrazione | 84,1% |
+| Test | 385 funzionali + 11 SAST |
 
-Il codice di integrazione escluso, come in SonarCloud e Codecov, è `Program.cs`,
-`App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/UI.WPF/Desktop/` e `WindowsRegistration.cs`.
+Il codice di integrazione escluso, come in SonarCloud e Codecov, è `Program.cs`
+della CLI e del launcher, `App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/UI.WPF/Desktop/` e
+`WindowsRegistration.cs`.
 Gli adattatori dell'interfaccia collegano solo finestre, dialoghi e processi di Windows: la logica
 è in `MainViewModel` e nelle classi di supporto, verificate dai test. Con le sole esclusioni
-precedenti (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`) la copertura è 89,6% delle
-linee e 79,6% dei rami.
+precedenti (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`) la copertura è 89,8% delle
+linee e 80,1% dei rami. Senza il suo `Program.cs`, il launcher della release Full è coperto al
+93,4%.
 
 | Assembly | Line coverage |
 |---|---:|
-| ParentalControl | 79,2% |
+| ParentalControl | 79,6% |
 | ParentalControl.Configuration | 100,0% |
+| ParentalControl.Launcher | 60,0% |
 | ParentalControl.Management | 99,0% |
 | ParentalControl.Tracking | 91,8% |
 | ParentalControl.UI.WPF | 85,9% |
@@ -68,7 +71,7 @@ linee e 79,6% dei rami.
 | TrackingWorker | 80,5% |
 
 Il gate 80% è raggiunto sulle linee su tutto il codice di produzione e, escludendo il codice di
-integrazione, anche sui rami; sull'intero codice i rami sono al 77,2%.
+integrazione, anche sui rami; sull'intero codice i rami sono al 77,4%.
 
 ## Report
 

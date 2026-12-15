@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AssemblyName>ParentalControl.Launcher</AssemblyName>
+    <RootNamespace>ParentalControl.Launcher</RootNamespace>
+    <AssemblyTitle>ParentalControl</AssemblyTitle>
+    <Product>ParentalControl</Product>
+    <ApplicationIcon>..\UI.WPF\Assets\Logo\logo.ico</ApplicationIcon>
+  </PropertyGroup>
+  <!-- The release embeds the full package published beforehand, with
+       -p:ReleasePackageDirectory=<folder>: interface, CLI, settings and texts. Other builds carry
+       no package. -->
+  <ItemGroup Condition="'$(ReleasePackageDirectory)' != ''">
+    <EmbeddedResource Include="$(ReleasePackageDirectory)\**\*"
+                      LogicalName="Package/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

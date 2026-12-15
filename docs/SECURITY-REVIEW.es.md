@@ -22,6 +22,9 @@ prueba bajo `src/Tests/` quedan excluidos de hallazgos y severidad.
 ## Correcciones aplicadas
 
 1. La instalación copia la aplicación a `C:\Program Files\ParentalControl` antes del registro.
+   Desde los ejecutables de un solo archivo de una release copia solo el ejecutable y los archivos
+   de la release que están a su lado, nunca otros archivos de la misma carpeta, y no sustituye la
+   configuración ya instalada.
 2. El reenvío UDP usa una socket conectada por consulta y valida ID/pregunta.
    Una respuesta inválida devuelve SERVFAIL.
 3. El reenvío TCP valida la respuesta upstream antes de entregarla al cliente.
@@ -70,4 +73,8 @@ escribe en los perfiles de las cuentas filtradas en `HKEY_USERS\<SID>\Software\P
   dirección IP y el fallback UDP/53: las directivas de los navegadores y la categoría Elusión del
   filtro cubren los navegadores administrados y los nombres conocidos.
 - Usar cuentas estándar para los hijos: un administrador puede cambiar o quitar las directivas.
+- Activar y desactivar la protección desde una cuenta que el menor no use: la interfaz ejecuta
+  como administrador la CLI que tiene al lado, que con el zip extraído o el ejecutable Full está en
+  una carpeta de esa cuenta (`%LOCALAPPDATA%\ParentalControl\Package` para el ejecutable Full,
+  restaurada en cada inicio). Los ejecutables no están firmados.
 - Repetir la revisión tras modificar el instalador o listener DNS.

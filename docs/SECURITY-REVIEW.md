@@ -21,8 +21,10 @@ fixture sotto `src/Tests/` sono esclusi dai risultati, dalla severità e dal con
 
 ## Correzioni applicate
 
-1. Installazione sposta l'applicazione in `C:\Program Files\ParentalControl` prima della
-   registrazione del servizio o del task.
+1. L'installazione copia l'applicazione in `C:\Program Files\ParentalControl` prima della
+   registrazione del servizio o del task. Dagli eseguibili in un unico file di una release copia
+   solo l'eseguibile e i file della release accanto a esso, mai gli altri file della stessa
+   cartella, e non sostituisce le impostazioni già installate.
 2. Il forwarding UDP usa una socket connessa per singola query. La risposta viene accettata
    solo dopo il controllo di ID transazione e sezione domanda; in caso contrario viene restituito SERVFAIL.
 3. Il forwarding TCP valida l'identità della risposta prima di restituirla al client locale.
@@ -73,4 +75,8 @@ profili degli account filtrati sotto `HKEY_USERS\<SID>\Software\Policies`
   il fallback UDP/53: i criteri dei browser e la categoria Elusione del filtro coprono i browser
   gestiti e i nomi noti.
 - Usare account standard per i figli: un amministratore può cambiare o rimuovere i criteri.
+- Attivare e disattivare la protezione da un account che il minore non usa: l'interfaccia esegue
+  come amministratore la CLI che ha accanto, che con lo zip estratto o l'eseguibile Full si trova
+  in una cartella di quell'account (per l'eseguibile Full `%LOCALAPPDATA%\ParentalControl\Package`,
+  ripristinata a ogni avvio). Gli eseguibili non sono firmati.
 - Ripetere la revisione SAST dopo modifiche a installer o listener DNS.

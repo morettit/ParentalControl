@@ -51,6 +51,12 @@ predeterminados incluidos en el ejecutable.
 La tarea inicia como SYSTEM.
 Los comandos de servicio instalan o eliminan el servicio Windows.
 Ambos comandos de instalación copian primero la aplicación en `C:\Program Files\ParentalControl`.
+Desde una compilación en varios archivos copian la carpeta del ejecutable, sin los archivos que la
+protección escribe mientras se ejecuta. Desde los ejecutables de un solo archivo de una
+[release](../README.es.md#descargas) copian solo el ejecutable, instalado como
+`ParentalControl.exe`, y los archivos de la release que están a su lado: la interfaz, los textos
+y un `appsettings.json` con la sección `ParentalControl`. Los demás archivos de la misma carpeta,
+por ejemplo Descargas, se quedan donde están.
 La UI activa la protección ejecutando `--install-task` y la desactiva con `--uninstall-service` si
 está instalada como servicio o, si no, con `--uninstall-task`, siempre con la solicitud de
 elevación UAC.
@@ -67,7 +73,8 @@ posterior pueda reintentarlo.
 La tarea y el servicio vuelven a leer `C:\Program Files\ParentalControl\appsettings.json` pocos
 segundos después de cada guardado: no hace falta reinstalarlos ni reiniciarlos, salvo para cambiar
 `Tracking.DnsPort`. Reinstalar actualiza la aplicación pero conserva el archivo de configuración
-existente.
+existente: para pasar a una nueva versión se elimina la protección y se instala con el nuevo
+ejecutable, o se desactiva y se vuelve a activar desde la nueva interfaz.
 
 Junto al archivo de configuración, la tarea o el servicio escriben `status.json`: cuándo leyeron la
 configuración, cuándo terminaron de aplicarla, cuándo actualizaron las listas, cuántos dominios

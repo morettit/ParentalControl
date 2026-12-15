@@ -26,6 +26,7 @@
 - [Déploiement du proxy DNS local](#déploiement-du-proxy-dns-local)
 - [Diagrammes UML](#diagrammes-uml)
 - [Flux BPMN](#flux-bpmn)
+- [Téléchargement](#téléchargement)
 - [Compilation](#compilation)
 - [Installation](#installation)
 - [Visual Studio et tests unitaires](#visual-studio-et-tests-unitaires)
@@ -409,6 +410,7 @@ src/Configuration/
 src/Management/
 src/Tracking/
 src/UI.WPF/
+src/Launcher/
 src/Tests/
 src/Tests.SAST/
 ```
@@ -422,6 +424,7 @@ src/Tests.SAST/
 - `Management` : services de l'interface et résolution sûre des outils système ;
 - `Tracking` : proxy DNS local, messages DNS, SQLite et retention ;
 - `UI.WPF` : interface graphique et localisations ;
+- `Launcher` : exécutable unique de la release Full ;
 - `Tests` et `Tests.SAST` : tests xUnit qui ne modifient pas le système réel.
 
 La base SQLite, les migrations SQL et le recovery sont décrits dans
@@ -430,9 +433,9 @@ La base SQLite, les migrations SQL et le recovery sont décrits dans
 
 ## SAST et couverture
 
-La dernière mesure avec Cobertura indique 374 tests fonctionnels et 11 tests SAST réussis,
-avec 85,6 % de couverture des lignes et 77,2 % des branches sur tout le code de production, et
-93,4 % des lignes et 83,7 % des branches en excluant le code d'intégration non testable
+La dernière mesure avec Cobertura indique 385 tests fonctionnels et 11 tests SAST réussis,
+avec 85,3 % de couverture des lignes et 77,4 % des branches sur tout le code de production, et
+93,5 % des lignes et 84,1 % des branches en excluant le code d'intégration non testable
 (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, le dossier `src/UI.WPF/Desktop/` et
 `WindowsRegistration.cs`), comme dans SonarCloud et Codecov.
 Voir [docs/README.coverage.fr.md](docs/README.coverage.fr.md) et
@@ -452,7 +455,7 @@ Composants principaux:
 - `TrackingWorker`: 80,5% lignes.
 
 Les deux objectifs sont atteints sur le code testable ; sur tout le code de production, les lignes
-dépassent 80 % et les branches sont à 77,2 % : le reste exige des tests d'intégration Windows pour
+dépassent 80 % et les branches sont à 77,4 % : le reste exige des tests d'intégration Windows pour
 l'installeur, le pare-feu, le service et les fenêtres WPF.
 
 Rapports de couverture :
@@ -513,6 +516,40 @@ bloquées aussi pour les comptes exemptés, et l'historique indique l'utilisateu
 
 Les dépendances NuGet directes/transitives et les project references sont décrites dans
 [docs/Dependencies.md](docs/Dependencies.md).
+
+## Téléchargement
+
+Chaque [release](https://github.com/morettit/ParentalControl/releases) publie cinq fichiers pour
+Windows x64, qui ne nécessitent pas l'installation de .NET :
+
+| Fichier | Contenu |
+|---|---|
+| `ParentalControl-Full-<tag>-win-x64.exe` | Interface et CLI dans un seul fichier |
+| `ParentalControl-Full-<tag>-win-x64.zip` | Interface, CLI, paramètres et textes, à extraire dans un dossier et à lancer avec `ParentalControl.UI.WPF.exe` |
+| `ParentalControl-CLI-<tag>-win-x64.exe` | La [CLI](docs/CLI.fr.md) seule, dans un seul fichier |
+| `ParentalControl-CLI-<tag>-win-x64.zip` | La CLI avec `appsettings.json` |
+| `SHA256SUMS-<tag>.txt` | Le SHA-256 de chaque fichier |
+
+L'exécutable Full extrait ses fichiers dans `%LOCALAPPDATA%\ParentalControl\Package\<build>` et
+ouvre l'interface depuis ce dossier : les démarrages suivants le réutilisent en rétablissant les
+fichiers manquants ou modifiés, sauf `appsettings.json`, et une nouvelle version supprime les
+dossiers des précédentes qui ne sont plus utilisés. L'activation de la
+protection copie l'application dans `C:\Program Files\ParentalControl`
+([tâche et service](docs/CLI.fr.md#tâche-et-service)).
+
+Pour vérifier un fichier téléchargé, comparer `Get-FileHash <fichier> -Algorithm SHA256` avec sa
+ligne dans `SHA256SUMS`. Les exécutables ne sont pas signés : au premier lancement, Windows
+SmartScreen peut demander une confirmation.
+
+Les releases sont publiées avec un tag `v<major>.<minor>.<patch>` : le workflow `Release` compile et
+teste la solution, puis exécute `scripts/build-release.ps1`, qui produit aussi les mêmes fichiers en
+local, dans `release\assets` :
+
+```powershell
+.\scripts\build-release.ps1 -Tag v2.0.0
+```
+
+S'il existe, `.github/release-notes/<tag>.md` précède les notes générées par GitHub.
 
 ## Compilation
 

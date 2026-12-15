@@ -21,7 +21,7 @@
 - Management -> Configuration, Tracking
 - Tracking -> Configuration
 - UI.WPF -> Configuration, Management
-- Tests -> App, Configuration, Tracking, Management, UI.WPF
+- Tests -> App, Configuration, Tracking, Management, UI.WPF, Launcher
 
 ## Verificación
 
