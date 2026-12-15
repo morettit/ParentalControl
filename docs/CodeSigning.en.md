@@ -52,14 +52,18 @@ developer publishing this open source project (December 2026):
 | Option | Cost | Publisher shown | Signing in the workflow | Conditions |
 |---|---|---|---|---|
 | [SignPath Foundation](https://signpath.org/) | free for open source projects | SignPath Foundation | yes, and it attests that the executable was built from this repository | application for admission, "Code signing policy" section in the README, manual approval of every release |
-| [Certum Open Source Code Signing](https://shop.certum.eu/) | from €49 a year (SimplySign cloud) | Open Source Developer, first and last name | no: signing happens on the PC with SimplySign Desktop | non-commercial open source software only, valid for one year |
+| [Certum Open Source Code Signing](https://shop.certum.eu/) | from €49 a year (SimplySign cloud) | Open Source Developer, first and last name | on the PC with SimplySign Desktop; in the workflow only with unofficial actions that use the SimplySign TOTP seed | non-commercial open source software only, valid for one year |
+| [Certum Standard Code Signing](https://shop.certum.eu/) | from €209 a year (SimplySign cloud), less from resellers | first and last name | as Certum Open Source | commercial software too |
+| Sectigo IV Code Signing (resellers) | about $320 for one year, plus a USB token | first and last name | no: the key is on a USB token plugged into the PC | identity checked with a document in an automated video call |
 | [SSL.com](https://www.ssl.com/) IV Code Signing with eSigner | $129 a year plus $15 a month | first and last name | yes, with the `SSLcom/esigner-codesign` action | identity verification |
 | [Azure Artifact Signing](https://azure.microsoft.com/pricing/details/artifact-signing/) | $9.99 a month | organisation name | yes, with the `Azure/artifact-signing-action` action | individuals only in the USA and Canada, organisations in the European Union too |
 | Microsoft Store | - | Microsoft | - | would require an MSIX package, a poor fit for a program that installs a service and changes hosts, DNS and firewall |
 
 The recommended path is to apply to SignPath Foundation first: it is free and verifies where the
 executables come from. If it is not granted, or to sign with your own name, Certum Open Source is
-the cheapest option but signing happens on the PC, while SSL.com allows signing in the workflow.
+the cheapest option: signing happens on the PC with the release script, while a workflow would
+have to hand the TOTP seed to an unofficial action. SSL.com costs more but signs in the workflow
+with an official action.
 
 ## Signing locally
 

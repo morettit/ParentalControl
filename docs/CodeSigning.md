@@ -53,15 +53,18 @@ certificato, un token o un servizio cloud: le autorità di certificazione non ri
 | Opzione | Costo | Editore mostrato | Firma nel workflow | Condizioni |
 |---|---|---|---|---|
 | [SignPath Foundation](https://signpath.org/) | gratuita per i progetti open source | SignPath Foundation | sì, e attesta che l'eseguibile è stato compilato da questo repository | domanda di ammissione, sezione "Code signing policy" nel README, approvazione manuale di ogni release |
-| [Certum Open Source Code Signing](https://shop.certum.eu/) | da 49 € l'anno (cloud SimplySign) | Open Source Developer, nome e cognome | no: si firma dal PC con SimplySign Desktop | solo software open source non commerciale, validità di un anno |
+| [Certum Open Source Code Signing](https://shop.certum.eu/) | da 49 € l'anno (cloud SimplySign) | Open Source Developer, nome e cognome | dal PC con SimplySign Desktop; nel workflow solo con azioni non ufficiali che usano il seed TOTP di SimplySign | solo software open source non commerciale, validità di un anno |
+| [Certum Standard Code Signing](https://shop.certum.eu/) | da 209 € l'anno (cloud SimplySign), meno presso i rivenditori | nome e cognome | come Certum Open Source | anche per software commerciale |
+| Sectigo IV Code Signing (rivenditori) | circa 320 $ per un anno, più un token USB | nome e cognome | no: la chiave sta su un token USB collegato al PC | identità verificata con un documento in una videochiamata automatica |
 | [SSL.com](https://www.ssl.com/) IV Code Signing con eSigner | 129 $ l'anno più 15 $ al mese | nome e cognome | sì, con l'azione `SSLcom/esigner-codesign` | verifica dell'identità |
 | [Azure Artifact Signing](https://azure.microsoft.com/pricing/details/artifact-signing/) | 9,99 $ al mese | nome dell'organizzazione | sì, con l'azione `Azure/artifact-signing-action` | persone fisiche solo negli USA e in Canada, organizzazioni anche nell'Unione europea |
 | Microsoft Store | - | Microsoft | - | richiederebbe un pacchetto MSIX, poco adatto a un programma che installa un servizio e modifica hosts, DNS e firewall |
 
 Il percorso consigliato è chiedere prima l'ammissione a SignPath Foundation, gratuita e con la
 verifica dell'origine degli eseguibili. Se non viene concessa, o per firmare con il proprio nome,
-Certum Open Source è l'opzione più economica ma si firma dal PC, mentre SSL.com permette di firmare
-nel workflow.
+Certum Open Source è l'opzione più economica: si firma dal PC con lo script di release, mentre in un
+workflow bisognerebbe affidare il seed TOTP a un'azione non ufficiale. SSL.com costa di più ma firma
+nel workflow con un'azione ufficiale.
 
 ## Firmare in locale
 
