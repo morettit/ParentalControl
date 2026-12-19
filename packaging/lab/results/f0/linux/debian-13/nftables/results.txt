@@ -1,0 +1,16 @@
+ruleset                      PASS  table inet parentalcontrol loaded
+kid_udp_any_server           PASS  192.0.2.53
+kid_tcp_any_server           PASS  192.0.2.53
+kid_system_resolver          PASS  192.0.2.53      STREAM probe.parentalcontrol.test 192.0.2.53      DGRAM   192.0.2.53      
+kid_ipv6_loopback            PASS  2001:db8::53
+kid_canary_firefox           PASS   ; <<>> DiG 9.20.30-1~deb13u1-Debian <<>> +time=3 +tries=1 @1.1.1.1 use-application-dns.ne
+kid_canary_icloud            PASS   ; <<>> DiG 9.20.30-1~deb13u1-Debian <<>> +time=3 +tries=1 @1.1.1.1 mask.icloud.com ; (1 s
+kid_canary_icloud_h2         PASS   ; <<>> DiG 9.20.30-1~deb13u1-Debian <<>> +time=3 +tries=1 @1.1.1.1 mask-h2.icloud.com ; (
+kid_forwarded_name           PASS   ; <<>> DiG 9.20.30-1~deb13u1-Debian <<>> +time=3 +tries=1 @1.1.1.1 example.com A ; (1 ser
+kid_ipv6_any_server          PASS  2001:db8::53
+kid_dot_853_refused          PASS  connection refused after 1034 ms
+root_not_redirected          PASS  
+root_dot_853_allowed         PASS  root connects to 1.1.1.1:853
+no_forwarding_loop           PASS  example.com forwarded 1 time(s)
+removal_restores             PASS  
+table_removed                PASS  no table inet parentalcontrol left
