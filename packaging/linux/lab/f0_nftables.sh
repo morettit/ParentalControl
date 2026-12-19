@@ -61,7 +61,8 @@ table inet $TABLE {
     chain refuse_encrypted_dns {
         type filter hook output priority filter; policy accept;
         meta skuid 0 return
-        meta l4proto { tcp, udp } th dport 853 reject
+        meta l4proto tcp th dport 853 reject with tcp reset
+        meta l4proto udp th dport 853 reject
     }
 }
 EOF
@@ -150,8 +151,11 @@ fi
 START=$(date +%s%N)
 DOT_KID="$(capture as_kid timeout 6 bash -c 'exec 3<>/dev/tcp/1.1.1.1/853 && echo connected')"
 ELAPSED=$(( ($(date +%s%N) - START) / 1000000 ))
-if printf '%s' "$DOT_KID" | grep -qi 'refused'; then
+# The plan (M10, revision 3) answers TCP with a reset: an ICMP reject made each attempt wait ~1 s.
+if printf '%s' "$DOT_KID" | grep -qi 'refused' && [ "$ELAPSED" -lt 500 ]; then
     record kid_dot_853_refused PASS "connection refused after ${ELAPSED} ms"
+elif printf '%s' "$DOT_KID" | grep -qi 'refused'; then
+    record kid_dot_853_refused FAIL "refused only after ${ELAPSED} ms: no TCP reset"
 else
     record kid_dot_853_refused FAIL "after ${ELAPSED} ms: $(printf '%s' "$DOT_KID" | tr '\n' ' ' | cut -c1-80)"
 fi
