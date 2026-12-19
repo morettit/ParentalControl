@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Phase F0 on the Linux lab (M29): F0.1 and F0.3 in the WSL distribution itself and in
-# disposable containers of Ubuntu 24.04, Debian 13 and Fedora 44.
+# disposable containers of Ubuntu 24.04, Debian 13 and Fedora 44; F0.4 in WSL when AVALONIA_APP
+# names the prototype published for linux-x64 (see f0_avalonia.sh).
 # Usage, as root inside the lab distribution: run_f0.sh <repository> <results directory>
 set -u
 REPO="$1"
@@ -21,6 +22,12 @@ if [ "${SKIP_WSL:-0}" != 1 ]; then
     echo "=== F0.3 in WSL"
     bash "$LAB/linux/lab/f0_sqlite_wal.sh" "$LAB/lab/wal_check.py" "$OUT/wsl/sqlite" > /dev/null
     cat "$OUT/wsl/sqlite/results.txt"
+fi
+
+if [ -n "${AVALONIA_APP:-}" ]; then
+    echo "=== F0.4 in WSL: the Avalonia prototype on X11 (Xvfb), AT-SPI2 and Orca"
+    bash "$LAB/linux/lab/f0_avalonia.sh" "$AVALONIA_APP" "$OUT/wsl/avalonia" > /dev/null 2>&1
+    cat "$OUT/wsl/avalonia/results.txt"
 fi
 
 for image in "${IMAGES[@]}"; do

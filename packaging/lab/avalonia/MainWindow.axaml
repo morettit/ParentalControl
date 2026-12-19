@@ -1,0 +1,159 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:PcLab.Panoramica"
+        x:Class="PcLab.Panoramica.MainWindow"
+        x:DataType="local:OverviewViewModel"
+        Title="{DynamicResource AppTitle}"
+        Width="1180"
+        Height="760"
+        MinWidth="980"
+        MinHeight="680">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+1" Command="{Binding NavigateCommand}" CommandParameter="0"/>
+    <KeyBinding Gesture="Ctrl+2" Command="{Binding NavigateCommand}" CommandParameter="1"/>
+    <KeyBinding Gesture="Ctrl+3" Command="{Binding NavigateCommand}" CommandParameter="2"/>
+    <KeyBinding Gesture="Ctrl+4" Command="{Binding NavigateCommand}" CommandParameter="3"/>
+  </Window.KeyBindings>
+
+  <Grid ColumnDefinitions="216,*" RowDefinitions="60,*">
+    <!-- Header -->
+    <Border Grid.ColumnSpan="2"
+            Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="*,Auto" Margin="20,0">
+        <TextBlock Text="{DynamicResource AppTitle}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Text="{DynamicResource ThemeLabel}" Classes="hint" VerticalAlignment="Center"/>
+          <ComboBox Width="150"
+                    SelectedIndex="{Binding ThemeIndex}"
+                    AutomationProperties.Name="{DynamicResource ThemeLabel}">
+            <ComboBoxItem Content="{DynamicResource Theme.System}"/>
+            <ComboBoxItem Content="{DynamicResource Theme.Light}"/>
+            <ComboBoxItem Content="{DynamicResource Theme.Dark}"/>
+          </ComboBox>
+          <TextBlock Text="{DynamicResource Language}" Classes="hint" VerticalAlignment="Center" Margin="10,0,0,0"/>
+          <ComboBox Width="150"
+                    ItemsSource="{Binding Languages}"
+                    SelectedItem="{Binding SelectedLanguage}"
+                    AutomationProperties.Name="{DynamicResource Language}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="local:LanguageOption">
+                <TextBlock Text="{Binding Name}"/>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Navigation -->
+    <Border Grid.Row="1"
+            Background="{DynamicResource SidebarBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="0,0,1,0">
+      <ListBox Classes="nav"
+               Margin="12,16,12,12"
+               SelectedIndex="{Binding SelectedPage}"
+               AutomationProperties.Name="{DynamicResource Navigation}">
+        <ListBoxItem Content="{DynamicResource NavOverview}" ToolTip.Tip="Ctrl+1"/>
+        <ListBoxItem Content="{DynamicResource NavProtection}" ToolTip.Tip="Ctrl+2"/>
+        <ListBoxItem Content="{DynamicResource NavHistory}" ToolTip.Tip="Ctrl+3"/>
+        <ListBoxItem Content="{DynamicResource NavSettings}" ToolTip.Tip="Ctrl+4"/>
+      </ListBox>
+    </Border>
+
+    <!-- Overview -->
+    <ScrollViewer Grid.Row="1" Grid.Column="1" IsVisible="{Binding IsOverview}">
+      <StackPanel Margin="28,24,28,28">
+        <Border Classes="statePanel"
+                Classes.success="{Binding IsSuccess}"
+                Classes.warning="{Binding IsWarning}"
+                Classes.error="{Binding IsError}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Border Width="52"
+                    Height="52"
+                    CornerRadius="26"
+                    VerticalAlignment="Top"
+                    Background="{DynamicResource SurfaceBrush}">
+              <Panel>
+                <!-- Each state has its own shape, not only its own colour. -->
+                <PathIcon Classes="stateIcon success" Data="{StaticResource IconSuccess}" IsVisible="{Binding IsSuccess}"
+                          Width="24" Height="24" AutomationProperties.AccessibilityView="Raw"/>
+                <PathIcon Classes="stateIcon warning" Data="{StaticResource IconWarning}" IsVisible="{Binding IsWarning}"
+                          Width="24" Height="24" AutomationProperties.AccessibilityView="Raw"/>
+                <PathIcon Classes="stateIcon error" Data="{StaticResource IconError}" IsVisible="{Binding IsError}"
+                          Width="24" Height="24" AutomationProperties.AccessibilityView="Raw"/>
+              </Panel>
+            </Border>
+            <StackPanel Grid.Column="1" Margin="16,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding StateTitle}" Classes="pageTitle"/>
+              <TextBlock Text="{Binding StateDescription}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+            <WrapPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" MaxWidth="360">
+              <Button Classes="primary" Margin="8,4,0,4" Content="{DynamicResource ActivateProtection}"
+                      IsVisible="{Binding ShowActivate}" Command="{Binding CycleStateCommand}"/>
+              <Button Classes="primary" Margin="8,4,0,4" Content="{DynamicResource CheckAgain}" ToolTip.Tip="F5"
+                      IsVisible="{Binding ShowCheckAgain}" Command="{Binding CycleStateCommand}"/>
+              <Button Margin="8,4,0,4" Content="{DynamicResource Refresh}" ToolTip.Tip="F5"
+                      IsVisible="{Binding !ShowCheckAgain}" Command="{Binding CycleStateCommand}"/>
+              <Button Margin="8,4,0,4" Content="{DynamicResource DeactivateProtection}"
+                      IsVisible="{Binding ShowDeactivate}" Command="{Binding CycleStateCommand}"/>
+            </WrapPanel>
+          </Grid>
+        </Border>
+
+        <Border Classes="panel" Margin="0,20,0,0">
+          <StackPanel>
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Classes="link" Content="{DynamicResource ShowHistory}"
+                      Command="{Binding NavigateCommand}" CommandParameter="2"/>
+              <TextBlock Text="{DynamicResource ActivityTitle}" Classes="sectionTitle" VerticalAlignment="Center"/>
+            </DockPanel>
+            <Grid ColumnDefinitions="*,*,2*" Margin="0,16,0,0">
+              <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="{DynamicResource OverviewBlockedToday}" Classes="hint"/>
+                <TextBlock Text="{Binding BlockedToday}" Classes="summaryValue"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                <TextBlock Text="{DynamicResource OverviewBlockedWeek}" Classes="hint"/>
+                <TextBlock Text="{Binding BlockedThisWeek}" Classes="summaryValue"/>
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="{DynamicResource OverviewTopCategory}" Classes="hint"/>
+                <TextBlock Text="{Binding TopCategoryText}" Margin="0,7,0,0" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding TopCategoryCountText}" Classes="hint" Margin="0,2,0,0"
+                           IsVisible="{Binding TopCategoryCountText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+              </StackPanel>
+            </Grid>
+
+            <Rectangle Height="1" Margin="0,20,0,0" Fill="{DynamicResource BorderBrush}"/>
+            <TextBlock Text="{DynamicResource RecentBlocksTitle}" Margin="0,16,0,6" FontWeight="SemiBold"/>
+            <ItemsControl ItemsSource="{Binding RecentBlocks}" IsVisible="{Binding HasRecentBlocks}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:RecentBlock">
+                  <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,9">
+                    <Grid ColumnDefinitions="120,*,Auto">
+                      <TextBlock Text="{Binding WhenText}" Classes="hint" VerticalAlignment="Center"/>
+                      <TextBlock Grid.Column="1" Text="{Binding Domain}" FontWeight="SemiBold"
+                                 TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                      <Border Grid.Column="2" Classes="chip" Margin="12,0,0,0">
+                        <TextBlock Text="{Binding CategoryName}" FontSize="12"/>
+                      </Border>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{DynamicResource RecentBlocksEmpty}" Classes="hint" IsVisible="{Binding !HasRecentBlocks}"/>
+            <Button Content="{DynamicResource BlockSite}" HorizontalAlignment="Left" Margin="0,18,0,0"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- The other pages are not part of the prototype. -->
+    <TextBlock Grid.Row="1" Grid.Column="1" Margin="28,24" Classes="pageTitle"
+               Text="{Binding OtherPageTitle}" IsVisible="{Binding !IsOverview}"/>
+  </Grid>
+</Window>

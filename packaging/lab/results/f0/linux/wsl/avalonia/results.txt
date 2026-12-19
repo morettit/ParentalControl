@@ -1,0 +1,12 @@
+headless_capture             PASS  7 images
+headless_accessibility       PASS  focusable elements: 10; focusable without a name: 0 
+virtual_display              PASS  Xvfb :99 1280 800
+accessibility_bus            PASS  unix:path=/run/user/0//at-spi/bus_0,guid=795f0ee7fe13e9fe608042126b26f67e
+window_opened                PASS  X11 window 4194320,  Geometry: 1180x760
+x11_screenshot               PASS  x11-window.png, 60633 bytes
+atspi_tree                   PASS  focusable elements: 10; focusable without a name: 0 
+focus_follows_tab            PASS  focus: combo box "Tema" | focus: combo box "Lingua" | focus: list item "Panoramica" | focus: push button "Aggiorna" | focus: push button "Disattiva"
+orca_without_sound           PASS  SPEECH: Not available
+orca_announces_focus         PASS  'Tema combo box.' 'Lingua combo box.' 'Panoramica.' 'Aggiorna push button.' 'Disattiva push button.' 
+orca_no_object_text          PASS  no record read as text
+orca_layout_noise            INFO  14 sentences name a layout container (AvaloniaUI/Avalonia#23248)
