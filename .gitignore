@@ -9,6 +9,8 @@
 # Build output
 [Bb]in/
 [Oo]bj/
+__pycache__/
+*.pyc
 artifacts/
 publish/
 release/

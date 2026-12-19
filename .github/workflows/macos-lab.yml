@@ -25,6 +25,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same branch replaces a run still in progress.
+concurrency:
+  group: macos-lab-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lab:
     name: F0 on ${{ matrix.runner }}
