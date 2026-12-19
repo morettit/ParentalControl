@@ -45,8 +45,27 @@ if screencapture -x "$DIR/screen-with-app.png" && [ -s "$DIR/screen-with-app.png
 else
     record screen_with_window FAIL "no screen capture"
 fi
-AX="$(capture run_with_timeout 30 osascript -e "tell application \"System Events\" to get {role description, name} of every UI element of window 1 of (first process whose unix id is $APP_PID)")"
-record macos_accessibility INFO "$(oneline "$AX")"
+# The tree VoiceOver reads, then the focus moved with Tab, through System Events.
+AX="$(capture run_with_timeout 120 osascript "$LAB/ax_dump.applescript" "$APP_PID" 5)"
+printf '%s\n' "$AX" > "$DIR/ax-tree.txt"
+record macos_ax_elements INFO "$(printf '%s\n' "$AX" | grep -c '^AX') elements in the window"
+MISSING=""
+for expected in Tema Lingua Aggiorna Disattiva; do
+    printf '%s\n' "$AX" | grep -v -e '^focus' -e '^AXStaticText' | grep -qw -- "$expected" || MISSING="$MISSING $expected"
+done
+if [ -z "$MISSING" ]; then
+    record macos_ax_named_controls PASS "Tema, Lingua, Aggiorna and Disattiva have a name"
+else
+    record macos_ax_named_controls FAIL "no name for:$MISSING"
+fi
+NOISE="$(printf '%s\n' "$AX" | grep -cE '^AXGroup \| (WindowChrome|Panel|Border|Grid|StackPanel|DockPanel|WrapPanel|ContentControl|ContentPresenter|ScrollContentPresenter|VisualLayerManager|DataValidationErrors) ')"
+record macos_ax_layout_noise INFO "$NOISE groups named by their class (AvaloniaUI/Avalonia#22786)"
+FOCUS="$(printf '%s\n' "$AX" | grep '^focus' | sed 's/^focus [0-9]*: //' | tr '\n' ';')"
+if [ "$(printf '%s\n' "$AX" | grep '^focus' | grep -cE 'Tema|Lingua|Panoramica|Aggiorna|Disattiva')" -ge 3 ]; then
+    record macos_focus_follows_tab PASS "$(oneline "$FOCUS")"
+else
+    record macos_focus_follows_tab FAIL "$(oneline "$FOCUS")"
+fi
 kill "$APP_PID" 2>/dev/null
 
 # Small copies for the log: the artifacts need a signed-in download.
