@@ -53,6 +53,8 @@ for scenario in $SCENARIOS; do
 done
 
 FAILED=0
+# Several scenarios write as root (files 0640): the upload step runs as the runner user.
+sudo chown -R "$(id -u):$(id -g)" "$OUT"
 for scenario in $SCENARIOS; do
     echo "=== $scenario"
     if [ -f "$OUT/$scenario/results.txt" ]; then

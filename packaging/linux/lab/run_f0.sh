@@ -28,6 +28,16 @@ if [ -n "${AVALONIA_APP:-}" ]; then
     echo "=== F0.4 in WSL: the Avalonia prototype on X11 (Xvfb), AT-SPI2 and Orca"
     bash "$LAB/linux/lab/f0_avalonia.sh" "$AVALONIA_APP" "$OUT/wsl/avalonia" > /dev/null 2>&1
     cat "$OUT/wsl/avalonia/results.txt"
+    # Each distribution brings its own Orca: the AT-SPI behaviour of Avalonia meets each of them.
+    for image in "${IMAGES[@]}" registry.fedoraproject.org/fedora:45; do
+        name="$(basename "$image" | tr ':' '-')"
+        echo "=== F0.4 in a container: $image"
+        rm -rf "${OUT:?}/$name/ui"
+        mkdir -p "$OUT/$name/ui"
+        podman run --rm --network slirp4netns -v "$LAB:/lab:ro" -v "$AVALONIA_APP:/app:ro" -v "$OUT/$name/ui:/out" \
+            "$image" bash /lab/linux/lab/container_ui.sh /lab /app /out > "$OUT/$name/ui/run.log" 2>&1
+        cat "$OUT/$name/ui/system.txt" "$OUT/$name/ui/avalonia/results.txt" 2>/dev/null || tail -5 "$OUT/$name/ui/run.log"
+    done
 fi
 
 for image in "${IMAGES[@]}"; do

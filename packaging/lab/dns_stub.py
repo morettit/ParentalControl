@@ -50,16 +50,19 @@ def build_reply(query, question_end, rcode, answers=()):
     return message
 
 
-def forward(query, upstream):
+def forward(query, upstream, attempts=2):
+    # A second attempt covers a datagram lost on the way, as a stub resolver would.
     family = socket.AF_INET6 if ":" in upstream[0] else socket.AF_INET
-    with socket.socket(family, socket.SOCK_DGRAM) as sock:
-        sock.settimeout(3)
-        try:
-            sock.sendto(query, upstream)
-            reply, _ = sock.recvfrom(65535)
-            return reply
-        except OSError:
-            return None
+    for _ in range(attempts):
+        with socket.socket(family, socket.SOCK_DGRAM) as sock:
+            sock.settimeout(2)
+            try:
+                sock.sendto(query, upstream)
+                reply, _ = sock.recvfrom(65535)
+                return reply
+            except OSError:
+                continue
+    return None
 
 
 def answer(server, query, client):

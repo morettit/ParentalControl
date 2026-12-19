@@ -72,7 +72,9 @@ def chromium(results, check, strict, kind, binary, driver):
     options = options_type()
     options.binary_location = binary
     options.add_argument("--headless=new")
-    if hasattr(os, "geteuid") and os.geteuid() == 0:
+    # The sandbox is not under test: Ubuntu 24.04 restricts the user namespaces it needs, and
+    # Edge exits at start where no AppArmor profile allows them.
+    if sys.platform.startswith("linux") or (hasattr(os, "geteuid") and os.geteuid() == 0):
         options.add_argument("--no-sandbox")
     browser = browser_type(options=options, service=service_type(executable_path=driver))
     try:

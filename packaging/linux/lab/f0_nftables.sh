@@ -103,14 +103,46 @@ expect kid_canary_firefox NXDOMAIN as_kid "${DIG[@]}" @1.1.1.1 use-application-d
 expect kid_canary_icloud NXDOMAIN as_kid "${DIG[@]}" @1.1.1.1 mask.icloud.com
 expect kid_canary_icloud_h2 NXDOMAIN as_kid "${DIG[@]}" @1.1.1.1 mask-h2.icloud.com
 # Real names still resolve: the stub runs as root, so its own query to the upstream is not
-# redirected back to itself.
-expect kid_forwarded_name 'status: NOERROR' as_kid "${DIG[@]}" @1.1.1.1 example.com A
+# redirected back to itself. The stub may try the upstream twice: this query waits longer.
+expect kid_forwarded_name 'status: NOERROR' as_kid dig +time=6 +tries=1 @1.1.1.1 example.com A
 
 IPV6_ROUTE="$(ip -6 route show default 2>/dev/null)"
 if [ -n "$IPV6_ROUTE" ]; then
     expect kid_ipv6_any_server 2001:db8::53 as_kid "${DIG[@]}" -6 +short @2606:4700:4700::1111 probe.parentalcontrol.test AAAA
 else
     record kid_ipv6_any_server SKIP "no IPv6 default route on this system"
+fi
+
+# The browsers of the account resolve through the filter too: their network logs must show the
+# address of the probe. Firefox may turn DNS over HTTPS on by itself (United States): the
+# canary answered NXDOMAIN keeps it on the system resolver.
+if command -v google-chrome > /dev/null; then
+    NETLOG="/tmp/pc-lab-chrome-netlog.json"
+    rm -rf "$NETLOG" /tmp/pc-lab-chrome-profile
+    as_kid timeout 25 google-chrome --headless=new --no-sandbox --disable-gpu --user-data-dir=/tmp/pc-lab-chrome-profile \
+        --log-net-log="$NETLOG" --dump-dom http://probe.parentalcontrol.test/ > /dev/null 2>&1
+    if grep -q '192\.0\.2\.53' "$NETLOG" 2>/dev/null; then
+        record kid_chrome_resolves PASS "Chrome $(google-chrome --version 2>/dev/null | grep -oE '[0-9.]+$'): probe at 192.0.2.53 in its net log"
+    else
+        record kid_chrome_resolves FAIL "probe address missing from the net log ($(wc -c < "$NETLOG" 2>/dev/null || echo 0) bytes)"
+    fi
+    rm -rf "$NETLOG" /tmp/pc-lab-chrome-profile
+else
+    record kid_chrome_resolves SKIP "Google Chrome is not installed"
+fi
+if command -v firefox > /dev/null && [ "$(readlink -f "$(command -v firefox)")" != /snap/bin/firefox ]; then
+    rm -rf /tmp/pc-lab-firefox*
+    as_kid env MOZ_LOG=nsHostResolver:5 MOZ_LOG_FILE=/tmp/pc-lab-firefox.log timeout 25 firefox --headless \
+        --profile "$(as_kid mktemp -d /tmp/pc-lab-firefox-profile.XXXX)" --screenshot /tmp/pc-lab-firefox.png \
+        http://probe.parentalcontrol.test/ > /dev/null 2>&1
+    if cat /tmp/pc-lab-firefox.log* 2>/dev/null | grep -q '192\.0\.2\.53'; then
+        record kid_firefox_resolves PASS "Firefox: probe at 192.0.2.53 in its resolver log"
+    else
+        record kid_firefox_resolves FAIL "probe address missing from the resolver log: $(cat /tmp/pc-lab-firefox.log* 2>/dev/null | grep -m1 -iE 'trr|probe' | cut -c1-80)"
+    fi
+    rm -rf /tmp/pc-lab-firefox*
+else
+    record kid_firefox_resolves SKIP "no Firefox outside snap"
 fi
 
 # DNS over TLS or QUIC on port 853 is refused at once to a normal account.

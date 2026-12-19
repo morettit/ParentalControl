@@ -127,7 +127,7 @@ fi
 # Firefox: one policies.json for every installation that reads /etc/firefox.
 write_policy /etc/firefox/policies "$FIREFOX_POLICY" policies.json
 if [ -x /usr/lib/firefox/firefox ] && [ "$(readlink -f "$(command -v firefox)")" != /snap/bin/firefox ]; then
-    record firefox_deb INFO "$(oneline "$(/usr/lib/firefox/firefox --version 2>&1)")"
+    record firefox_deb INFO "$(oneline "$(/usr/lib/firefox/firefox --version 2>/dev/null)")"
     CHECK firefox firefox_deb /usr/lib/firefox/firefox "$(driver_in "${GECKOWEBDRIVER:-}" geckodriver)"
 else
     record firefox_deb_policy_active SKIP "no Firefox .deb in /usr/lib/firefox"
