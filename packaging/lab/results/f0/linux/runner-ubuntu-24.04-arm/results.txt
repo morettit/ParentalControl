@@ -11,7 +11,7 @@ kid_forwarded_name           PASS   ; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <
 kid_ipv6_any_server          SKIP  no IPv6 default route on this system
 kid_chrome_resolves          SKIP  Google Chrome is not installed
 kid_firefox_resolves         PASS  Firefox: probe at 192.0.2.53 in its resolver log
-kid_dot_853_refused          PASS  connection refused after 1049 ms
+kid_dot_853_refused          PASS  connection refused after 6 ms
 root_not_redirected          PASS  
 root_dot_853_allowed         PASS  root connects to 1.1.1.1:853
 no_forwarding_loop           PASS  example.com forwarded 1 time(s)
@@ -43,7 +43,7 @@ firefox_snap_trr_off_and_locked  PASS  network.trr.mode=5, locked
 headless_capture             PASS  7 images
 headless_accessibility       PASS  focusable elements: 10; focusable without a name: 0 
 virtual_display              PASS  Xvfb :99 1280 800
-accessibility_bus            PASS  unix:path=/run/user/1001/at-spi/bus,guid=4e7b3af4ba7e5fb47863b2286b2701d7
+accessibility_bus            PASS  unix:path=/run/user/1001/at-spi/bus,guid=24d2a70a09ad47db4be9e2c46b2703c3
 window_opened                PASS  X11 window 4194320,  Geometry: 1180x760
 x11_screenshot               PASS  x11-window.png, 60651 bytes
 atspi_tree                   PASS  focusable elements: 10; focusable without a name: 0 
