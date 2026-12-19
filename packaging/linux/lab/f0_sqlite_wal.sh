@@ -36,7 +36,7 @@ for _ in $(seq 20); do grep -q ready "$OUT/writer.out" 2>/dev/null && break; sle
 sleep 1
 { echo "while the writer is open:"; ls -l "$DATA"; } >> "$TRANSCRIPT"
 
-read_as() { runuser -u "$1" -- python3 "$CHECK" reader "$DB" ${2:-}; }
+read_as() { runuser -u "$1" -- python3 "$CHECK" reader "$DB" "${2:-}"; }
 OUTPUT="$(read_as "$PARENT")"
 echo "$PARENT: $OUTPUT" >> "$TRANSCRIPT"
 case "$OUTPUT" in rows=*) record parent_reads_while_open PASS "$OUTPUT" ;; *) record parent_reads_while_open FAIL "$OUTPUT" ;; esac

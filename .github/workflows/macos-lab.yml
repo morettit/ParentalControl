@@ -1,0 +1,64 @@
+# The macOS lab of the Linux and macOS plan (M30): phase F0 checks on disposable GitHub runners.
+# It runs on pushes to lab/** branches that change the lab, or by hand.
+name: macOS lab
+
+on:
+  push:
+    branches:
+      - "lab/**"
+    paths:
+      - ".github/workflows/macos-lab.yml"
+      - "packaging/lab/*.py"
+      - "packaging/macos/lab/**"
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Scenario to run
+        type: choice
+        default: all
+        options: [all, sonda, dns, wal, browser, pkg]
+      debug:
+        description: Open an SSH session on the runner after the scenarios
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    name: F0 on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-15, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Run the scenarios on this disposable Mac
+        env:
+          SCENARIO: ${{ inputs.scenario || 'all' }}
+        run: bash packaging/macos/lab/run.sh "$SCENARIO" lab-output
+
+      # An SSH terminal on the runner, only on request and only for whoever started the workflow.
+      - name: Interactive session
+        if: ${{ always() && inputs.debug }}
+        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3.24
+        timeout-minutes: 30
+        with:
+          limit-access-to-actor: true
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-lab-${{ matrix.runner }}
+          path: lab-output/
