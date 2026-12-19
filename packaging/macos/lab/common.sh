@@ -48,3 +48,21 @@ wait_for_stub() {
     done
     return 1
 }
+
+# Runs a command for at most the given seconds (macOS has no timeout command); 124 when stopped.
+run_with_timeout() {
+    local seconds="$1" pid waited=0
+    shift
+    "$@" &
+    pid=$!
+    while kill -0 "$pid" 2>/dev/null; do
+        if [ "$waited" -ge "$seconds" ]; then
+            kill "$pid" 2>/dev/null
+            wait "$pid" 2>/dev/null
+            return 124
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    wait "$pid"
+}

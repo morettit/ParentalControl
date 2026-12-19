@@ -8,7 +8,7 @@ mkdir -p "$2"
 OUT="$(cd "$2" && pwd)"
 export OUT
 case "$1" in
-    all) SCENARIOS="sonda dns wal browser pkg" ;;
+    all) SCENARIOS="sonda dns wal browser pkg ui" ;;
     *) SCENARIOS="$1" ;;
 esac
 
@@ -22,6 +22,17 @@ done
 for scenario in $SCENARIOS; do
     echo "::group::transcript $scenario"
     cat "$OUT/$scenario/transcript.txt" 2>/dev/null
+    echo "::endgroup::"
+done
+
+# Small JPEG copies in base64 between markers, for whoever reads the log without the artifact.
+for image in "$OUT"/*/*.jpg; do
+    [ -f "$image" ] || continue
+    name="${image#"$OUT"/}"
+    echo "::group::image $name"
+    echo "-----BEGIN $name-----"
+    base64 -i "$image" -b 100
+    echo "-----END $name-----"
     echo "::endgroup::"
 done
 

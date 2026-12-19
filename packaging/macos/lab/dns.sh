@@ -76,7 +76,11 @@ while IFS= read -r service; do
     capture sudo networksetup -setdnsservers "$service" 127.0.0.1 > /dev/null
 done < "$STATE/services"
 QUOTED_DNS="$(capture networksetup -getdnsservers "$TEST_QUOTED")"
-if [ "$QUOTED_DNS" = "127.0.0.1" ]; then
+# A disabled service answers with a note line before its servers: the parser of M15 must skip it.
+case "$QUOTED_DNS" in
+    *"is currently disabled)"*) record disabled_service_note INFO "$(printf '%s' "$QUOTED_DNS" | head -1)" ;;
+esac
+if [ "$(printf '%s\n' "$QUOTED_DNS" | tail -1)" = "127.0.0.1" ]; then
     record quoted_name_accepted PASS "'$TEST_QUOTED' set to 127.0.0.1"
 else
     record quoted_name_accepted FAIL "$(oneline "$QUOTED_DNS")"
@@ -112,7 +116,7 @@ case "$HTTP" in
     2*|3*) record real_names_still_work PASS "https://www.apple.com/ answered $HTTP" ;;
     *) record real_names_still_work FAIL "$(oneline "$HTTP")" ;;
 esac
-CLIENTS="$(awk '{ print $3 }' "$DIR/stub.log" 2>/dev/null | sort | uniq -c | tr '\n' ';')"
+CLIENTS="$(grep ' type=' "$DIR/stub.log" 2>/dev/null | awk '{ print $3 }' | sort | uniq -c | tr '\n' ';')"
 record stub_clients INFO "queries per client address: $CLIENTS"
 
 # RemoveAsync: the servers each service had come back.
