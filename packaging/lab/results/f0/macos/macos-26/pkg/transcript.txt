@@ -1,0 +1,150 @@
+$ dotnet publish /tmp/pc-lab-pkg/app -c Release -r osx-arm64 --self-contained -p:PublishSingleFile=true -o /tmp/pc-lab-pkg/publish
+  Determining projects to restore...
+  Restored /tmp/pc-lab-pkg/app/Heartbeat.csproj (in 2.95 sec).
+  Heartbeat -> /tmp/pc-lab-pkg/app/bin/Release/net10.0/osx-arm64/Heartbeat.dll
+  Heartbeat -> /tmp/pc-lab-pkg/publish/
+[exit 0]
+
+$ codesign -dv /tmp/pc-lab-pkg/publish/Heartbeat
+Executable=/private/tmp/pc-lab-pkg/publish/Heartbeat
+Identifier=Heartbeat
+Format=Mach-O thin (arm64)
+CodeDirectory v=20400 size=155298 flags=0x2(adhoc) hashes=4848+2 location=embedded
+Signature=adhoc
+Info.plist=not bound
+TeamIdentifier=not set
+Sealed Resources=none
+Internal requirements count=0 size=12
+[exit 0]
+
+$ codesign --force --sign - /tmp/pc-lab-pkg/publish/Heartbeat
+/tmp/pc-lab-pkg/publish/Heartbeat: replacing existing signature
+[exit 0]
+
+$ codesign --verify --strict --verbose=2 /tmp/pc-lab-pkg/publish/Heartbeat
+/tmp/pc-lab-pkg/publish/Heartbeat: valid on disk
+/tmp/pc-lab-pkg/publish/Heartbeat: satisfies its Designated Requirement
+[exit 0]
+
+$ pkgbuild --root /tmp/pc-lab-pkg/root --scripts /tmp/pc-lab-pkg/scripts --identifier io.github.morettit.pclab --version 0.0.1 --install-location / /tmp/pc-lab-pkg/component.pkg
+pkgbuild: Inferring bundle components from contents of /tmp/pc-lab-pkg/root
+pkgbuild: Adding top-level postinstall script
+pkgbuild: Wrote package to /tmp/pc-lab-pkg/component.pkg
+[exit 0]
+
+$ productbuild --package /tmp/pc-lab-pkg/component.pkg /tmp/pc-lab-pkg/PC-Lab.pkg
+productbuild: Wrote product to /tmp/pc-lab-pkg/PC-Lab.pkg
+[exit 0]
+
+$ pkgutil --check-signature /tmp/pc-lab-pkg/PC-Lab.pkg
+Package "PC-Lab.pkg":
+   Status: no signature
+[exit 1]
+
+$ xattr -w com.apple.quarantine 0083;6b27016e;Safari; /tmp/pc-lab-pkg/PC-Lab.pkg
+
+[exit 0]
+
+$ spctl --assess --type install -vv /tmp/pc-lab-pkg/PC-Lab.pkg
+/tmp/pc-lab-pkg/PC-Lab.pkg: rejected
+source=no usable signature
+[exit 3]
+
+$ spctl --assess --type execute -vv /tmp/pc-lab-pkg/publish/Heartbeat
+/tmp/pc-lab-pkg/publish/Heartbeat: rejected
+[exit 3]
+
+$ sudo installer -pkg /tmp/pc-lab-pkg/PC-Lab.pkg -target /
+installer: Package name is 
+installer: Upgrading at base path /
+installer: The upgrade was successful.
+[exit 0]
+
+$ xattr -l /Library/Application Support/PC-Lab/heartbeat
+
+[exit 0]
+
+$ sudo launchctl print system/io.github.morettit.pclab.heartbeat
+system/io.github.morettit.pclab.heartbeat = {
+	active count = 1
+	path = /Library/LaunchDaemons/io.github.morettit.pclab.heartbeat.plist
+	type = LaunchDaemon
+	state = running
+
+	program = /Library/Application Support/PC-Lab/heartbeat
+	arguments = {
+		/Library/Application Support/PC-Lab/heartbeat
+		/Library/Application Support/PC-Lab/heartbeat.log
+	}
+
+	default environment = {
+		PATH => /usr/bin:/bin:/usr/sbin:/sbin
+	}
+
+	environment = {
+		OSLogRateLimit => 64
+		XPC_SERVICE_NAME => io.github.morettit.pclab.heartbeat
+	}
+
+	domain = system
+	minimum runtime = 10
+	exit timeout = 5
+	runs = 1
+	pid = 4310
+	immediate reason = speculative
+	forks = 0
+	execs = 1
+	initialized = 1
+	trampolined = 1
+	started suspended = 0
+	proxy started suspended = 0
+	checked allocations = 0 (queried = 1)
+	checked allocations reason = no host
+	checked allocations flags = 0x0
+	last exit code = (never exited)
+
+	resource coalition = {
+		ID = 1253
+		type = resource
+		state = active
+		active count = 1
+		name = io.github.morettit.pclab.heartbeat
+	}
+
+	jetsam coalition = {
+		ID = 1254
+		type = jetsam
+		state = active
+		active count = 1
+		name = io.github.morettit.pclab.heartbeat
+	}
+
+	spawn type = daemon (3)
+	jetsam priority = 40
+	jetsam memory limit (active) = (unlimited)
+	jetsam memory limit (inactive) = (unlimited)
+	jetsamproperties category = daemon
+	jetsam thread limit = 32
+	cpumon = default
+
+	properties = keepalive | runatload | inferred program | system service | tle system
+}
+[exit 0]
+
+$ sudo sfltool dumpbtm (lines about io.github.morettit.pclab.heartbeat)
+       Developer Name: (null)
+                 Type: legacy daemon (0x10010)
+                Flags: [ legacy ] (0x1)
+          Disposition: [enabled, allowed, not notified] (0x3)
+           Identifier: 16.io.github.morettit.pclab.heartbeat
+                  URL: file:///Library/LaunchDaemons/io.github.morettit.pclab.heartbeat.plist
+      Executable Path: /Library/Application Support/PC-Lab/heartbeat
+           Generation: 0
+    Parent Identifier: Unknown Developer
+
+ #5:
+                 UUID: 8F5C3C21-7080-4F8A-9DD3-9316E634EF48
+                 Name: launchctl
+       Developer Name: (null)
+                 Type: legacy daemon (0x10010)
+                Flags: [ legacy ] (0x1)

@@ -1,0 +1,171 @@
+$ run_with_timeout 600 dotnet publish /Users/runner/work/ParentalControl/ParentalControl/packaging/lab/avalonia/PcLab.Panoramica.csproj -c Release -r osx-x64 --self-contained -o /tmp/pc-lab-ui
+  Determining projects to restore...
+  Restored /Users/runner/work/ParentalControl/ParentalControl/packaging/lab/avalonia/PcLab.Panoramica.csproj (in 20.69 sec).
+  PcLab.Panoramica -> /Users/runner/work/ParentalControl/ParentalControl/packaging/lab/avalonia/bin/Release/net10.0/osx-x64/PcLab.Panoramica.dll
+  PcLab.Panoramica -> /tmp/pc-lab-ui/
+[exit 0]
+
+$ run_with_timeout 120 /tmp/pc-lab-ui/PcLab.Panoramica --capture /Users/runner/work/ParentalControl/ParentalControl/lab-output/ui/headless
+captured /Users/runner/work/ParentalControl/ParentalControl/lab-output/ui/headless/panoramica-light-it-protected.png (1180x760), theme Light
+captured /Users/runner/work/ParentalControl/ParentalControl/lab-output/ui/headless/panoramica-dark-it-protected.png (1180x760), theme Dark
+captured /Users/runner/work/ParentalControl/ParentalControl/lab-output/ui/headless/panoramica-light-it-not-installed.png (1180x760), theme Light
+captured /Users/runner/work/ParentalControl/ParentalControl/lab-output/ui/headless/panoramica-dark-it-unreachable.png (1180x760), theme Dark
+captured /Users/runner/work/ParentalControl/ParentalControl/lab-output/ui/headless/panoramica-light-en-protected.png (1180x760), theme Light
+captured /Users/runner/work/ParentalControl/ParentalControl/lab-output/ui/headless/panoramica-dark-fr-not-installed.png (1180x760), theme Dark
+captured /Users/runner/work/ParentalControl/ParentalControl/lab-output/ui/headless/panoramica-live-switch-to-dark.png (1180x760), theme Dark
+[exit 0]
+
+$ run_with_timeout 90 /tmp/pc-lab-ui/PcLab.Panoramica --snapshot /Users/runner/work/ParentalControl/ParentalControl/lab-output/ui/window.png 5000
+snapshot /Users/runner/work/ParentalControl/ParentalControl/lab-output/ui/window.png (1180x760, scale 1) on WindowImpl
+[exit 0]
+
+$ run_with_timeout 120 osascript /Users/runner/work/ParentalControl/ParentalControl/packaging/macos/lab/ax_dump.applescript 9212 5
+AXWindow | ParentalControl | standard window
+AXGroup | WindowChrome | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXStaticText | ParentalControl | text
+AXGroup |  | group
+AXStaticText | Tema | text
+AXPopUpButton | Tema | pop up button
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXStaticText | Come Windows | text
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXStaticText | Lingua | text
+AXPopUpButton | Lingua | pop up button
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXStaticText | Italiano | text
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXGroup |  | group
+AXList | Navigazione | content list
+AXGroup |  | group
+AXScrollArea |  | scroll area
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXRow | Panoramica | table row
+AXGroup |  | group
+AXStaticText | Panoramica | text
+AXRow | Protezione | table row
+AXGroup |  | group
+AXStaticText | Protezione | text
+AXRow | Cronologia | table row
+AXGroup |  | group
+AXStaticText | Cronologia | text
+AXRow | Impostazioni | table row
+AXGroup |  | group
+AXStaticText | Impostazioni | text
+AXGroup |  | group
+AXScrollArea |  | scroll area
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXStaticText | Questo computer è protetto | text
+AXStaticText | Categorie: 5 di 8 attive | text
+AXGroup |  | group
+AXButton | Aggiorna | button
+AXGroup |  | group
+AXGroup |  | group
+AXButton | Disattiva | button
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXButton | Vedi tutta la cronologia | button
+AXGroup |  | group
+AXGroup |  | group
+AXStaticText | Attività degli ultimi 7 giorni | text
+AXGroup |  | group
+AXGroup |  | group
+AXStaticText | Bloccati oggi | text
+AXStaticText | 12 | text
+AXGroup |  | group
+AXStaticText | Bloccati in 7 giorni | text
+AXStaticText | 87 | text
+AXGroup |  | group
+AXStaticText | Categoria più bloccata | text
+AXStaticText | Gioco d'azzardo | text
+AXStaticText | 41 blocchi | text
+AXGroup |  | group
+AXStaticText | Ultimi siti bloccati | text
+AXList |  | content list
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXStaticText | 10:24 | text
+AXStaticText | casino.example.com | text
+AXGroup |  | group
+AXStaticText | Gioco d'azzardo | text
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXStaticText | 09:58 | text
+AXStaticText | phishing.example.net | text
+AXGroup |  | group
+AXStaticText | Siti pericolosi | text
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXStaticText | 21:12 | text
+AXStaticText | social.example.org | text
+AXGroup |  | group
+AXStaticText | Social network | text
+AXButton | Blocca un sito | button
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXButton |  | close button
+AXButton |  | full screen button
+AXGroup |  | group
+AXButton |  | minimize button
+AXStaticText | ParentalControl | text
+focus 1: AXPopUpButton | Tema | pop up button
+focus 2: AXPopUpButton | Lingua | pop up button
+focus 3: AXRow | Panoramica | table row
+focus 4: AXButton | Aggiorna | button
+focus 5: AXButton | Disattiva | button
+[exit 0]

@@ -178,4 +178,4 @@ Orca, what it would say:
 'tab'
 'Disattiva push button.'
 'Screen reader off.'
-summary: 11 pass, 0 fail
+summary: 12 pass, 0 fail

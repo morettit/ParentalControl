@@ -6,9 +6,11 @@ kid_ipv6_loopback            PASS  2001:db8::53
 kid_canary_firefox           PASS   ; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=3 +tries=1 @1.1.1.1 use-application
 kid_canary_icloud            PASS   ; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=3 +tries=1 @1.1.1.1 mask.icloud.com
 kid_canary_icloud_h2         PASS   ; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=3 +tries=1 @1.1.1.1 mask-h2.icloud.
-kid_forwarded_name           PASS   ; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=3 +tries=1 @1.1.1.1 example.com A ;
+kid_forwarded_name           PASS   ; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=6 +tries=1 @1.1.1.1 example.com A ;
 kid_ipv6_any_server          SKIP  no IPv6 default route on this system
-kid_dot_853_refused          PASS  connection refused after 1026 ms
+kid_chrome_resolves          SKIP  Google Chrome is not installed
+kid_firefox_resolves         SKIP  no Firefox outside snap
+kid_dot_853_refused          PASS  connection refused after 9 ms
 root_not_redirected          PASS  
 root_dot_853_allowed         PASS  root connects to 1.1.1.1:853
 no_forwarding_loop           PASS  example.com forwarded 1 time(s)

@@ -1,0 +1,13 @@
+while the writer is open:
+total 64
+-rw-r----- 1 root labadmins  4096 Dec 19 22:12 tracking.db
+-rw-r----- 1 root labadmins 32768 Dec 19 22:12 tracking.db-shm
+-rw-r----- 1 root labadmins 24752 Dec 19 22:12 tracking.db-wal
+labparent: rows=4 uid=1003 sqlite=3.45.1
+labkid: error=unable to open database file uid=1002
+after the writer closed:
+total 8
+-rw-r----- 1 root labadmins 8192 Dec 19 22:12 tracking.db
+labparent after close: error=attempt to write a readonly database uid=1003
+labparent after close, immutable: rows=25 uid=1003 sqlite=3.45.1
+summary: 4 pass, 0 fail

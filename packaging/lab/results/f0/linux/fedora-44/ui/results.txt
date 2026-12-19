@@ -1,0 +1,14 @@
+headless_capture             PASS  7 images
+headless_accessibility       PASS  focusable elements: 10; focusable without a name: 0 
+virtual_display              PASS  Xvfb :99 1280 800
+accessibility_bus            PASS  unix:path=/tmp/tmp.kEmqxuI3tY/at-spi/bus,guid=a8b6faed0cb38cfad1f64ac86b26ffc9
+window_opened                PASS  X11 window 4194320,  Geometry: 1180x760
+x11_screenshot               PASS  x11-window.png, 60582 bytes
+atspi_tree                   PASS  focusable elements: 10; focusable without a name: 0 
+orca_version                 INFO  Orca version 50.3, AT-SPI2 version: 2.60.8
+focus_follows_tab            PASS  focus: combo box "Tema" | focus: combo box "Lingua" | focus: list item "Panoramica" | focus: button "Aggiorna" | focus: button "Disattiva"
+orca_without_sound           PASS  Failed to connect to Speech Dispatcher
+orca_announces_focus         PASS  'Tema' 'Lingua' 'Panoramica.' 'Aggiorna' 'Disattiva' 
+orca_reads_combo_values      FAIL  not read: 'Come Windows' 'Italiano' (AvaloniaUI/Avalonia#22251)
+orca_no_object_text          PASS  no record read as text
+orca_layout_noise            INFO  13 sentences name a layout container (AvaloniaUI/Avalonia#23248)
