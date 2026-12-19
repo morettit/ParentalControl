@@ -4,6 +4,9 @@
 init_scenario browser
 FIREFOX=/Library/Preferences/org.mozilla.firefox
 MANAGED="/Library/Managed Preferences"
+FIREFOX_APP=/Applications/Firefox.app/Contents/MacOS/firefox
+CHROME_APP="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+EDGE_APP="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
 
 capture python3 -m venv /tmp/pc-lab-venv > /dev/null
 capture /tmp/pc-lab-venv/bin/pip install --quiet selenium > /dev/null
@@ -15,9 +18,9 @@ capture sudo defaults write "$FIREFOX" DNSOverHTTPS__Enabled -bool FALSE > /dev/
 capture sudo defaults write "$FIREFOX" DNSOverHTTPS__Locked -bool TRUE > /dev/null
 capture defaults read "$FIREFOX" > /dev/null
 
-# Chrome and Edge read mandatory policies only from a configuration profile. Here, on a disposable
-# runner and only here, the keys of the profile go straight into the managed preferences that an
-# installed profile produces: this checks the keys, not the approval.
+# Chrome and Edge read mandatory policies only from a configuration profile. First check: the keys
+# of the profile written by hand into the managed preferences that a profile produces (only here,
+# on a disposable runner).
 sudo mkdir -p "$MANAGED"
 for domain in com.google.Chrome com.microsoft.Edge; do
     capture sudo defaults write "$MANAGED/$domain" DnsOverHttpsMode -string off > /dev/null
@@ -29,11 +32,25 @@ capture ls -l "$MANAGED" > /dev/null
 cleanup() {
     sudo defaults delete "$FIREFOX" > /dev/null 2>&1
     sudo rm -f "$MANAGED/com.google.Chrome.plist" "$MANAGED/com.microsoft.Edge.plist"
+    defaults delete com.google.Chrome DnsOverHttpsMode > /dev/null 2>&1
+    defaults delete com.microsoft.Edge DnsOverHttpsMode > /dev/null 2>&1
     sudo killall cfprefsd 2>/dev/null
 }
 trap cleanup EXIT
 
-/tmp/pc-lab-venv/bin/python "$LAB/browser_policies.py" "$RESULTS" >> "$TRANSCRIPT" 2>&1
+PYTHON=/tmp/pc-lab-venv/bin/python
+CHECK() { "$PYTHON" "$SHARED/browser_policies.py" "$RESULTS" "$@" >> "$TRANSCRIPT" 2>&1; }
+CHECK firefox firefox "$FIREFOX_APP"
+CHECK chromium chrome_managed_by_hand observe chrome "$CHROME_APP"
+CHECK chromium edge_managed_by_hand observe edge "$EDGE_APP"
+
+# Second check: the same key in the preferences of the account. Chrome and Edge apply it as a
+# recommended policy: the key and its value are the ones the browsers understand.
+for domain in com.google.Chrome com.microsoft.Edge; do
+    capture defaults write "$domain" DnsOverHttpsMode -string off > /dev/null
+done
+CHECK chromium chrome_key_recognized strict chrome "$CHROME_APP"
+CHECK chromium edge_key_recognized strict edge "$EDGE_APP"
 
 # The configuration profile of M17: valid, and what macOS says when a tool tries to install it.
 PROFILE="$DIR/ParentalControl-Browsers.mobileconfig"
