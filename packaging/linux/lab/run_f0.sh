@@ -43,7 +43,8 @@ fi
 for image in "${IMAGES[@]}"; do
     name="$(basename "$image" | tr ':' '-')"
     echo "=== F0.1 in a container: $image"
-    rm -rf "${OUT:?}/$name"
+    # Only the results of this check: the ui directory of F0.4 sits next to them.
+    rm -rf "${OUT:?}/$name/nftables" "${OUT:?}/$name/run.log"
     mkdir -p "$OUT/$name"
     # Each container has a network of its own (slirp4netns: the bridge of netavark is refused
     # under WSL): its rules never reach WSL or Windows.

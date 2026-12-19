@@ -24,30 +24,50 @@ on describe(uiItem)
 	return itemRole & " | " & itemName & " | " & itemDescription
 end describe
 
+-- "entire contents" stops at the window of an Avalonia application: the walk follows AXChildren.
+on walk(uiItem, depth)
+	set report to my describe(uiItem) & linefeed
+	if depth > 30 then return report
+	set childItems to {}
+	tell application "System Events"
+		try
+			set childItems to UI elements of uiItem
+		end try
+	end tell
+	repeat with childItem in childItems
+		set report to report & my walk(childItem, depth + 1)
+	end repeat
+	return report
+end walk
+
 on run argv
 	set processId to (item 1 of argv) as integer
 	set presses to 0
 	if (count of argv) > 1 then set presses to (item 2 of argv) as integer
-	set report to ""
 	tell application "System Events"
 		set appProcess to first process whose unix id is processId
-		repeat with uiItem in (entire contents of window 1 of appProcess)
-			set report to report & my describe(uiItem) & linefeed
-		end repeat
-		if presses > 0 then
-			set frontmost of appProcess to true
-			delay 1
-			repeat with press from 1 to presses
-				key code 48
-				delay 0.7
-				try
-					set focusedItem to value of attribute "AXFocusedUIElement" of appProcess
-					set report to report & "focus " & press & ": " & my describe(focusedItem) & linefeed
-				on error errorText
-					set report to report & "focus " & press & ": " & errorText & linefeed
-				end try
-			end repeat
-		end if
+		set appWindow to window 1 of appProcess
 	end tell
+	set report to my walk(appWindow, 0)
+	if presses > 0 then
+		tell application "System Events"
+			set frontmost of appProcess to true
+		end tell
+		delay 1
+		repeat with press from 1 to presses
+			tell application "System Events"
+				key code 48
+			end tell
+			delay 0.7
+			try
+				tell application "System Events"
+					set focusedItem to value of attribute "AXFocusedUIElement" of appProcess
+				end tell
+				set report to report & "focus " & press & ": " & my describe(focusedItem) & linefeed
+			on error errorText
+				set report to report & "focus " & press & ": " & errorText & linefeed
+			end try
+		end repeat
+	end if
 	return report
 end run
