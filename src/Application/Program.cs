@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using ParentalControl.Application;
+using ParentalControl.Linux;
 using ParentalControl.Management;
 using ParentalControl.Windows;
 
@@ -7,20 +8,27 @@ if (CliCommandDispatcher.TryResolve(args, out var command))
 {
     if (CliCommandDispatcher.IsInstallationCommand(command))
     {
-        if (!OperatingSystem.IsWindows())
+        if (OperatingSystem.IsWindows())
         {
-            await Console.Error.WriteLineAsync(
-                "Installing the protection is not available on this system yet.");
-            return 1;
+            return command switch
+            {
+                "--install-service" => await WindowsRegistration.InstallServiceAsync(),
+                "--uninstall-service" => await WindowsRegistration.UninstallServiceAsync(),
+                "--install-task" => await WindowsRegistration.InstallTaskAsync(),
+                _ => await WindowsRegistration.UninstallTaskAsync()
+            };
+        }
+        if (OperatingSystem.IsLinux())
+        {
+            // Linux has only the systemd unit: the task commands do the same.
+            return command is "--install-service" or "--install-task"
+                ? await LinuxRegistration.InstallServiceAsync()
+                : await LinuxRegistration.UninstallServiceAsync();
         }
 
-        return command switch
-        {
-            "--install-service" => await WindowsRegistration.InstallServiceAsync(),
-            "--uninstall-service" => await WindowsRegistration.UninstallServiceAsync(),
-            "--install-task" => await WindowsRegistration.InstallTaskAsync(),
-            _ => await WindowsRegistration.UninstallTaskAsync()
-        };
+        await Console.Error.WriteLineAsync(
+            "Installing the protection is not available on this system yet.");
+        return 1;
     }
 
     switch (command)
@@ -36,14 +44,18 @@ if (CliCommandDispatcher.TryResolve(args, out var command))
         case "--backup-db":
             return await ProtectionRunner.BackupDatabaseAsync();
         case "--repair-db":
-            return await ProtectionRunner.RepairDatabaseAsync();
+            return OperatingSystem.IsLinux()
+                ? await LinuxRegistration.WhileStoppedAsync(() => ProtectionRunner.RepairDatabaseAsync())
+                : await ProtectionRunner.RepairDatabaseAsync();
         case "--reset-db":
-            return await ProtectionRunner.ResetDatabaseAsync(
-                CliCommandDispatcher.HasResetConfirmation(args));
+            var confirmed = CliCommandDispatcher.HasResetConfirmation(args);
+            return OperatingSystem.IsLinux() && confirmed
+                ? await LinuxRegistration.WhileStoppedAsync(() => ProtectionRunner.ResetDatabaseAsync(confirmed))
+                : await ProtectionRunner.ResetDatabaseAsync(confirmed);
         case "--save-settings":
             return await SettingsCommand.SaveAsync(args);
         case "--help":
-            await PrintHelpAsync();
+            await Console.Out.WriteLineAsync(CliHelp.ForCurrentOS());
             return 0;
     }
 }
@@ -53,30 +65,3 @@ var builder = AppConfiguration.CreateHostBuilder(
     InstallationPaths.ResolveSettingsDirectory(AppContext.BaseDirectory));
 await builder.Build().RunAsync();
 return 0;
-
-static async Task PrintHelpAsync()
-{
-    await Console.Out.WriteLineAsync("""
-        ParentalControl
-
-        Usage:
-          ParentalControl.exe --run              Run interactively or as a Windows service
-          ParentalControl.exe --block-now       Apply the configured blocks once
-          ParentalControl.exe --unblock-now     Remove rules and hosts entries created by this app
-          ParentalControl.exe --status           Show protection and database status
-          ParentalControl.exe --integrity-check  Verify tracking SQLite integrity
-          ParentalControl.exe --backup-db        Create a tracking SQLite backup
-          ParentalControl.exe --repair-db        Repair tracking SQLite or restore its backup
-          ParentalControl.exe --reset-db --yes   Recreate tracking SQLite
-          ParentalControl.exe --save-settings <file> --expected-sha256 <hash>
-                                                 Replace the settings with a checked file (Admin)
-          ParentalControl.exe --install-service Install as an automatic Windows service (Admin)
-          ParentalControl.exe --uninstall-service
-          ParentalControl.exe --install-task    Install as a task launched at Windows startup (Admin)
-          ParentalControl.exe --uninstall-task
-
-        Edit appsettings.json in the application directory (C:\Program Files\ParentalControl
-        once installed) to change blocked domains: the running protection applies saved
-        changes within a few seconds.
-        """);
-}

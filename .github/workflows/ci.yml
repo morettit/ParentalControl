@@ -86,3 +86,49 @@ jobs:
       - name: Verify formatting
         if: runner.os == 'Windows'
         run: dotnet format style ParentalControl.slnx --verify-no-changes --no-restore --diagnostics IDE0005
+
+  # The protection installed for real on a disposable Ubuntu, x64 and arm64 (phase 2 of the Linux
+  # and macOS plan): the systemd service, the table of nftables, a filtered account that is not
+  # root, the repair of the database and the removal. The runner is thrown away afterwards.
+  linux-system-test:
+    name: Linux system test on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            runtime: linux-x64
+          - os: ubuntu-24.04-arm
+            runtime: linux-arm64
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish the CLI
+        run: dotnet publish ParentalControl.csproj --configuration Release --runtime ${{ matrix.runtime }} --self-contained --output release/cli
+
+      - name: Install the tools of the test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nftables bind9-dnsutils > /dev/null
+
+      - name: Install, check and remove the protection
+        run: sudo bash packaging/linux/lab/system_test.sh release/cli system-test
+
+      - name: Make the results readable
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" system-test
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-system-test-${{ matrix.os }}
+          path: system-test/

@@ -7,6 +7,8 @@
     <!-- A call to an API of one operating system outside its check fails the build. -->
     <WarningsAsErrors>$(WarningsAsErrors);CA1416</WarningsAsErrors>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- The source generator of LibraryImport, for sd-login and getpwuid_r on Linux. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>ParentalControl</AssemblyName>
     <ApplicationIcon>src\UI.WPF\Assets\Logo\logo.ico</ApplicationIcon>
   </PropertyGroup>

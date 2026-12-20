@@ -1,0 +1,27 @@
+[Unit]
+Description=ParentalControl: DNS filter and category blocks
+Documentation=https://github.com/morettit/ParentalControl
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=notify
+ExecStart="/opt/parentalcontrol/ParentalControl" --run
+WorkingDirectory=/opt/parentalcontrol
+Restart=always
+RestartSec=5
+# The history is readable by root and the group of its folder only.
+UMask=0027
+# /etc stays writable for /etc/hosts and the browser policies; /usr and /boot are read-only.
+ProtectSystem=true
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ConfigurationDirectory=parentalcontrol
+StateDirectory=parentalcontrol
+CacheDirectory=parentalcontrol
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

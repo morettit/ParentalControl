@@ -40,7 +40,7 @@ public sealed class TrackingOptions
     public int BackupCount { get; set; } = 7;
     public int FlushIntervalSeconds { get; set; } = 30;
     public int RetentionMaintenanceIntervalHours { get; set; } = 24;
-    public int DnsPort { get; set; } = 53;
+    public int DnsPort { get; set; } = PlatformDefaults.DnsPort;
     public string UpstreamDns { get; set; } = "1.1.1.1"; // NOSONAR: public DNS resolver default
 }
 

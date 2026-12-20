@@ -105,11 +105,18 @@ public sealed class ServiceStatusFile(string path)
         }
     }
 
-    // Replaced atomically, so a reader never sees a half-written file.
+    // Replaced atomically, so a reader never sees a half-written file. On Linux and macOS it is
+    // readable by every user, whatever the umask of the service.
     public void Write(ServiceStatus status)
     {
         var temporaryPath = Path + ".tmp";
         File.WriteAllText(temporaryPath, JsonSerializer.Serialize(status, Indented));
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(
+                temporaryPath,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        }
         File.Move(temporaryPath, Path, overwrite: true);
     }
 }

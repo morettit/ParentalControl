@@ -27,20 +27,23 @@ public static class ApplicationFiles
 
     // Copies the application started from executablePath and returns the installed executable.
     // An existing settings file is never replaced: once installed it is the configuration edited
-    // from the UI, so reinstalling or updating keeps it.
-    public static string Deploy(string executablePath, string destinationDirectory)
+    // from the UI, so reinstalling or updating keeps it. Linux keeps the settings apart from the
+    // program (/etc and /opt): settingsDirectory receives them then.
+    public static string Deploy(string executablePath, string destinationDirectory, string? settingsDirectory = null)
     {
         var executable = Path.GetFullPath(executablePath);
         var sourceDirectory = Path.GetDirectoryName(executable)!;
         var destination = Path.GetFullPath(destinationDirectory);
-        var installedSettings = Path.Combine(destination, InstallationPaths.SettingsFileName);
+        var installedSettings = Path.Combine(
+            Path.GetFullPath(settingsDirectory ?? destination),
+            InstallationPaths.SettingsFileName);
         var multiFile = IsMultiFileBuild(sourceDirectory);
         var files = multiFile
             ? SelectFolder(sourceDirectory)
             : SelectRelease(sourceDirectory, executable);
         foreach (var (source, relativePath) in files)
         {
-            var target = Path.Combine(destination, relativePath);
+            var target = IsSettings(relativePath) ? installedSettings : Path.Combine(destination, relativePath);
             // Reinstalling from the protected folder itself finds its files already in place.
             if (string.Equals(source, target, InstallationPaths.PathComparison) ||
                 (string.Equals(target, installedSettings, InstallationPaths.PathComparison) &&

@@ -1,8 +1,10 @@
 using System.Runtime.Versioning;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Systemd;
 using Microsoft.Extensions.Logging;
 using ParentalControl.Application;
+using ParentalControl.Linux;
 using ParentalControl.Management;
 using ParentalControl.Windows;
 
@@ -22,20 +24,34 @@ public static class ProtectionPlatform
         {
             AddWindowsServices(services, stateDirectory);
         }
-        else if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
+        else if (OperatingSystem.IsLinux())
+        {
+            AddLinuxServices(services, stateDirectory);
+        }
+        else if (OperatingSystem.IsMacOS())
         {
             // The users at the computer cannot be read here yet: every block applies to everyone.
             services.AddSingleton<IUserSessionSource, NoUserSessions>();
-            if (OperatingSystem.IsLinux())
-            {
-                services.AddSystemd();
-            }
         }
         else
         {
             throw new PlatformNotSupportedException("ParentalControl runs on Windows, Linux and macOS.");
         }
         return services;
+    }
+
+    [SupportedOSPlatform("linux")]
+    private static void AddLinuxServices(IServiceCollection services, string stateDirectory)
+    {
+        services.AddSingleton<IUserSessionSource>(_ => new LogindUserSessions());
+        services.AddSingleton<ISystemDnsRedirect>(new NftablesDnsRedirect(SystemCommandRunner.Instance, stateDirectory));
+        // The table goes back at every start of the service; a protection started by hand from
+        // a terminal leaves the DNS of the computer alone.
+        if (SystemdHelpers.IsSystemdService())
+        {
+            services.AddHostedService<DnsRedirectWorker>();
+        }
+        services.AddSystemd();
     }
 
     [SupportedOSPlatform("windows")]

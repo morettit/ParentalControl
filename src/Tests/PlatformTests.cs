@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ParentalControl.Application;
 using ParentalControl.Configuration;
+using ParentalControl.Linux;
 using ParentalControl.Management;
 using ParentalControl.Platform;
 using ParentalControl.Tests.Emulators;
@@ -215,9 +216,20 @@ public sealed class PlatformTests
             Assert.Single(services, service => service.ServiceType == typeof(IBrowserPolicyEnforcer));
             Assert.Contains(hosted, service => service.ImplementationType == typeof(BrowserPolicyMonitor));
         }
+        else if (OperatingSystem.IsLinux())
+        {
+            Assert.IsType<LinuxDnsCacheFlusher>(flusher.ImplementationInstance);
+            using var provider = services.BuildServiceProvider();
+            Assert.Equal("LogindUserSessions", provider.GetRequiredService<IUserSessionSource>().GetType().Name);
+            Assert.IsType<NftablesDnsRedirect>(
+                Assert.Single(services, service => service.ServiceType == typeof(ISystemDnsRedirect)).ImplementationInstance);
+            // A protection started from a terminal leaves the DNS of the computer alone.
+            Assert.DoesNotContain(hosted, service => service.ImplementationType == typeof(DnsRedirectWorker));
+            Assert.DoesNotContain(services, service => service.ServiceType == typeof(IBrowserPolicyEnforcer));
+        }
         else
         {
-            Assert.IsType(OperatingSystem.IsLinux() ? typeof(LinuxDnsCacheFlusher) : typeof(MacDnsCacheFlusher), flusher.ImplementationInstance);
+            Assert.IsType<MacDnsCacheFlusher>(flusher.ImplementationInstance);
             Assert.Equal(typeof(NoUserSessions), sessions.ImplementationType);
             Assert.DoesNotContain(services, service => service.ServiceType == typeof(IBrowserPolicyEnforcer));
         }
