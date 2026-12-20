@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "port/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -12,8 +12,23 @@ permissions:
 
 jobs:
   build-and-test:
-    name: Build and test
-    runs-on: windows-latest
+    name: Build and test on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Explicit labels rather than macos-latest, which changes version without notice.
+        include:
+          - os: windows-latest
+            build: ParentalControl.slnx
+          - os: ubuntu-latest
+            build: src/Tests/ParentalControl.Tests.csproj
+          - os: ubuntu-24.04-arm
+            build: src/Tests/ParentalControl.Tests.csproj
+          - os: macos-26
+            build: src/Tests/ParentalControl.Tests.csproj
+          - os: macos-26-intel
+            build: src/Tests/ParentalControl.Tests.csproj
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout
@@ -24,29 +39,32 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      # Windows builds the whole solution; Linux and macOS the portable tests and what they test.
       - name: Restore
-        run: dotnet restore ParentalControl.slnx
+        run: dotnet restore ${{ matrix.build }}
 
       - name: Build
-        run: dotnet build ParentalControl.slnx --configuration Release --no-restore
+        run: dotnet build ${{ matrix.build }} --configuration Release --no-restore
 
       - name: Functional tests
         run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --results-directory TestResults/coverage
 
       - name: Windows tests
+        if: runner.os == 'Windows'
         run: dotnet test src/Tests.Windows/ParentalControl.Tests.Windows.csproj --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --results-directory TestResults/coverage
 
       - name: SAST tests
-        run: dotnet test src/Tests.SAST/ParentalControl.Tests.SAST.csproj --configuration Release --no-build --verbosity normal
+        run: dotnet test src/Tests.SAST/ParentalControl.Tests.SAST.csproj --configuration Release --verbosity normal
 
-      # One report for each test project: Codecov merges them.
+      # One report for each functional test project: Codecov merges them, with one flag per system.
       - name: Prepare Cobertura reports
         id: coverage
         shell: pwsh
         run: |
+          $expected = if ($env:RUNNER_OS -eq 'Windows') { 2 } else { 1 }
           $reports = @(Get-ChildItem -Path TestResults/coverage -Filter coverage.cobertura.xml -Recurse)
-          if ($reports.Count -ne 2) {
-            throw "Expected the Cobertura reports of the two functional test projects, found $($reports.Count)"
+          if ($reports.Count -ne $expected) {
+            throw "Expected $expected Cobertura reports of the functional tests, found $($reports.Count)"
           }
           "files=$($reports.FullName -join ',')" >> $env:GITHUB_OUTPUT
 
@@ -55,9 +73,12 @@ jobs:
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ${{ steps.coverage.outputs.files }}
+          flags: ${{ runner.os }}
+          name: ${{ matrix.os }}
           fail_ci_if_error: true
           disable_search: false
           verbose: true
 
       - name: Verify formatting
+        if: runner.os == 'Windows'
         run: dotnet format style ParentalControl.slnx --verify-no-changes --no-restore --diagnostics IDE0005
