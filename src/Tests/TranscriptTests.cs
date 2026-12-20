@@ -1,3 +1,4 @@
+using ParentalControl.Management;
 using ParentalControl.Tests.Emulators;
 
 namespace ParentalControl.Tests;
@@ -12,25 +13,22 @@ public sealed class TranscriptTests
     {
         ["sonda"] = 5,
         ["dns"] = 16,
-        ["browser"] = 10
+        ["browser"] = 10,
+        ["tools"] = 12
     };
 
-    // The lab table as nft lists it, with its own spelling of the rules that were loaded.
-    private const string ListedTable =
-        "table inet parentalcontrol {\n" +
-        "\tchain redirect_dns {\n" +
-        "\t\ttype nat hook output priority dstnat; policy accept;\n" +
-        "\t\tmeta skuid 0 return\n" +
-        "\t\tmeta l4proto { tcp, udp } th dport 53 redirect to :5353\n" +
-        "\t}\n" +
-        "\n" +
-        "\tchain refuse_encrypted_dns {\n" +
-        "\t\ttype filter hook output priority filter; policy accept;\n" +
-        "\t\tmeta skuid 0 return\n" +
-        "\t\ttcp dport 853 reject with tcp reset\n" +
-        "\t\tudp dport 853 reject\n" +
-        "\t}\n" +
-        "}";
+    // The port of the filter in the table that the Linux labs loaded.
+    private const int LabDnsPort = 5353;
+
+    // The commands that the tools scenario of Linux replays, at least: getent, systemctl and nft.
+    private const int MinimumLinuxToolReplays = 25;
+
+    // The unit files and daemons that the tools scenarios write and remove with install and rm.
+    private const string LocalUnits = "/etc/systemd/system/";
+    private const string LaunchDaemons = "/Library/LaunchDaemons/";
+
+    // The program of the stand-in daemon of the macOS tools scenario.
+    private const string StandInProgram = "/bin/sleep";
 
     public static TheoryData<string, string> MacRecordings()
     {
@@ -50,18 +48,27 @@ public sealed class TranscriptTests
         return new TheoryData<string>(Transcript.Machines("linux", "nftables"));
     }
 
-    // From the state the transcript starts in, every recorded use of networksetup, defaults and
-    // profiles gets the same output, errors and exit code from the emulator.
+    public static TheoryData<string> LinuxToolRecordings()
+    {
+        return new TheoryData<string>(Transcript.Machines("linux", "tools"));
+    }
+
+    // From the state the transcript starts in, every recorded use of networksetup, defaults,
+    // profiles, dscl and launchctl gets the same output, errors and exit code from the emulator.
+    // The daemon comes and goes with the install and rm commands of the lab.
     [Theory]
     [MemberData(nameof(MacRecordings))]
     public async Task MacTools_AnswerLikeTheRecordings(string machine, string scenario)
     {
         var entries = Transcript.Load("macos", machine, scenario);
+        var plists = new HashSet<string>(StringComparer.Ordinal);
         var emulators = new Dictionary<string, IToolEmulator>(StringComparer.Ordinal)
         {
             ["networksetup"] = EmulatedNetworkSetup.FromFirstListing(entries),
             ["defaults"] = new EmulatedDefaults(),
-            ["profiles"] = new EmulatedProfiles()
+            ["profiles"] = new EmulatedProfiles(),
+            ["dscl"] = EmulatedDscl.FromRecording(entries),
+            ["launchctl"] = new EmulatedLaunchctl(plist => plists.Contains(plist) ? StandInProgram : null)
         };
 
         var replayed = 0;
@@ -77,6 +84,7 @@ public sealed class TranscriptTests
                     await networkSetup.RunAsync(EmulatedNetworkSetup.ToolPath, ["-setdnsservers", service, "Empty"]);
                 }
             }
+            TrackFiles(entry, LaunchDaemons, plists);
             if (!emulators.TryGetValue(entry.Tool, out var emulator))
             {
                 continue;
@@ -94,6 +102,11 @@ public sealed class TranscriptTests
                 // Format 1 kept the errors with the output.
                 AssertSameText(entry.Output, result.StandardOutput + result.StandardError, context);
             }
+            else if (entry is { Tool: "launchctl", Arguments: ["print", ..] })
+            {
+                AssertSameText(EmulatedLaunchctl.StableDump(entry.Output), EmulatedLaunchctl.StableDump(result.StandardOutput), context);
+                AssertSameText(entry.Errors ?? "", result.StandardError, context + " [stderr]");
+            }
             else
             {
                 AssertSameText(entry.Output, result.StandardOutput, context);
@@ -108,17 +121,94 @@ public sealed class TranscriptTests
             $"{machine}/{scenario}: {replayed} commands replayed, fewer than {MinimumReplays[scenario]}");
     }
 
-    // Debian, Fedora, Ubuntu and the WSL kernel print the loaded table alike: the protection of
-    // Linux can check its table by text.
+    // The accounts that the protection offers in the interface, read from the recorded listings:
+    // the person of each machine, never the service accounts.
+    [Fact]
+    public void RecordedListings_GiveThePeopleOfEachMachine()
+    {
+        foreach (var machine in Transcript.Machines("linux", "tools"))
+        {
+            var listing = Transcript.Load("linux", machine, "tools")
+                .First(entry => entry.Words.SequenceEqual(["getent", "passwd"]));
+            var people = UnixAccounts.ParsePasswd(listing.Output);
+            var kid = Assert.Single(people, account => account.UserName == "labkid");
+            // On the runner the nftables scenario creates the account first, without a full name.
+            Assert.Contains(kid.DisplayName, new[] { "Lab Kid", "labkid" });
+            Assert.All(people, account => Assert.True(UnixAccounts.TryGetUid(account.Sid, out var uid) && uid >= 1000, machine));
+        }
+        foreach (var machine in Transcript.Machines("macos", "tools"))
+        {
+            var listing = Transcript.Load("macos", machine, "tools")
+                .First(entry => entry.Words.SequenceEqual(["dscl", ".", "-list", "/Users", "UniqueID"]));
+            Assert.Equal(
+                [new UserAccountEntry(UnixAccounts.SidFor(501), "runner", "runner")],
+                UnixAccounts.ParseDsclUsers(listing.Output));
+        }
+    }
+
+    // Debian, Fedora, Ubuntu and the WSL kernel print the loaded table alike, and the emulator of
+    // nft prints it as they do: the protection of Linux can check its table by text.
     [Theory]
     [MemberData(nameof(LinuxRecordings))]
-    public void Nftables_ListsTheLabTableAlikeOnEveryDistribution(string machine)
+    public async Task Nftables_ListsTheLabTableAlikeOnEveryDistribution(string machine)
     {
-        var listing = Assert.Single(
-            Transcript.Load("linux", machine, "nftables"),
-            entry => entry.Words.SequenceEqual(["nft", "list", "table", "inet", "parentalcontrol"]));
+        // The lab file is not kept: the emulator reads the table the lab wrote into it.
+        var nft = new EmulatedNft(_ => EmulatedNft.LabRuleset(LabDnsPort));
+        var replayed = 0;
+        foreach (var entry in Transcript.Load("linux", machine, "nftables").Where(entry => entry.Tool == "nft"))
+        {
+            var result = await nft.RunAsync(nft.FileName, entry.Arguments);
+            var context = $"{machine}/nftables: $ {entry.CommandLine}";
+            AssertSameText(entry.Output, entry.Format == 1 ? result.StandardOutput + result.StandardError : result.StandardOutput, context);
+            Assert.True(entry.ExitCode is null || entry.ExitCode == result.ExitCode, $"{context}: exit {result.ExitCode}");
+            replayed++;
+        }
 
-        AssertSameText(ListedTable, listing.Output, machine);
+        Assert.True(replayed >= 3, $"{machine}/nftables: {replayed} nft commands replayed");
+        Assert.False(nft.HasTable, $"{machine}: the lab removes its table at the end");
+    }
+
+    // From the state the transcript starts in, every recorded use of getent, systemctl,
+    // resolvectl and nft gets the same output, errors and exit code from the emulators. The unit
+    // file comes and goes with the install and rm commands of the lab.
+    [Theory]
+    [MemberData(nameof(LinuxToolRecordings))]
+    public async Task LinuxTools_AnswerLikeTheRecordings(string machine)
+    {
+        var entries = Transcript.Load("linux", machine, "tools");
+        var unitFiles = new HashSet<string>(StringComparer.Ordinal);
+        var resolved = entries.FirstOrDefault(entry =>
+            entry.Words.SequenceEqual(["systemctl", "is-active", "systemd-resolved"]));
+        var emulators = new Dictionary<string, IToolEmulator>(StringComparer.Ordinal)
+        {
+            ["getent"] = EmulatedGetent.FromFirstListing(entries),
+            ["systemctl"] = new EmulatedSystemctl(
+                EmulatedSystemctl.VersionOf(entries),
+                unit => unitFiles.Contains(LocalUnits + unit) ? LocalUnits + unit : null),
+            ["resolvectl"] = new EmulatedResolvectl(resolved?.Output == "active"),
+            ["nft"] = new EmulatedNft(path => throw new FileNotFoundException(path))
+        };
+
+        var replayed = 0;
+        foreach (var entry in entries)
+        {
+            TrackFiles(entry, LocalUnits, unitFiles);
+            if (!emulators.TryGetValue(entry.Tool, out var emulator) || !emulator.Supports(entry.Arguments))
+            {
+                continue;
+            }
+
+            var result = await emulator.RunAsync(emulator.FileName, entry.Arguments);
+            var context = $"{machine}/tools: $ {entry.CommandLine}";
+            AssertSameText(entry.Output, result.StandardOutput, context);
+            AssertSameText(entry.Errors ?? "", result.StandardError, context + " [stderr]");
+            Assert.True(entry.ExitCode == result.ExitCode, $"{context}: exit {result.ExitCode}, recorded {entry.ExitCode}");
+            replayed++;
+        }
+
+        Assert.True(
+            replayed >= MinimumLinuxToolReplays,
+            $"{machine}/tools: {replayed} commands replayed, fewer than {MinimumLinuxToolReplays}");
     }
 
     [Fact]
@@ -198,6 +288,61 @@ public sealed class TranscriptTests
             new EmulatedDefaults().RunAsync(EmulatedDefaults.ToolPath, ["delete", "com.google.Chrome"]));
         await Assert.ThrowsAsync<NotSupportedException>(() =>
             new EmulatedProfiles().RunAsync(EmulatedProfiles.ToolPath, ["remove", "-all"]));
+
+        var systemctl = new EmulatedSystemctl(255, _ => null);
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            systemctl.RunAsync(EmulatedSystemctl.ToolPath, ["enable", "--now", "parentalcontrol.service"]));
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            systemctl.RunAsync(EmulatedSystemctl.ToolPath, ["mask", "parentalcontrol.service"]));
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            new EmulatedNft(_ => "flush ruleset").RunAsync(EmulatedNft.ToolPath, ["-f", "rules.nft"]));
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            new EmulatedGetent([]).RunAsync(EmulatedGetent.ToolPath, ["group", "sudo"]));
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            new EmulatedResolvectl(true).RunAsync(EmulatedResolvectl.ToolPath, ["status"]));
+
+        // A plist that does not exist, the old load command, and a full name with spaces, which
+        // dscl prints on a line of its own.
+        var launchctl = new EmulatedLaunchctl(_ => null);
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            launchctl.RunAsync(EmulatedLaunchctl.ToolPath, ["bootstrap", "system", "/Library/LaunchDaemons/lab.plist"]));
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            launchctl.RunAsync(EmulatedLaunchctl.ToolPath, ["load", "-w", "/Library/LaunchDaemons/lab.plist"]));
+        var dscl = new EmulatedDscl(["anna 502"], new Dictionary<string, string> { ["anna"] = "Anna Rossi" });
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            dscl.RunAsync(EmulatedDscl.ToolPath, [".", "-read", "/Users/anna", "RealName"]));
+    }
+
+    // The table the protection loads is the one the labs loaded, whatever the port, the
+    // comments and the indentation.
+    [Theory]
+    [InlineData(53)]
+    [InlineData(5353)]
+    public void Nft_RecognizesOnlyTheLabTable(int port)
+    {
+        var commented = "# written by the protection\n" + EmulatedNft.LabRuleset(port).Replace("    ", "\t", StringComparison.Ordinal);
+
+        Assert.Equal(port, EmulatedNft.RecognizeRuleset(commented));
+        Assert.Null(EmulatedNft.RecognizeRuleset(EmulatedNft.LabRuleset(port).Replace("853", "8853", StringComparison.Ordinal)));
+        Assert.Null(EmulatedNft.RecognizeRuleset("table inet parentalcontrol"));
+    }
+
+    // The labs write and remove the unit or the plist of their stand-in with install and rm.
+    private static void TrackFiles(TranscriptEntry entry, string directory, HashSet<string> files)
+    {
+        if (entry is not { Format: 2, ExitCode: 0, Arguments.Count: > 0 } ||
+            !entry.Arguments[^1].StartsWith(directory, StringComparison.Ordinal))
+        {
+            return;
+        }
+        if (entry.Tool == "install")
+        {
+            files.Add(entry.Arguments[^1]);
+        }
+        else if (entry.Tool == "rm")
+        {
+            files.Remove(entry.Arguments[^1]);
+        }
     }
 
     private static void AssertSameText(string expected, string actual, string context)

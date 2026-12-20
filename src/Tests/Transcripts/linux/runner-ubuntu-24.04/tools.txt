@@ -1,0 +1,180 @@
+# transcript format 2
+system: Ubuntu 24.04.5 LTS, kernel 7.0.0-1020-azure
+$ getent passwd
+root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+bin:x:2:2:bin:/bin:/usr/sbin/nologin
+sys:x:3:3:sys:/dev:/usr/sbin/nologin
+sync:x:4:65534:sync:/bin:/bin/sync
+games:x:5:60:games:/usr/games:/usr/sbin/nologin
+man:x:6:12:man:/var/cache/man:/usr/sbin/nologin
+lp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin
+mail:x:8:8:mail:/var/mail:/usr/sbin/nologin
+news:x:9:9:news:/var/spool/news:/usr/sbin/nologin
+uucp:x:10:10:uucp:/var/spool/uucp:/usr/sbin/nologin
+proxy:x:13:13:proxy:/bin:/usr/sbin/nologin
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+backup:x:34:34:backup:/var/backups:/usr/sbin/nologin
+list:x:38:38:Mailing List Manager:/var/list:/usr/sbin/nologin
+irc:x:39:39:ircd:/run/ircd:/usr/sbin/nologin
+_apt:x:42:65534::/nonexistent:/usr/sbin/nologin
+nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
+systemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin
+systemd-timesync:x:996:996:systemd Time Synchronization:/:/usr/sbin/nologin
+dhcpcd:x:100:65534:DHCP Client Daemon,,,:/usr/lib/dhcpcd:/bin/false
+messagebus:x:101:101::/nonexistent:/usr/sbin/nologin
+syslog:x:102:102::/nonexistent:/usr/sbin/nologin
+systemd-resolve:x:991:991:systemd Resolver:/:/usr/sbin/nologin
+uuidd:x:103:103::/run/uuidd:/usr/sbin/nologin
+tss:x:104:104:TPM software stack,,,:/var/lib/tpm:/bin/false
+sshd:x:105:65534::/run/sshd:/usr/sbin/nologin
+pollinate:x:106:1::/var/cache/pollinate:/bin/false
+tcpdump:x:107:108::/nonexistent:/usr/sbin/nologin
+landscape:x:108:109::/var/lib/landscape:/usr/sbin/nologin
+fwupd-refresh:x:990:990:Firmware update daemon:/var/lib/fwupd:/usr/sbin/nologin
+polkitd:x:989:989:User for polkitd:/:/usr/sbin/nologin
+_chrony:x:109:113:Chrony daemon,,,:/var/lib/chrony:/usr/sbin/nologin
+sphinxsearch:x:110:114:Sphinx fulltext search service,,,:/var/run/sphinxsearch:/usr/sbin/nologin
+systemd-coredump:x:988:988:systemd Core Dumper:/:/usr/sbin/nologin
+mysql:x:111:116:MySQL Server,,,:/nonexistent:/bin/false
+postgres:x:987:987:PostgreSQL administrator:/var/lib/postgresql:/bin/bash
+packer:x:1000:1000:Ubuntu:/home/packer:/bin/bash
+runner:x:1001:1001::/home/runner:/bin/bash
+labkid:x:1002:1002::/home/labkid:/bin/sh
+[exit 0]
+
+$ getent passwd labkid
+labkid:x:1002:1002::/home/labkid:/bin/sh
+[exit 0]
+
+$ getent passwd pc-nobody-here
+
+[exit 2]
+
+$ systemctl --version
+systemd 255 (255.4-1ubuntu8.19)
++PAM +AUDIT +SELINUX +APPARMOR +IMA +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBFDISK +PCRE2 -PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD -BPF_FRAMEWORK -XKBCOMMON +UTMP +SYSVINIT default-hierarchy=unified
+[exit 0]
+
+$ systemctl is-enabled --quiet parentalcontrol.service
+
+[exit 4]
+
+$ systemctl is-active --quiet parentalcontrol.service
+
+[exit 4]
+
+$ install -m 0644 /home/runner/work/ParentalControl/ParentalControl/lab-output/tools/stand-in.service /etc/systemd/system/parentalcontrol.service
+
+[exit 0]
+
+$ systemctl daemon-reload
+
+[exit 0]
+
+$ systemctl is-enabled --quiet parentalcontrol.service
+
+[exit 1]
+
+$ systemctl enable --now parentalcontrol.service
+
+[stderr]
+Created symlink /etc/systemd/system/multi-user.target.wants/parentalcontrol.service → /etc/systemd/system/parentalcontrol.service.
+[exit 0]
+
+$ systemctl is-enabled --quiet parentalcontrol.service
+
+[exit 0]
+
+$ systemctl enable --now parentalcontrol.service
+
+[exit 0]
+
+$ systemctl is-active --quiet parentalcontrol.service
+
+[exit 0]
+
+$ systemctl stop parentalcontrol.service
+
+[exit 0]
+
+$ systemctl is-active --quiet parentalcontrol.service
+
+[exit 3]
+
+$ systemctl start parentalcontrol.service
+
+[exit 0]
+
+$ systemctl restart parentalcontrol.service
+
+[exit 0]
+
+$ systemctl disable --now parentalcontrol.service
+
+[stderr]
+Removed "/etc/systemd/system/multi-user.target.wants/parentalcontrol.service".
+[exit 0]
+
+$ systemctl is-enabled --quiet parentalcontrol.service
+
+[exit 1]
+
+$ systemctl disable --now parentalcontrol.service
+
+[exit 0]
+
+$ systemctl is-active --quiet parentalcontrol.service
+
+[exit 3]
+
+$ rm -f /etc/systemd/system/parentalcontrol.service
+
+[exit 0]
+
+$ systemctl daemon-reload
+
+[exit 0]
+
+$ systemctl is-enabled --quiet parentalcontrol.service
+
+[exit 4]
+
+$ systemctl disable --now parentalcontrol.service
+
+[stderr]
+Failed to disable unit: Unit file parentalcontrol.service does not exist.
+[exit 1]
+
+$ systemctl stop parentalcontrol.service
+
+[stderr]
+Failed to stop parentalcontrol.service: Unit parentalcontrol.service not loaded.
+[exit 5]
+
+$ systemctl is-active systemd-resolved
+active
+[exit 0]
+
+$ resolvectl flush-caches
+
+[exit 0]
+
+$ nft list table inet parentalcontrol
+
+[stderr]
+Error: No such file or directory
+list table inet parentalcontrol
+                ^^^^^^^^^^^^^^^
+[exit 1]
+
+$ nft delete table inet parentalcontrol
+
+[stderr]
+Error: Could not process rule: No such file or directory
+delete table inet parentalcontrol
+                  ^^^^^^^^^^^^^^^
+[exit 1]
+
+
+summary: 28 pass, 0 fail, 0 skip/info
