@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # The system test of the protection of Linux (phase 2), as root on a disposable system with
 # systemd: a container of the lab (run_system_test.sh) or a GitHub runner. It installs the CLI,
-# checks that the DNS of an account that is not root goes through the filter, that a blocked name
-# is refused to it but not to root and that DNS over TLS is refused, that the table comes back
-# with the service and that a repair of the database leaves the protection running; then it
-# removes the protection and checks that the computer is as before.
-# Usage: system_test.sh <folder of the published CLI> <results directory>
+# from the folder of its archive or from its .deb or .rpm package, checks that the DNS of an
+# account that is not root goes through the filter, that a blocked name is refused to it but not
+# to root and that DNS over TLS is refused, that the table comes back with the service and that a
+# repair of the database leaves the protection running; a package is also updated, which keeps the
+# protection running. Then it removes the protection, or the package, and checks that the
+# computer is as before.
+# Usage: system_test.sh <folder of the CLI | .deb | .rpm> <results directory>
 set -u
-CLI_DIR="$1"
+SOURCE="$(realpath "$1")"
 OUT="$2"
 UNIT=parentalcontrol.service
 KID=labkid
@@ -16,6 +18,12 @@ ALLOWED=example.com
 INSTALLED=/opt/parentalcontrol/ParentalControl
 SETTINGS=/etc/parentalcontrol/appsettings.json
 STATUS=/var/lib/parentalcontrol/status.json
+PACKAGE=parentalcontrol-cli
+case "$SOURCE" in
+    *.deb) FLOW=deb ;;
+    *.rpm) FLOW=rpm ;;
+    *) FLOW=archive ;;
+esac
 mkdir -p "$OUT"
 TRANSCRIPT="$OUT/transcript.txt"
 RESULTS="$OUT/results.txt"
@@ -71,9 +79,14 @@ check_not() {
 as_kid() { runuser -u "$KID" -- "$@"; }
 first_address() { "$@" 2>/dev/null | grep -Ev '^;|^$' | head -1; }
 DIG=(dig +time=3 +tries=1 +short)
+# The package manager of the system, without questions.
+apt_get() { DEBIAN_FRONTEND=noninteractive apt-get -y -q "$@"; }
+package_install() { if [ "$FLOW" = deb ]; then apt_get install "$SOURCE"; else dnf install -y -q "$SOURCE"; fi; }
+package_update() { if [ "$FLOW" = deb ]; then apt_get install --reinstall "$SOURCE"; else dnf reinstall -y -q "$SOURCE"; fi; }
+package_remove() { if [ "$FLOW" = deb ]; then apt_get remove "$PACKAGE"; else dnf remove -y -q "$PACKAGE"; fi; }
 
 . /etc/os-release
-log "system: $PRETTY_NAME, kernel $(uname -r), systemd $(systemctl --version | awk 'NR == 1 { print $2 }')"
+log "system: $PRETTY_NAME, kernel $(uname -r), systemd $(systemctl --version | awk 'NR == 1 { print $2 }'), from the $FLOW"
 if [ "$(id -u)" != 0 ]; then
     record root FAIL "run the system test as root"
     exit 1
@@ -90,8 +103,21 @@ FIREFOX_BEFORE="$(cat "$FIREFOX" 2>/dev/null)"
 BEFORE="$(first_address as_kid "${DIG[@]}" @1.1.1.1 "$BLOCKED" A)"
 record kid_before INFO "$BLOCKED → ${BEFORE:-no answer}"
 
-# Installation from the folder of the release.
-if output="$(capture "$CLI_DIR/ParentalControl" --install-service 2>&1)"; then
+# The package puts the program, its command, its unit and its settings in place, but the
+# protection stays off until the parents turn it on, as with the archive.
+if [ "$FLOW" = archive ]; then
+    PROGRAM="$SOURCE/ParentalControl"
+else
+    [ "$FLOW" = deb ] && capture apt-get update -q > /dev/null
+    check package_install package_install
+    check package_program test -x "$INSTALLED"
+    check package_command test "$(readlink -f /usr/bin/parentalcontrol)" = "$INSTALLED"
+    check package_unit test -f "/usr/lib/systemd/system/$UNIT"
+    check package_settings test -f "$SETTINGS"
+    check_not package_protection_off systemctl is-enabled --quiet "$UNIT"
+    PROGRAM=parentalcontrol
+fi
+if output="$(capture "$PROGRAM" --install-service 2>&1)"; then
     record install PASS "$(oneline "$output")"
 else
     record install FAIL "$(oneline "$output")"
@@ -103,6 +129,12 @@ check table_loaded nft list table inet parentalcontrol
 check program_installed test -x "$INSTALLED"
 check settings_installed test -f "$SETTINGS"
 check settings_readable_by_all test "$(stat -c %a "$SETTINGS")" = 644
+# The command of the help: the package brings it, the installation from the archive links it.
+if [ "$FLOW" = archive ]; then
+    check command_linked test "$(readlink -f /usr/local/bin/parentalcontrol)" = "$INSTALLED"
+else
+    check_not command_not_linked test -e /usr/local/bin/parentalcontrol
+fi
 
 # The parents block a name: the CLI replaces the settings, the running protection reads them.
 python3 - "$SETTINGS" "$BLOCKED" "$OUT/edited.json" <<'EOF'
@@ -177,8 +209,19 @@ check table_back_with_service nft list table inet parentalcontrol
 check repair_db "$INSTALLED" --repair-db
 check unit_active_after_repair systemctl is-active --quiet "$UNIT"
 
-# Removal: everything goes back.
-check uninstall "$INSTALLED" --uninstall-service
+if [ "$FLOW" = archive ]; then
+    # Removal: everything goes back.
+    check uninstall "$INSTALLED" --uninstall-service
+else
+    # An update installs the package over itself: the protection keeps running, with the
+    # settings of the parents.
+    check package_update package_update
+    check unit_active_after_update systemctl is-active --quiet "$UNIT"
+    check table_after_update nft list table inet parentalcontrol
+    check settings_kept_by_update grep -q "$BLOCKED" "$SETTINGS"
+    # Removing the package takes the protection away before its files: everything goes back.
+    check package_remove package_remove
+fi
 check_not unit_enabled_after systemctl is-enabled --quiet "$UNIT"
 check_not unit_active_after systemctl is-active --quiet "$UNIT"
 check_not unit_file_after test -e "/etc/systemd/system/$UNIT"
@@ -207,6 +250,22 @@ if [ -z "$FIREFOX_BEFORE" ]; then
 else
     printf '%s' "$FIREFOX_BEFORE" > "$OUT/firefox-before.json"
     check firefox_policies_as_before python3 -c "import json, sys; sys.exit(0 if json.load(open('$OUT/firefox-before.json')) == json.load(open('$FIREFOX')) else 1)"
+fi
+
+# The files of the package are gone. apt keeps the settings of the parents until a purge, which
+# also deletes the history; dnf keeps the settings they changed aside.
+if [ "$FLOW" != archive ]; then
+    check_not program_after test -e "$INSTALLED"
+    check_not command_after test -e /usr/bin/parentalcontrol
+    check_not packaged_unit_after test -e "/usr/lib/systemd/system/$UNIT"
+fi
+if [ "$FLOW" = deb ]; then
+    check settings_kept_by_removal test -f "$SETTINGS"
+    check package_purge apt_get purge "$PACKAGE"
+    check_not settings_after_purge test -e /etc/parentalcontrol
+    check_not history_after_purge test -e /var/lib/parentalcontrol
+elif [ "$FLOW" = rpm ]; then
+    check settings_kept_by_removal test -f "$SETTINGS.rpmsave"
 fi
 
 log ""

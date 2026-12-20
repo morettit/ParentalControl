@@ -6,10 +6,11 @@ using ParentalControl.Platform;
 namespace ParentalControl.Linux;
 
 // --install-service and --uninstall-service on Linux. Installing copies the program to
-// /opt/parentalcontrol and its settings to /etc/parentalcontrol, registers the systemd unit, sends
-// the DNS of the computer to the filter and starts the protection, then checks that the filter
-// answers. Removing takes every change back: the unit, the table of nftables, the browser
-// policies and the entries of /etc/hosts. The program stays, as on Windows.
+// /opt/parentalcontrol and its settings to /etc/parentalcontrol, puts the parentalcontrol command
+// on the path, registers the systemd unit, sends the DNS of the computer to the filter and starts
+// the protection, then checks that the filter answers. Removing takes every change back: the
+// unit, the table of nftables, the browser policies and the entries of /etc/hosts. The program
+// stays, as on Windows.
 public sealed class LinuxInstaller
 {
     public const int FailureExitCode = 1;
@@ -30,6 +31,9 @@ public sealed class LinuxInstaller
     public Func<string, string, string?, string> Deploy { get; init; } = ApplicationFiles.Deploy;
 
     public Action<string, string> SecureProgramFolder { get; init; } = ProgramFolder.Secure;
+
+    // Puts the command of the help, parentalcontrol, on the path of the installed program.
+    public Action<string> LinkCommand { get; init; } = installed => CommandLink.Create(installed);
 
     public Func<BrowserPolicyCleanup> RemoveBrowserPolicies { get; init; } = () => new BrowserPolicyCleanup(0, []);
 
@@ -91,6 +95,7 @@ public sealed class LinuxInstaller
         var hadSettings = File.Exists(SettingsPath);
         var installed = Deploy(executable, Layout.ApplicationDirectory, Layout.SettingsDirectory);
         SecureProgramFolder(Layout.ApplicationDirectory, installed);
+        LinkCommand(installed);
         if (!hadSettings)
         {
             await CreateSettingsAsync();

@@ -14,6 +14,10 @@ public sealed record InstallationLayout(
     string CliExecutableName,
     string? InterfaceExecutableName)
 {
+    // The native libraries that a release of Linux or macOS keeps next to its single-file
+    // executable, such as SQLite for the history; on Windows they are inside the executable.
+    public string? NativeLibraryPattern { get; init; }
+
     // The Filesystem Hierarchy Standard: programs in /opt, settings in /etc, data in /var/lib,
     // downloads that can be fetched again in /var/cache.
     public static InstallationLayout Linux { get; } = new(
@@ -25,7 +29,10 @@ public sealed record InstallationLayout(
         "/var/cache/parentalcontrol/lists",
         "/etc/hosts",
         "ParentalControl",
-        "ParentalControl.UI");
+        "ParentalControl.UI")
+    {
+        NativeLibraryPattern = "lib*.so"
+    };
 
     // The interface is an application bundle in /Applications: only the CLI is installed here.
     // The downloaded lists stay in the folder of the protection, as on Windows: administrators
@@ -39,7 +46,10 @@ public sealed record InstallationLayout(
         PlatformDefaults.MacOSDataRoot + "/lists",
         "/etc/hosts",
         "ParentalControl",
-        null);
+        null)
+    {
+        NativeLibraryPattern = "lib*.dylib"
+    };
 
     public static InstallationLayout Current { get; } = ForCurrentOS();
 

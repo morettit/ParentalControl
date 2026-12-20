@@ -8,7 +8,8 @@ namespace ParentalControl.Platform;
 // What the installation copies to the protected folder. A multi-file build has a folder of its
 // own, which is copied whole. The single-file executables of a release can instead sit among
 // unrelated files, such as a Downloads folder: only the executable, installed under the name the
-// interface runs, and the release files next to it are copied.
+// interface runs, and the release files next to it are copied, with the native libraries that
+// Linux and macOS keep outside the executable.
 public static class ApplicationFiles
 {
     // Folders of the files that come with the interface of a release, and the files to take.
@@ -112,6 +113,12 @@ public static class ApplicationFiles
         if (File.Exists(settings) && IsApplicationSettings(settings))
         {
             files.Add((settings, InstallationPaths.SettingsFileName));
+        }
+
+        if (InstallationLayout.Current.NativeLibraryPattern is { } libraries)
+        {
+            files.AddRange(Directory.GetFiles(sourceDirectory, libraries)
+                .Select(file => (file, Path.GetFileName(file))));
         }
 
         foreach (var (folder, pattern) in ReleaseFolders)

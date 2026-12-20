@@ -1,0 +1,104 @@
+# The CLI of Linux as .deb and .rpm packages, built with nfpm (https://nfpm.goreleaser.com) by
+#   scripts/build-release.ps1 -Tag v2.1.0 -Runtime linux-x64   (or linux-arm64)
+# from the root of the repository, with these variables:
+#   PC_VERSION  the version of the release, such as 2.1.0;
+#   PC_ARCH     amd64 or arm64;
+#   PC_PACKAGE  the folder with the executable, its libraries, the settings and the license.
+# The package puts the program in place but does not turn the protection on: as on Windows, the
+# parents do, with sudo parentalcontrol --install-service.
+name: parentalcontrol-cli
+arch: ${PC_ARCH}
+platform: linux
+version: ${PC_VERSION}
+release: 1
+section: net
+priority: optional
+maintainer: ParentalControl <https://github.com/morettit/ParentalControl>
+description: |-
+  Parental control: DNS filter by category, service and command line
+  ParentalControl filters the DNS of the accounts of the children by category
+  (adult sites, gambling, malware, social networks and others), keeps the
+  history of the names they visit and turns off the secure DNS of the browsers.
+  This package has the systemd service and the parentalcontrol command: the
+  protection starts with sudo parentalcontrol --install-service.
+homepage: https://github.com/morettit/ParentalControl
+license: MIT
+
+# The executable has .NET inside: it needs the C and C++ libraries and OpenSSL for HTTPS, not ICU.
+depends:
+  - systemd
+  - nftables
+overrides:
+  deb:
+    depends:
+      - systemd
+      - nftables
+      - libc6
+      - libgcc-s1
+      - libstdc++6
+      - libssl3t64 | libssl3
+  rpm:
+    depends:
+      - systemd
+      - nftables
+      - glibc
+      - libgcc
+      - libstdc++
+      - openssl-libs
+
+contents:
+  - dst: /opt/parentalcontrol
+    type: dir
+    file_info:
+      mode: 0755
+  - src: ${PC_PACKAGE}/ParentalControl
+    dst: /opt/parentalcontrol/ParentalControl
+    expand: true
+    file_info:
+      mode: 0755
+  - src: ${PC_PACKAGE}/lib*.so
+    dst: /opt/parentalcontrol/
+    expand: true
+    file_info:
+      mode: 0644
+  - src: /opt/parentalcontrol/ParentalControl
+    dst: /usr/bin/parentalcontrol
+    type: symlink
+  - src: packaging/linux/parentalcontrol.service
+    dst: /usr/lib/systemd/system/parentalcontrol.service
+    file_info:
+      mode: 0644
+  - dst: /etc/parentalcontrol
+    type: dir
+    file_info:
+      mode: 0755
+  # As on Windows, an update never replaces the settings of the parents.
+  - src: ${PC_PACKAGE}/appsettings.json
+    dst: /etc/parentalcontrol/appsettings.json
+    type: config|noreplace
+    expand: true
+    file_info:
+      mode: 0644
+  - src: ${PC_PACKAGE}/LICENSE
+    dst: /usr/share/doc/parentalcontrol-cli/copyright
+    packager: deb
+    expand: true
+    file_info:
+      mode: 0644
+  - src: ${PC_PACKAGE}/LICENSE
+    dst: /usr/share/licenses/parentalcontrol-cli/LICENSE
+    type: license
+    packager: rpm
+    expand: true
+    file_info:
+      mode: 0644
+
+scripts:
+  postinstall: packaging/linux/postinstall.sh
+  preremove: packaging/linux/preremove.sh
+  postremove: packaging/linux/postremove.sh
+
+deb:
+  compression: xz
+rpm:
+  compression: xz

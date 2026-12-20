@@ -143,6 +143,29 @@ public sealed class SafeCoverageExpansionTests
                 .Order(StringComparer.Ordinal));
     }
 
+    // The single-file executable of Linux and macOS keeps SQLite next to it, as a library the
+    // installed program needs too; the symbols and the libraries of other systems stay behind.
+    [OSFact("linux", "macos")]
+    public void Deploy_TakesTheNativeLibrariesOfASingleFileReleaseAlong()
+    {
+        using var directory = new TemporaryDirectory();
+        var release = Directory.CreateDirectory(directory.Combine("ParentalControl-CLI-v2.1.0")).FullName;
+        var installed = directory.Combine("installed");
+        var executable = Path.Combine(release, Cli);
+        var library = OperatingSystem.IsMacOS() ? "libe_sqlite3.dylib" : "libe_sqlite3.so";
+        File.WriteAllText(executable, "cli");
+        File.WriteAllText(Path.Combine(release, library), "sqlite");
+        File.WriteAllText(Path.Combine(release, "e_sqlite3.dll"), "sqlite of Windows");
+        File.WriteAllText(Path.Combine(release, "ParentalControl.pdb"), "symbols");
+
+        ApplicationFiles.Deploy(executable, installed);
+
+        Assert.Equal(
+            new[] { Cli, library }.Order(StringComparer.Ordinal),
+            Directory.GetFiles(installed).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal("sqlite", File.ReadAllText(Path.Combine(installed, library)));
+    }
+
     // Only a readable file with the application's section can become the installed settings:
     // without it the installation writes the settings built into the executable.
     [Theory]

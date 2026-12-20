@@ -239,6 +239,7 @@ public sealed class LinuxAdapterTests
             [
                 $"deploy /tmp/release/ParentalControl to {installation.Layout.ApplicationDirectory}, settings to {installation.Layout.SettingsDirectory}",
                 $"secure {installation.Layout.ApplicationDirectory} for {installation.Layout.ApplicationDirectory}/ParentalControl",
+                $"link {installation.Layout.ApplicationDirectory}/ParentalControl",
                 $"register {installation.Layout.ApplicationDirectory}/ParentalControl",
                 "redirect 5300",
                 "start"
@@ -307,6 +308,37 @@ public sealed class LinuxAdapterTests
         Assert.Equal(["uninstall", "remove redirect", "remove browser policies", "remove hosts entries"], installation.Steps);
         Assert.Contains("/etc/firefox/policies/policies.json", installation.Errors.ToString(), StringComparison.Ordinal);
         Assert.Equal("systemd service removed.", installation.Output.ToString().Trim());
+    }
+
+    // Installed from the archive, the program gets the command of the help, also in place of an
+    // older link; a package brings its own command, and a file of the administrator stays.
+    [OSFact("linux", "macos")]
+    public void CommandLink_PutsTheCommandOfTheHelpOnThePath()
+    {
+        using var directory = new TemporaryDirectory();
+        var program = directory.Combine(Path.Combine("opt", "ParentalControl"));
+        var link = directory.Combine(Path.Combine("local", "bin", "parentalcontrol"));
+        var packaged = directory.Combine(Path.Combine("usr", "bin", "parentalcontrol"));
+
+        CommandLink.Create(program, link, packaged);
+        Assert.Equal(program, new FileInfo(link).LinkTarget);
+
+        File.Delete(link);
+        File.CreateSymbolicLink(link, directory.Combine(Path.Combine("old", "ParentalControl")));
+        CommandLink.Create(program, link, packaged);
+        Assert.Equal(program, new FileInfo(link).LinkTarget);
+
+        File.Delete(link);
+        File.WriteAllText(link, "#!/bin/sh");
+        CommandLink.Create(program, link, packaged);
+        Assert.Null(new FileInfo(link).LinkTarget);
+        Assert.Equal("#!/bin/sh", File.ReadAllText(link));
+
+        File.Delete(link);
+        Directory.CreateDirectory(Path.GetDirectoryName(packaged)!);
+        File.WriteAllText(packaged, "package");
+        CommandLink.Create(program, link, packaged);
+        Assert.False(File.Exists(link));
     }
 
     // A multi-file build goes to the folder of the program, its settings to the folder of the
@@ -444,6 +476,7 @@ public sealed class LinuxAdapterTests
                     return programs + "/ParentalControl";
                 },
                 SecureProgramFolder = (folder, program) => Steps.Add($"secure {folder} for {program}"),
+                LinkCommand = program => Steps.Add($"link {program}"),
                 RemoveBrowserPolicies = () =>
                 {
                     Steps.Add("remove browser policies");

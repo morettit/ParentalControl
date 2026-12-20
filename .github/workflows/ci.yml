@@ -88,19 +88,25 @@ jobs:
         run: dotnet format style ParentalControl.slnx --verify-no-changes --no-restore --diagnostics IDE0005
 
   # The protection installed for real on a disposable Ubuntu, x64 and arm64 (phase 2 of the Linux
-  # and macOS plan): the systemd service, the table of nftables, a filtered account that is not
-  # root, the repair of the database and the removal. The runner is thrown away afterwards.
+  # and macOS plan), from the archive and from the .deb that build-release.ps1 builds: the systemd
+  # service, the table of nftables, a filtered account that is not root, the repair of the
+  # database, the update of the package and the removal. The runner is thrown away afterwards.
   linux-system-test:
-    name: Linux system test on ${{ matrix.os }}
+    name: Linux system test, ${{ matrix.flow }} on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+        flow: [archive, deb]
         include:
           - os: ubuntu-latest
             runtime: linux-x64
           - os: ubuntu-24.04-arm
             runtime: linux-arm64
     runs-on: ${{ matrix.os }}
+    env:
+      RUNTIME: ${{ matrix.runtime }}
+      FLOW: ${{ matrix.flow }}
 
     steps:
       - name: Checkout
@@ -111,16 +117,27 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Publish the CLI
-        run: dotnet publish ParentalControl.csproj --configuration Release --runtime ${{ matrix.runtime }} --self-contained --output release/cli
+      - name: Build the archive and the packages of the CLI
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -Tag "v0.0.$env:GITHUB_RUN_NUMBER" -Runtime $env:RUNTIME
 
       - name: Install the tools of the test
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq nftables bind9-dnsutils > /dev/null
 
+      # The archive is unpacked as a person would, without root, and installed with sudo.
       - name: Install, check and remove the protection
-        run: sudo bash packaging/linux/lab/system_test.sh release/cli system-test
+        run: |
+          assets="release/$RUNTIME/assets"
+          if [ "$FLOW" = archive ]; then
+            mkdir -p cli
+            tar -xzf "$assets"/ParentalControl-CLI-*.tar.gz -C cli
+            target="$(echo cli/ParentalControl-CLI-*)"
+          else
+            target="$(echo "$assets"/*.deb)"
+          fi
+          sudo bash packaging/linux/lab/system_test.sh "$target" system-test
 
       - name: Make the results readable
         if: always()
@@ -130,5 +147,38 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: linux-system-test-${{ matrix.os }}
+          name: linux-system-test-${{ matrix.flow }}-${{ matrix.os }}
+          path: system-test/
+
+  # The packages on the systems of D2 that the runners lack, in disposable containers with systemd
+  # as in the lab: the .deb on Ubuntu 24.04 and Debian 13, the .rpm on Fedora 44.
+  linux-package-test:
+    name: Linux packages in containers
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the archive and the packages of the CLI
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -Tag "v0.0.$env:GITHUB_RUN_NUMBER" -Runtime linux-x64
+
+      - name: Install, check and remove the packages in containers
+        run: sudo env PODMAN_NETWORK= bash packaging/linux/lab/run_system_test.sh "$PWD" release/linux-x64/assets system-test package
+
+      - name: Make the results readable
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" system-test
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-package-test
           path: system-test/
