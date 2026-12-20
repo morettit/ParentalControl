@@ -9,6 +9,7 @@
 - [Protection](#protection)
 - [Tâche et service](#tache-et-service)
 - [Base de données](#base-de-données)
+- [Enregistrer les paramètres](#enregistrer-les-paramètres)
 - [Sortie et codes](#sortie-et-codes)
 - [Exemples](#exemples)
 
@@ -28,6 +29,7 @@ La CLI utilise le même noyau que l'interface WPF complète.
 | `--backup-db` | Crée une sauvegarde de la base | Administrateur |
 | `--repair-db` | Répare la base ou la restaure depuis une sauvegarde | Administrateur |
 | `--reset-db --yes` | Vide l'historique en recréant la base | Administrateur |
+| `--save-settings <file> --expected-sha256 <hash>` | Remplace les paramètres par un fichier vérifié | Administrateur |
 | `--install-task` | Crée la tâche au démarrage | Administrateur |
 | `--uninstall-task` | Supprime la tâche et annule les stratégies des navigateurs | Administrateur |
 | `--install-service` | Installe le service | Administrateur |
@@ -114,11 +116,31 @@ autorisations insuffisantes), la commande écrit la raison sur stderr, suggère 
 ou la tâche et de réessayer depuis un terminal élevé, et se termine avec le code `1` sans
 s'interrompre sur une exception.
 
+## Enregistrer les paramètres
+
+`--save-settings <file> --expected-sha256 <hash>` remplace les paramètres lus par la CLI par le
+contenu de `<file>`. Elle sert aux interfaces qui ne peuvent pas écrire les paramètres installés :
+sur Linux et macOS ils appartiennent à root, et l'interface lancera la CLI en demandant le mot de
+passe d'un administrateur. Avant d'écrire, la commande :
+
+1. se termine avec le code `5` sans privilèges d'administrateur (root sur Linux et macOS) ;
+2. refuse un lien symbolique et un fichier de plus de 1 Mio ;
+3. vérifie que le fichier est un JSON valide, avec l'objet `ParentalControl` et des valeurs des
+   types attendus, tels que la protection les lit : sinon elle se termine avec le code `2` ;
+4. compare le SHA-256 des paramètres actuels avec `<hash>`, vide si le fichier n'existe pas : s'ils
+   ont changé après leur lecture par l'interface, elle se termine avec le code `3` et n'écrit rien.
+
+Elle enregistre ensuite comme l'interface : une copie de sauvegarde datée (les dix plus récentes
+sont conservées) et le remplacement atomique du fichier, lisible par tous les utilisateurs (`0644`)
+sur Linux et macOS. Les messages ne citent jamais le contenu du fichier reçu. La protection en
+cours d'exécution applique les nouveaux paramètres en quelques secondes.
+
 ## Sortie et codes
 
 - `0` succès;
 - `1` opération échouée;
 - `2` confirmation ou entrée invalide;
+- `3` paramètres modifiés après leur lecture (`--save-settings`);
 - `5` privilège administrateur requis.
 
 ## Exemples

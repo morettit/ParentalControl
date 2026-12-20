@@ -257,6 +257,31 @@ public sealed class ConsoleCollection
     public const string Name = "Console";
 }
 
+// What CLI commands print, for the tests of ConsoleCollection.
+internal static class TestConsole
+{
+    public static async Task<(int[] ExitCodes, string Output, string Error)> CaptureAsync(
+        Func<Task<int[]>> action)
+    {
+        var originalOutput = Console.Out;
+        var originalError = Console.Error;
+        await using var output = new StringWriter();
+        await using var error = new StringWriter();
+        Console.SetOut(output);
+        Console.SetError(error);
+        try
+        {
+            var exitCodes = await action();
+            return (exitCodes, output.ToString(), error.ToString());
+        }
+        finally
+        {
+            Console.SetOut(originalOutput);
+            Console.SetError(originalError);
+        }
+    }
+}
+
 internal static class TestHosts
 {
     // A hosts blocker that never touches the hosts file or the DNS cache of the computer: the
@@ -271,14 +296,14 @@ internal static class TestHosts
     }
 }
 
-// Runs only on the given operating system; elsewhere the test is reported as skipped.
+// Runs only on the given operating systems; elsewhere the test is reported as skipped.
 public sealed class OSFactAttribute : FactAttribute
 {
-    public OSFactAttribute(string platform)
+    public OSFactAttribute(params string[] platforms)
     {
-        if (!OperatingSystem.IsOSPlatform(platform))
+        if (!platforms.Any(OperatingSystem.IsOSPlatform))
         {
-            Skip = $"Runs only on {platform}.";
+            Skip = $"Runs only on {string.Join(" and ", platforms)}.";
         }
     }
 }

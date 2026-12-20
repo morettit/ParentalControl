@@ -13,7 +13,7 @@ public sealed class ProtectionRunnerTests
         using var directory = new TemporaryDirectory();
         var options = CreateOptions(directory, ["example.com"]);
 
-        var (exitCodes, output, error) = await CaptureConsoleAsync(async () =>
+        var (exitCodes, output, error) = await TestConsole.CaptureAsync(async () =>
         [
             await ProtectionRunner.StatusAsync(options),
             await ProtectionRunner.IntegrityCheckAsync(options),
@@ -38,7 +38,7 @@ public sealed class ProtectionRunnerTests
     {
         using var directory = new TemporaryDirectory();
 
-        var (exitCodes, _, error) = await CaptureConsoleAsync(async () =>
+        var (exitCodes, _, error) = await TestConsole.CaptureAsync(async () =>
             [await ProtectionRunner.ApplyNowAsync(CreateOptions(directory, []))]);
 
         Assert.Equal([2], exitCodes);
@@ -63,7 +63,7 @@ public sealed class ProtectionRunnerTests
                          FileAccess.Read,
                          FileShare.None))
         {
-            (exitCodes, _, error) = await CaptureConsoleAsync(async () =>
+            (exitCodes, _, error) = await TestConsole.CaptureAsync(async () =>
                 [await ProtectionRunner.RepairDatabaseAsync(options)]);
         }
 
@@ -100,24 +100,4 @@ public sealed class ProtectionRunnerTests
         };
     }
 
-    private static async Task<(int[] ExitCodes, string Output, string Error)> CaptureConsoleAsync(
-        Func<Task<int[]>> action)
-    {
-        var originalOutput = Console.Out;
-        var originalError = Console.Error;
-        await using var output = new StringWriter();
-        await using var error = new StringWriter();
-        Console.SetOut(output);
-        Console.SetError(error);
-        try
-        {
-            var exitCodes = await action();
-            return (exitCodes, output.ToString(), error.ToString());
-        }
-        finally
-        {
-            Console.SetOut(originalOutput);
-            Console.SetError(originalError);
-        }
-    }
 }

@@ -16,6 +16,7 @@ public static class CliCommandDispatcher
             "--backup-db",
             "--repair-db",
             "--reset-db",
+            "--save-settings",
             "--help"
         };
 
@@ -35,6 +36,19 @@ public static class CliCommandDispatcher
     public static bool IsInstallationCommand(string command)
     {
         return command is "--install-service" or "--uninstall-service" or "--install-task" or "--uninstall-task";
+    }
+
+    // Value of a "--name value" option, null when the option or its value is missing.
+    public static string? ReadOption(IReadOnlyList<string> args, string name)
+    {
+        for (var index = 0; index < args.Count - 1; index++)
+        {
+            if (args[index].Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                return args[index + 1];
+            }
+        }
+        return null;
     }
 
     public static bool HasResetConfirmation(string[] args)

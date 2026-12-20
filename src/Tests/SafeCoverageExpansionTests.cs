@@ -252,6 +252,7 @@ public sealed class SafeCoverageExpansionTests
     [InlineData("--help", true)]
     [InlineData("--status", true)]
     [InlineData("--reset-db", true)]
+    [InlineData("--save-settings", true)]
     [InlineData("--unknown", false)]
     [InlineData("", false)]
     public void CliCommandDispatcher_ResolvesSupportedCommands(

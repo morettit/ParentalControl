@@ -4,7 +4,6 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Net;
 using System.Runtime.CompilerServices;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -20,7 +19,6 @@ namespace ParentalControl.UI;
 // writes the settings file, which the running protection then applies by itself.
 public sealed partial class MainViewModel : IDataErrorInfo
 {
-    private const int MaxSettingsBackups = 10;
     private const int MaxDescribedChanges = 3;
     private static readonly TimeSpan ApplyTimeout = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan ApplyPollInterval = TimeSpan.FromSeconds(1);
@@ -269,7 +267,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
         try
         {
             var savedAt = _services.UtcNow();
-            WriteSettings(BuildSettingsDocument());
+            FileSettingsWriter.Write(_settingsPath, BuildSettingsDocument().ToJsonString(IndentedJson));
             ReloadSettings();
             StartApplyConfirmation(savedAt);
             return true;
@@ -940,9 +938,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
     {
         try
         {
-            return File.Exists(path)
-                ? Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))
-                : "";
+            return FileSettingsWriter.ComputeSha256(path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -950,41 +946,6 @@ public sealed partial class MainViewModel : IDataErrorInfo
         }
     }
 
-    // The file is replaced atomically, so the service never reads a half-written
-    // configuration; the previous version is kept as a timestamped backup.
-    private void WriteSettings(JsonObject root)
-    {
-        if (File.Exists(_settingsPath))
-        {
-            var stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture);
-            File.Copy(_settingsPath, $"{_settingsPath}.backup-{stamp}", overwrite: true);
-            PruneSettingsBackups();
-        }
-
-        var temporaryPath = _settingsPath + ".tmp";
-        File.WriteAllText(temporaryPath, root.ToJsonString(IndentedJson));
-        try
-        {
-            File.Move(temporaryPath, _settingsPath, overwrite: true);
-        }
-        catch
-        {
-            File.Delete(temporaryPath);
-            throw;
-        }
-    }
-
-    private void PruneSettingsBackups()
-    {
-        var directory = Path.GetDirectoryName(_settingsPath)!;
-        foreach (var backup in Directory
-                     .GetFiles(directory, Path.GetFileName(_settingsPath) + ".backup-*")
-                     .OrderByDescending(path => path, StringComparer.Ordinal)
-                     .Skip(MaxSettingsBackups))
-        {
-            File.Delete(backup);
-        }
-    }
 
     private static JsonObject GetOrCreateObject(JsonObject parent, string name)
     {

@@ -9,6 +9,7 @@
 - [Protection commands](#protection-commands)
 - [Task and service commands](#task-and-service-commands)
 - [Database commands](#database-commands)
+- [Saving the settings](#saving-the-settings)
 - [Output and exit codes](#output-and-exit-codes)
 - [Examples](#examples)
 
@@ -28,6 +29,7 @@ The CLI uses the same core as the full UI package and exits after completing a c
 | `--backup-db` | Creates a database backup | Administrator |
 | `--repair-db` | Repairs the database or restores it from a backup | Administrator |
 | `--reset-db --yes` | Empties the history by recreating the database | Administrator |
+| `--save-settings <file> --expected-sha256 <hash>` | Replaces the settings with a checked file | Administrator |
 | `--install-task` | Creates the startup task | Administrator |
 | `--uninstall-task` | Removes the startup task and undoes the browser policies | Administrator |
 | `--install-service` | Installs the Windows service | Administrator |
@@ -107,11 +109,31 @@ restore and reset instead fail as long as the protection keeps the database open
 the service or task and retrying from an elevated terminal, and exits with code `1` instead of
 crashing.
 
+## Saving the settings
+
+`--save-settings <file> --expected-sha256 <hash>` replaces the settings that the CLI reads with the
+content of `<file>`. It serves the interfaces that cannot write the installed settings: on Linux
+and macOS they belong to root, and the interface will start the CLI asking for the password of an
+administrator. Before writing, the command:
+
+1. exits with code `5` without administrator privileges (root on Linux and macOS);
+2. rejects a symbolic link and a file larger than 1 MiB;
+3. checks that the file is valid JSON, with the `ParentalControl` object and values of the
+   expected types, as the protection reads them: otherwise it exits with code `2`;
+4. compares the SHA-256 of the current settings with `<hash>`, empty when the file does not exist:
+   if they changed after the interface read them, it exits with code `3` and writes nothing.
+
+It then saves like the interface does: a backup copy named with date and time (the ten newest are
+kept) and an atomic replacement of the file, readable by every user (`0644`) on Linux and macOS.
+The messages never quote the content of the received file. The running protection applies the new
+settings within a few seconds.
+
 ## Output and exit codes
 
 - `0`: success;
 - `1`: operation failed;
 - `2`: missing confirmation or invalid input;
+- `3`: settings changed after they were read (`--save-settings`);
 - `5`: administrator privilege required.
 
 ## Examples

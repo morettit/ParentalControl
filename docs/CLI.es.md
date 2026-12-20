@@ -9,6 +9,7 @@
 - [Protección](#protección)
 - [Tarea y servicio](#tarea-y-servicio)
 - [Base de datos](#base-de-datos)
+- [Guardar la configuración](#guardar-la-configuración)
 - [Salida y códigos](#salida-y-códigos)
 - [Ejemplos](#ejemplos)
 
@@ -28,6 +29,7 @@ La CLI usa el mismo núcleo que el paquete completo con UI WPF.
 | `--backup-db` | Crea una copia de seguridad de la base | Administrador |
 | `--repair-db` | Repara la base o la restaura desde una copia | Administrador |
 | `--reset-db --yes` | Vacía el historial recreando la base | Administrador |
+| `--save-settings <file> --expected-sha256 <hash>` | Sustituye la configuración por un archivo verificado | Administrador |
 | `--install-task` | Crea tarea de inicio | Administrador |
 | `--uninstall-task` | Elimina tarea y deshace las directivas de los navegadores | Administrador |
 | `--install-service` | Instala servicio | Administrador |
@@ -110,11 +112,31 @@ mantenga abierta la base. Ante un error (base en uso o permisos insuficientes) e
 el motivo en stderr, sugiere detener el servicio o la tarea y reintentar desde un terminal elevado,
 y termina con código `1` sin interrumpirse por una excepción.
 
+## Guardar la configuración
+
+`--save-settings <file> --expected-sha256 <hash>` sustituye la configuración que lee la CLI por el
+contenido de `<file>`. Sirve a las interfaces que no pueden escribir la configuración instalada: en
+Linux y macOS pertenece a root, y la interfaz iniciará la CLI pidiendo la contraseña de un
+administrador. Antes de escribir, el comando:
+
+1. termina con código `5` sin privilegios de administrador (root en Linux y macOS);
+2. rechaza un enlace simbólico y un archivo de más de 1 MiB;
+3. comprueba que el archivo sea JSON válido, con el objeto `ParentalControl` y valores de los tipos
+   esperados, como los lee la protección: si no, termina con código `2`;
+4. compara el SHA-256 de la configuración actual con `<hash>`, vacío si el archivo no existe: si
+   cambió después de que la interfaz la leyera, termina con código `3` y no escribe nada.
+
+Después guarda como la interfaz: una copia de seguridad con fecha y hora (se conservan las diez más
+recientes) y la sustitución atómica del archivo, legible por todos los usuarios (`0644`) en Linux y
+macOS. Los mensajes nunca citan el contenido del archivo recibido. La protección en ejecución
+aplica la nueva configuración en pocos segundos.
+
 ## Salida y códigos
 
 - `0` éxito;
 - `1` operación fallida;
 - `2` confirmación o entrada inválida;
+- `3` configuración cambiada después de leerla (`--save-settings`);
 - `5` privilegio administrador requerido.
 
 ## Ejemplos

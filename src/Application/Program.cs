@@ -40,6 +40,8 @@ if (CliCommandDispatcher.TryResolve(args, out var command))
         case "--reset-db":
             return await ProtectionRunner.ResetDatabaseAsync(
                 CliCommandDispatcher.HasResetConfirmation(args));
+        case "--save-settings":
+            return await SettingsCommand.SaveAsync(args);
         case "--help":
             await PrintHelpAsync();
             return 0;
@@ -66,6 +68,8 @@ static async Task PrintHelpAsync()
           ParentalControl.exe --backup-db        Create a tracking SQLite backup
           ParentalControl.exe --repair-db        Repair tracking SQLite or restore its backup
           ParentalControl.exe --reset-db --yes   Recreate tracking SQLite
+          ParentalControl.exe --save-settings <file> --expected-sha256 <hash>
+                                                 Replace the settings with a checked file (Admin)
           ParentalControl.exe --install-service Install as an automatic Windows service (Admin)
           ParentalControl.exe --uninstall-service
           ParentalControl.exe --install-task    Install as a task launched at Windows startup (Admin)

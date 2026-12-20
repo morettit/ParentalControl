@@ -9,6 +9,7 @@
 - [Comandi di protezione](#comandi-di-protezione)
 - [Comandi del task e del servizio](#comandi-del-task-e-del-servizio)
 - [Comandi del database](#comandi-del-database)
+- [Salvare le impostazioni](#salvare-le-impostazioni)
 - [Output, codici e privilegi](#output-codici-e-privilegi)
 - [Esempi](#esempi)
 
@@ -29,6 +30,7 @@ ogni operazione viene eseguita dal terminale e termina con un codice di uscita.
 | `--backup-db` | Crea un backup del database | Amministratore |
 | `--repair-db` | Ripara il database o lo ripristina da un backup | Amministratore |
 | `--reset-db --yes` | Svuota la cronologia ricreando il database | Amministratore |
+| `--save-settings <file> --expected-sha256 <hash>` | Sostituisce le impostazioni con un file controllato | Amministratore |
 | `--install-task` | Crea il task all'avvio come SYSTEM | Amministratore |
 | `--uninstall-task` | Rimuove il task e annulla i criteri dei browser | Amministratore |
 | `--install-service` | Installa il servizio Windows | Amministratore |
@@ -114,6 +116,25 @@ tiene aperto il database. In caso di errore (database in uso o permessi insuffic
 scrive il motivo su stderr, suggerisce di fermare il servizio o il task e di riprovare da un
 terminale elevato, e termina con codice `1` senza interrompersi con un'eccezione.
 
+## Salvare le impostazioni
+
+`--save-settings <file> --expected-sha256 <hash>` sostituisce le impostazioni lette dalla CLI con
+il contenuto di `<file>`. Serve alle interfacce che non possono scrivere le impostazioni
+installate: su Linux e macOS appartengono a root, e l'interfaccia avvierà la CLI chiedendo la
+password di un amministratore. Prima di scrivere, il comando:
+
+1. termina con codice `5` senza i privilegi di amministratore (root su Linux e macOS);
+2. rifiuta un collegamento simbolico e un file oltre 1 MiB;
+3. controlla che il file sia JSON valido, con l'oggetto `ParentalControl` e valori dei tipi
+   attesi, come li legge la protezione: altrimenti termina con codice `2`;
+4. confronta lo SHA-256 delle impostazioni attuali con `<hash>`, vuoto se il file non esiste: se
+   sono cambiate dopo che l'interfaccia le ha lette termina con codice `3` e non scrive nulla.
+
+Poi salva come l'interfaccia: una copia di backup con data e ora (restano le dieci più recenti) e
+la sostituzione atomica del file, leggibile da tutti gli utenti (`0644`) su Linux e macOS. I
+messaggi non riportano mai il contenuto del file ricevuto. La protezione in esecuzione applica le
+nuove impostazioni entro pochi secondi.
+
 ## Output, codici e privilegi
 
 - `--status` e i comandi manutenzione restituiscono JSON o testo leggibile;
@@ -121,6 +142,7 @@ terminale elevato, e termina con codice `1` senza interrompersi con un'eccezione
 - `0`: successo;
 - `1`: operazione fallita;
 - `2`: conferma mancante o input non valido;
+- `3`: impostazioni cambiate dopo la lettura (`--save-settings`);
 - `5`: privilegi amministratore richiesti.
 
 ## Esempi
@@ -142,6 +164,7 @@ terminale elevato, e termina con codice `1` senza interrompersi con un'eccezione
 --backup-db
 --repair-db
 --reset-db --yes
+--save-settings <file> --expected-sha256 <hash>
 --install-task
 --uninstall-task
 --install-service
