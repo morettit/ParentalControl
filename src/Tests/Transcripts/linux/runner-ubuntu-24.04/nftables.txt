@@ -1,8 +1,10 @@
-system: Ubuntu 24.04.5 LTS, kernel 7.0.0-1018-aws
-resolv.conf:  nameserver 127.0.0.53 options edns0 trust-ad search us-west-2.compute.internal 
+# transcript format 2
+system: Ubuntu 24.04.5 LTS, kernel 7.0.0-1020-azure
+resolv.conf:  nameserver 127.0.0.53 options edns0 trust-ad search ixnsb5xiv0bu3nplgxtkwcgmnc.bx.internal.cloudapp.net 
 stub upstream: 1.1.1.1
 $ nft -f /home/runner/work/ParentalControl/ParentalControl/lab-output/nftables/ruleset.nft
 
+[exit 0]
 
 $ nft list table inet parentalcontrol
 table inet parentalcontrol {
@@ -19,20 +21,25 @@ table inet parentalcontrol {
 		udp dport 853 reject
 	}
 }
+[exit 0]
 
 $ as_kid dig +time=3 +tries=1 +short @1.1.1.1 probe.parentalcontrol.test A
 192.0.2.53
+[exit 0]
 
 $ as_kid dig +time=3 +tries=1 +tcp +short @9.9.9.9 probe.parentalcontrol.test A
 192.0.2.53
+[exit 0]
 
 $ as_kid getent ahostsv4 probe.parentalcontrol.test
 192.0.2.53      STREAM probe.parentalcontrol.test
 192.0.2.53      DGRAM  
 192.0.2.53      RAW    
+[exit 0]
 
 $ as_kid dig +time=3 +tries=1 -6 +short @::1 probe.parentalcontrol.test AAAA
 2001:db8::53
+[exit 0]
 
 $ as_kid dig +time=3 +tries=1 @1.1.1.1 use-application-dns.net
 
@@ -40,7 +47,7 @@ $ as_kid dig +time=3 +tries=1 @1.1.1.1 use-application-dns.net
 ; (1 server found)
 ;; global options: +cmd
 ;; Got answer:
-;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 27072
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 4459
 ;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 0
 
 ;; QUESTION SECTION:
@@ -48,8 +55,9 @@ $ as_kid dig +time=3 +tries=1 @1.1.1.1 use-application-dns.net
 
 ;; Query time: 0 msec
 ;; SERVER: 1.1.1.1#53(1.1.1.1) (UDP)
-;; WHEN: Sat Dec 19 22:20:56 UTC 2026
+;; WHEN: Sun Dec 20 11:49:43 UTC 2026
 ;; MSG SIZE  rcvd: 41
+[exit 0]
 
 $ as_kid dig +time=3 +tries=1 @1.1.1.1 mask.icloud.com
 
@@ -57,7 +65,7 @@ $ as_kid dig +time=3 +tries=1 @1.1.1.1 mask.icloud.com
 ; (1 server found)
 ;; global options: +cmd
 ;; Got answer:
-;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 34591
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 50000
 ;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 0
 
 ;; QUESTION SECTION:
@@ -65,8 +73,9 @@ $ as_kid dig +time=3 +tries=1 @1.1.1.1 mask.icloud.com
 
 ;; Query time: 0 msec
 ;; SERVER: 1.1.1.1#53(1.1.1.1) (UDP)
-;; WHEN: Sat Dec 19 22:20:56 UTC 2026
+;; WHEN: Sun Dec 20 11:49:43 UTC 2026
 ;; MSG SIZE  rcvd: 33
+[exit 0]
 
 $ as_kid dig +time=3 +tries=1 @1.1.1.1 mask-h2.icloud.com
 
@@ -74,7 +83,7 @@ $ as_kid dig +time=3 +tries=1 @1.1.1.1 mask-h2.icloud.com
 ; (1 server found)
 ;; global options: +cmd
 ;; Got answer:
-;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 17440
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 58938
 ;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 0
 
 ;; QUESTION SECTION:
@@ -82,8 +91,9 @@ $ as_kid dig +time=3 +tries=1 @1.1.1.1 mask-h2.icloud.com
 
 ;; Query time: 0 msec
 ;; SERVER: 1.1.1.1#53(1.1.1.1) (UDP)
-;; WHEN: Sat Dec 19 22:20:56 UTC 2026
+;; WHEN: Sun Dec 20 11:49:43 UTC 2026
 ;; MSG SIZE  rcvd: 36
+[exit 0]
 
 $ as_kid dig +time=6 +tries=1 @1.1.1.1 example.com A
 
@@ -91,7 +101,7 @@ $ as_kid dig +time=6 +tries=1 @1.1.1.1 example.com A
 ; (1 server found)
 ;; global options: +cmd
 ;; Got answer:
-;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 38004
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 13021
 ;; flags: qr rd ra ad; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
 
 ;; OPT PSEUDOSECTION:
@@ -100,29 +110,37 @@ $ as_kid dig +time=6 +tries=1 @1.1.1.1 example.com A
 ;example.com.			IN	A
 
 ;; ANSWER SECTION:
-example.com.		99	IN	A	104.20.23.154
-example.com.		99	IN	A	172.66.147.243
+example.com.		43	IN	A	104.20.23.154
+example.com.		43	IN	A	172.66.147.243
 
-;; Query time: 7 msec
+;; Query time: 3 msec
 ;; SERVER: 1.1.1.1#53(1.1.1.1) (UDP)
-;; WHEN: Sat Dec 19 22:20:56 UTC 2026
+;; WHEN: Sun Dec 20 11:49:43 UTC 2026
 ;; MSG SIZE  rcvd: 72
+[exit 0]
 
-$ as_kid timeout 6 bash -c exec 3<>/dev/tcp/1.1.1.1/853 && echo connected
+$ as_kid timeout 6 bash -c exec\ 3\<\>/dev/tcp/1.1.1.1/853\ \&\&\ echo\ connected
+
+[stderr]
 bash: connect: Connection refused
 bash: line 1: /dev/tcp/1.1.1.1/853: Connection refused
+[exit 1]
 
 $ dig +time=3 +tries=1 +short @1.1.1.1 probe.parentalcontrol.test A
 
+[exit 0]
 
-$ timeout 6 bash -c exec 3<>/dev/tcp/1.1.1.1/853 && echo connected
+$ timeout 6 bash -c exec\ 3\<\>/dev/tcp/1.1.1.1/853\ \&\&\ echo\ connected
 connected
+[exit 0]
 
 $ nft delete table inet parentalcontrol
 
+[exit 0]
 
 $ as_kid dig +time=3 +tries=1 +short @1.1.1.1 probe.parentalcontrol.test A
 
+[exit 0]
 
 
 summary: 17 pass, 0 fail, 1 skip/info

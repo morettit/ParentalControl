@@ -4,7 +4,7 @@ namespace ParentalControl.Tests.Emulators;
 
 // profiles of macOS as the labs recorded it on runners without configuration profiles or MDM
 // (Transcripts/macos/*/sonda.txt and browser.txt). Since macOS 11 it refuses to install a
-// profile: only System Settings can.
+// profile, only System Settings can, and says so on its standard output.
 internal sealed class EmulatedProfiles : IToolEmulator
 {
     public const string ToolPath = "/usr/bin/profiles";
@@ -35,7 +35,7 @@ internal sealed class EmulatedProfiles : IToolEmulator
             ["list"] or ["show", "-type", "configuration"] =>
                 ToolEmulator.Printed("There are no configuration profiles installed in the system domain"),
             ["status", "-type", "enrollment"] => ToolEmulator.Printed("Enrolled via DEP: No\nMDM enrollment: No"),
-            ["install", "-path", _] => ToolEmulator.Failed(
+            ["install", "-path", _] => ToolEmulator.Printed(
                 "profiles tool no longer supports installs.  Use System Settings Profiles to add configuration profiles.",
                 1),
             _ => throw ToolEmulator.NotRecorded("profiles", arguments)

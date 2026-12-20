@@ -1,8 +1,11 @@
+# transcript format 2
 $ python3 -m venv /tmp/pc-lab-venv
 
 [exit 0]
 
 $ /tmp/pc-lab-venv/bin/pip install --quiet selenium
+
+[stderr]
 
 [notice] A new release of pip is available: 26.2.1 -> 26.3.1
 [notice] To update, run: /private/tmp/pc-lab-venv/bin/python3.14 -m pip install --upgrade pip
@@ -28,15 +31,15 @@ $ defaults read /Library/Preferences/org.mozilla.firefox
 }
 [exit 0]
 
-$ sudo defaults write /Library/Managed Preferences/com.google.Chrome DnsOverHttpsMode -string off
+$ sudo defaults write /Library/Managed\ Preferences/com.google.Chrome DnsOverHttpsMode -string off
 
 [exit 0]
 
-$ sudo defaults write /Library/Managed Preferences/com.microsoft.Edge DnsOverHttpsMode -string off
+$ sudo defaults write /Library/Managed\ Preferences/com.microsoft.Edge DnsOverHttpsMode -string off
 
 [exit 0]
 
-$ ls -l /Library/Managed Preferences
+$ ls -l /Library/Managed\ Preferences
 total 0
 [exit 0]
 
@@ -65,3 +68,4 @@ profiles tool no longer supports installs.  Use System Settings Profiles to add 
 $ sudo profiles show -type configuration
 There are no configuration profiles installed in the system domain
 [exit 0]
+

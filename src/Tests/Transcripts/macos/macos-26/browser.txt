@@ -1,10 +1,13 @@
+# transcript format 2
 $ python3 -m venv /tmp/pc-lab-venv
 
 [exit 0]
 
 $ /tmp/pc-lab-venv/bin/pip install --quiet selenium
 
-[notice] A new release of pip is available: 26.2.2 -> 26.3.1
+[stderr]
+
+[notice] A new release of pip is available: 26.3 -> 26.3.1
 [notice] To update, run: /private/tmp/pc-lab-venv/bin/python3.15 -m pip install --upgrade pip
 [exit 0]
 
@@ -28,22 +31,22 @@ $ defaults read /Library/Preferences/org.mozilla.firefox
 }
 [exit 0]
 
-$ sudo defaults write /Library/Managed Preferences/com.google.Chrome DnsOverHttpsMode -string off
+$ sudo defaults write /Library/Managed\ Preferences/com.google.Chrome DnsOverHttpsMode -string off
 
 [exit 0]
 
-$ sudo defaults write /Library/Managed Preferences/com.microsoft.Edge DnsOverHttpsMode -string off
+$ sudo defaults write /Library/Managed\ Preferences/com.microsoft.Edge DnsOverHttpsMode -string off
 
 [exit 0]
 
-$ ls -l /Library/Managed Preferences
+$ ls -l /Library/Managed\ Preferences
 total 0
 [exit 0]
 
-firefox_policy_active            PASS  Firefox 161.0.1: DNSOverHTTPS {'Enabled': False, 'Locked': True}
+firefox_policy_active            PASS  Firefox 162.0: DNSOverHTTPS {'Enabled': False, 'Locked': True}
 firefox_trr_off_and_locked       PASS  network.trr.mode=5, locked
-chrome_managed_by_hand           INFO  158.0.8127.108: not applied: DnsOverHttpsMode Not set. Value Applies to Level Status Not set. Error Warning Info DnsOverHttpsTemplates Not 
-edge_managed_by_hand             INFO  158.0.4370.61: not applied: DnsOverHttpsMode not listed
+chrome_managed_by_hand           INFO  159.0.8154.59: not applied: DnsOverHttpsMode Not set. Value Applies to Level Status Not set. Error Warning Info DnsOverHttpsTemplates Not 
+edge_managed_by_hand             INFO  159.0.4402.55: not applied: DnsOverHttpsMode not listed
 $ defaults write com.google.Chrome DnsOverHttpsMode -string off
 
 [exit 0]
@@ -52,8 +55,8 @@ $ defaults write com.microsoft.Edge DnsOverHttpsMode -string off
 
 [exit 0]
 
-chrome_key_recognized            PASS  158.0.8127.108: DnsOverHttpsMode off Platform Current user Recommended OK Value off Applies to Current user Level Recommended 
-edge_key_recognized              PASS  158.0.4370.61: DnsOverHttpsMode off Platform Current user Recommended OK Policy Precedence Policy Name Policy Value Source Ap
+chrome_key_recognized            PASS  159.0.8154.59: DnsOverHttpsMode off Platform Current user Recommended OK Value off Applies to Current user Level Recommended 
+edge_key_recognized              PASS  159.0.4402.55: DnsOverHttpsMode off Platform Current user Recommended OK Policy Precedence Policy Name Policy Value Source Ap
 $ plutil -lint /Users/runner/work/ParentalControl/ParentalControl/lab-output/browser/ParentalControl-Browsers.mobileconfig
 /Users/runner/work/ParentalControl/ParentalControl/lab-output/browser/ParentalControl-Browsers.mobileconfig: OK
 [exit 0]
@@ -65,3 +68,4 @@ profiles tool no longer supports installs.  Use System Settings Profiles to add 
 $ sudo profiles show -type configuration
 There are no configuration profiles installed in the system domain
 [exit 0]
+

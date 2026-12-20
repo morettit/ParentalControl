@@ -1,3 +1,4 @@
+# transcript format 2
 $ networksetup -listallnetworkservices
 An asterisk (*) denotes that a network service is disabled.
 Ethernet
@@ -9,19 +10,19 @@ An asterisk (*) denotes that a network service is disabled.
 (Hardware Port: Ethernet, Device: en0)
 [exit 0]
 
-$ sudo networksetup -createnetworkservice Rete di prova Ethernet
+$ sudo networksetup -createnetworkservice Rete\ di\ prova Ethernet
 
 [exit 0]
 
-$ sudo networksetup -setnetworkserviceenabled Rete di prova off
+$ sudo networksetup -setnetworkserviceenabled Rete\ di\ prova off
 
 [exit 0]
 
-$ sudo networksetup -createnetworkservice Rete "citata" di prova Ethernet
+$ sudo networksetup -createnetworkservice Rete\ \"citata\"\ di\ prova Ethernet
 
 [exit 0]
 
-$ sudo networksetup -setnetworkserviceenabled Rete "citata" di prova off
+$ sudo networksetup -setnetworkserviceenabled Rete\ \"citata\"\ di\ prova off
 
 [exit 0]
 
@@ -36,12 +37,12 @@ $ networksetup -getdnsservers Ethernet
 There aren't any DNS Servers set on Ethernet.
 [exit 0]
 
-$ networksetup -getdnsservers Rete di prova
+$ networksetup -getdnsservers Rete\ di\ prova
 (Please note: Rete di prova is currently disabled)
 There aren't any DNS Servers set on Rete di prova.
 [exit 0]
 
-$ networksetup -getdnsservers Rete "citata" di prova
+$ networksetup -getdnsservers Rete\ \"citata\"\ di\ prova
 (Please note: Rete "citata" di prova is currently disabled)
 There aren't any DNS Servers set on Rete "citata" di prova.
 [exit 0]
@@ -50,15 +51,15 @@ $ sudo networksetup -setdnsservers Ethernet 127.0.0.1
 
 [exit 0]
 
-$ sudo networksetup -setdnsservers Rete di prova 127.0.0.1
+$ sudo networksetup -setdnsservers Rete\ di\ prova 127.0.0.1
 (Please note: Rete di prova is currently disabled)
 [exit 0]
 
-$ sudo networksetup -setdnsservers Rete "citata" di prova 127.0.0.1
+$ sudo networksetup -setdnsservers Rete\ \"citata\"\ di\ prova 127.0.0.1
 (Please note: Rete "citata" di prova is currently disabled)
 [exit 0]
 
-$ networksetup -getdnsservers Rete "citata" di prova
+$ networksetup -getdnsservers Rete\ \"citata\"\ di\ prova
 (Please note: Rete "citata" di prova is currently disabled)
 127.0.0.1
 [exit 0]
@@ -144,7 +145,7 @@ name: probe.parentalcontrol.test
 ip_address: 192.0.2.53
 [exit 0]
 
-$ python3 -c import socket; print(socket.gethostbyname("probe.parentalcontrol.test"))
+$ python3 -c import\ socket\;\ print\(socket.gethostbyname\(\"probe.parentalcontrol.test\"\)\)
 192.0.2.53
 [exit 0]
 
@@ -153,15 +154,15 @@ $ dig +time=3 +tries=1 use-application-dns.net
 ; <<>> DiG 9.10.6 <<>> +time=3 +tries=1 use-application-dns.net
 ;; global options: +cmd
 ;; Got answer:
-;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 51798
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 2188
 ;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 0
 
 ;; QUESTION SECTION:
 ;use-application-dns.net.	IN	A
 
-;; Query time: 0 msec
+;; Query time: 8 msec
 ;; SERVER: 127.0.0.1#53(127.0.0.1)
-;; WHEN: Sat Dec 19 22:11:19 UTC 2026
+;; WHEN: Sun Dec 20 11:49:13 UTC 2026
 ;; MSG SIZE  rcvd: 41
 [exit 0]
 
@@ -170,15 +171,15 @@ $ dig +time=3 +tries=1 mask.icloud.com
 ; <<>> DiG 9.10.6 <<>> +time=3 +tries=1 mask.icloud.com
 ;; global options: +cmd
 ;; Got answer:
-;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 12807
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 17477
 ;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 0
 
 ;; QUESTION SECTION:
 ;mask.icloud.com.		IN	A
 
-;; Query time: 0 msec
+;; Query time: 1 msec
 ;; SERVER: 127.0.0.1#53(127.0.0.1)
-;; WHEN: Sat Dec 19 22:11:19 UTC 2026
+;; WHEN: Sun Dec 20 11:49:13 UTC 2026
 ;; MSG SIZE  rcvd: 33
 [exit 0]
 
@@ -187,7 +188,7 @@ $ dig +time=3 +tries=1 mask-h2.icloud.com
 ; <<>> DiG 9.10.6 <<>> +time=3 +tries=1 mask-h2.icloud.com
 ;; global options: +cmd
 ;; Got answer:
-;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 37524
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 16868
 ;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 0
 
 ;; QUESTION SECTION:
@@ -195,24 +196,44 @@ $ dig +time=3 +tries=1 mask-h2.icloud.com
 
 ;; Query time: 1 msec
 ;; SERVER: 127.0.0.1#53(127.0.0.1)
-;; WHEN: Sat Dec 19 22:11:19 UTC 2026
+;; WHEN: Sun Dec 20 11:49:14 UTC 2026
 ;; MSG SIZE  rcvd: 36
 [exit 0]
 
-$ curl -sS -o /dev/null -w %{http_code} --max-time 15 https://www.apple.com/
+$ curl -sS -o /dev/null -w %\{http_code\} --max-time 15 https://www.apple.com/
 200
+[exit 0]
+
+$ sudo networksetup -setdnsservers Ethernet Empty
+
+[exit 0]
+
+$ sudo networksetup -setdnsservers Rete\ di\ prova Empty
+(Please note: Rete di prova is currently disabled)
+[exit 0]
+
+$ sudo networksetup -setdnsservers Rete\ \"citata\"\ di\ prova Empty
+(Please note: Rete "citata" di prova is currently disabled)
+[exit 0]
+
+$ sudo dscacheutil -flushcache
+
+[exit 0]
+
+$ sudo killall -HUP mDNSResponder
+
 [exit 0]
 
 $ networksetup -getdnsservers Ethernet
 There aren't any DNS Servers set on Ethernet.
 [exit 0]
 
-$ networksetup -getdnsservers Rete di prova
+$ networksetup -getdnsservers Rete\ di\ prova
 (Please note: Rete di prova is currently disabled)
 There aren't any DNS Servers set on Rete di prova.
 [exit 0]
 
-$ networksetup -getdnsservers Rete "citata" di prova
+$ networksetup -getdnsservers Rete\ \"citata\"\ di\ prova
 (Please note: Rete "citata" di prova is currently disabled)
 There aren't any DNS Servers set on Rete "citata" di prova.
 [exit 0]
@@ -220,3 +241,24 @@ There aren't any DNS Servers set on Rete "citata" di prova.
 $ dscacheutil -q host -a name probe.parentalcontrol.test
 
 [exit 0]
+
+$ sudo networksetup -setdnsservers Ethernet Empty
+
+[exit 0]
+
+$ sudo networksetup -setdnsservers Rete\ di\ prova Empty
+(Please note: Rete di prova is currently disabled)
+[exit 0]
+
+$ sudo networksetup -setdnsservers Rete\ \"citata\"\ di\ prova Empty
+(Please note: Rete "citata" di prova is currently disabled)
+[exit 0]
+
+$ sudo dscacheutil -flushcache
+
+[exit 0]
+
+$ sudo killall -HUP mDNSResponder
+
+[exit 0]
+
