@@ -141,6 +141,8 @@
   "ReadOnlyInvalidFile": "Lecture seule : le fichier des paramètres n'est pas valide et ne sera pas modifié. Corrigez-le ou restaurez une sauvegarde. Détail : {0}",
   "RestartAsAdministrator": "Redémarrer en tant qu'administrateur",
   "ElevationCancelled": "Redémarrage en tant qu'administrateur annulé : les paramètres restent en lecture seule.",
+  "SaveCancelled": "Enregistrement annulé : les modifications ne sont pas encore enregistrées.",
+  "SavingAsksAuthentication": "L'enregistrement demandera de s'authentifier en tant qu'administrateur.",
 
   "SettingsTitle": "Paramètres",
   "SettingsDescription": "Ces paramètres s'appliquent à tous les utilisateurs de l'ordinateur. La langue et le thème de l'interface sont personnels.",

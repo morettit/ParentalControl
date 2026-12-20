@@ -141,6 +141,8 @@
   "ReadOnlyInvalidFile": "Sola lettura: il file delle impostazioni non è valido e non verrà modificato. Correggilo o ripristina un backup. Dettaglio: {0}",
   "RestartAsAdministrator": "Riavvia come amministratore",
   "ElevationCancelled": "Riavvio come amministratore annullato: le impostazioni restano in sola lettura.",
+  "SaveCancelled": "Salvataggio annullato: le modifiche non sono ancora salvate.",
+  "SavingAsksAuthentication": "Al salvataggio verrà chiesto di autenticarsi come amministratore.",
 
   "SettingsTitle": "Impostazioni",
   "SettingsDescription": "Queste impostazioni valgono per tutti gli utenti del computer. La lingua e il tema dell'interfaccia invece sono personali.",

@@ -248,7 +248,7 @@ public sealed partial class MainViewModel
 
     private async Task ActivateProtectionAsync()
     {
-        if (!ConfirmPendingChanges())
+        if (!await ConfirmPendingChangesAsync())
         {
             return;
         }
@@ -286,7 +286,7 @@ public sealed partial class MainViewModel
                 UiStrings.Get("DeactivateTitle"),
                 UiStrings.Get("DeactivateMessage"),
                 UiStrings.Get("DeactivateConfirm")) ||
-            !ConfirmPendingChanges())
+            !await ConfirmPendingChangesAsync())
         {
             return;
         }

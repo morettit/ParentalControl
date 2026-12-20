@@ -141,6 +141,8 @@
   "ReadOnlyInvalidFile": "Read-only: the settings file is not valid and will not be changed. Fix it or restore a backup. Details: {0}",
   "RestartAsAdministrator": "Restart as administrator",
   "ElevationCancelled": "Restart as administrator cancelled: the settings stay read-only.",
+  "SaveCancelled": "Save cancelled: the changes are not saved yet.",
+  "SavingAsksAuthentication": "Saving will ask you to authenticate as an administrator.",
 
   "SettingsTitle": "Settings",
   "SettingsDescription": "These settings apply to every user of the computer. The interface language and theme are personal.",

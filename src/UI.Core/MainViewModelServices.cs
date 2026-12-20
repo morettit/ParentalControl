@@ -36,6 +36,9 @@ public sealed class MainViewModelServices
 
     public Func<string, bool> CanModifySettings { get; init; } = InstallationPaths.CanModifySettings;
 
+    // Saves the edited settings: directly on Windows, through the elevated CLI on Linux and macOS.
+    public ISettingsWriter SettingsWriter { get; init; } = DirectSettingsWriter.Instance;
+
     public Func<TrackingOptions, ITrackingMaintenanceService> CreateMaintenance { get; init; } =
         options => new TrackingMaintenanceService(options);
 

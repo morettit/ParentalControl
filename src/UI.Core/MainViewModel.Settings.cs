@@ -48,6 +48,8 @@ public sealed partial class MainViewModel : IDataErrorInfo
     private IReadOnlyList<SettingsChange> _pendingChanges = [];
     private bool _isLoadingEditor;
     private bool _canEditSettings;
+    private bool _savingAsksAuthentication;
+    private bool _isSavingSettings;
     private bool _isAdvancedExpanded;
     private string _refreshIntervalText = "";
     private string _upstreamDns = "";
@@ -85,10 +87,17 @@ public sealed partial class MainViewModel : IDataErrorInfo
     // it stopped; tests await it instead of polling the message bar.
     public Task PendingApplyConfirmation { get; private set; } = Task.CompletedTask;
 
-    // Not while the protection is being turned on or off: see SetChangingProtection.
-    public bool CanEditSettings => _canEditSettings && !_isChangingProtection;
+    // Not while the protection is being turned on or off (see SetChangingProtection), nor while
+    // a save waits for an administrator to authenticate.
+    public bool CanEditSettings => _canEditSettings && !_isChangingProtection && !_isSavingSettings;
 
     public bool IsReadOnly => !_canEditSettings;
+
+    // On Linux and macOS the settings belong to root: they stay editable, and saving asks an
+    // administrator to authenticate.
+    public bool SavingAsksAuthentication => _savingAsksAuthentication;
+
+    public string SavingAsksAuthenticationMessage => UiStrings.Get("SavingAsksAuthentication");
 
     public string ReadOnlyMessage => _settingsLoadError is null
         ? UiStrings.Get("ReadOnlyMessage")
@@ -204,7 +213,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
 
     // Called before closing the window or replacing the settings: true means nothing is
     // left unsaved and the caller may continue. Capture mode never saves nor asks.
-    public bool ConfirmPendingChanges()
+    public async Task<bool> ConfirmPendingChangesAsync()
     {
         if (!HasUnsavedChanges || _isCaptureMode)
         {
@@ -218,7 +227,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
         switch (choice)
         {
             case SaveChangesChoice.Save:
-                return TrySaveSettings();
+                return await TrySaveSettingsAsync();
             case SaveChangesChoice.Discard:
                 DiscardChanges();
                 return true;
@@ -227,13 +236,12 @@ public sealed partial class MainViewModel : IDataErrorInfo
         }
     }
 
-    private Task SaveSettingsAsync()
+    private async Task SaveSettingsAsync()
     {
-        TrySaveSettings();
-        return Task.CompletedTask;
+        await TrySaveSettingsAsync();
     }
 
-    private bool TrySaveSettings()
+    private async Task<bool> TrySaveSettingsAsync()
     {
         if (!HasUnsavedChanges)
         {
@@ -251,8 +259,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
         // nobody reads or silently undo those changes.
         if (HasSettingsFileChangedSinceLoad())
         {
-            ReloadSettings();
-            ShowStatus(Format("SettingsChangedOutside", _settingsPath), StatusKind.Warning);
+            ReportSettingsChangedOutside();
             return false;
         }
 
@@ -264,20 +271,55 @@ public sealed partial class MainViewModel : IDataErrorInfo
             return false;
         }
 
+        SetSavingSettings(true);
         try
         {
             var savedAt = _services.UtcNow();
-            FileSettingsWriter.Write(_settingsPath, BuildSettingsDocument().ToJsonString(IndentedJson));
+            if (!await _services.SettingsWriter.WriteAsync(
+                    _settingsPath,
+                    BuildSettingsDocument().ToJsonString(IndentedJson),
+                    _loadedSettingsStamp))
+            {
+                UseSelectedLanguage();
+                ShowStatus(UiStrings.Get("SaveCancelled"), StatusKind.Warning);
+                return false;
+            }
+            UseSelectedLanguage();
             ReloadSettings();
             StartApplyConfirmation(savedAt);
             return true;
         }
+        catch (SettingsChangedException)
+        {
+            UseSelectedLanguage();
+            ReportSettingsChangedOutside();
+            return false;
+        }
         catch (Exception exception) when (
             exception is IOException or UnauthorizedAccessException or JsonException)
         {
+            UseSelectedLanguage();
             ReportSettingsError(exception);
             return false;
         }
+        finally
+        {
+            SetSavingSettings(false);
+        }
+    }
+
+    private void ReportSettingsChangedOutside()
+    {
+        ReloadSettings();
+        ShowStatus(Format("SettingsChangedOutside", _settingsPath), StatusKind.Warning);
+    }
+
+    private void SetSavingSettings(bool saving)
+    {
+        _isSavingSettings = saving;
+        OnEditabilityChanged();
+        SaveSettingsCommand.RaiseCanExecuteChanged();
+        DiscardChangesCommand.RaiseCanExecuteChanged();
     }
 
     private Task DiscardChangesAsync()
@@ -292,11 +334,11 @@ public sealed partial class MainViewModel : IDataErrorInfo
         ShowStatus(UiStrings.Get("ChangesDiscarded"));
     }
 
-    private Task RestartAsAdministratorAsync()
+    private async Task RestartAsAdministratorAsync()
     {
-        if (!ConfirmPendingChanges())
+        if (!await ConfirmPendingChangesAsync())
         {
-            return Task.CompletedTask;
+            return;
         }
         if (_services.Session.RestartAsAdministrator(SelectedLanguage, SelectedTheme.Key))
         {
@@ -306,7 +348,6 @@ public sealed partial class MainViewModel : IDataErrorInfo
         {
             ShowStatus(UiStrings.Get("ElevationCancelled"), StatusKind.Warning);
         }
-        return Task.CompletedTask;
     }
 
     // The recommended categories are only selected: they are blocked once the user saves.
@@ -562,7 +603,10 @@ public sealed partial class MainViewModel : IDataErrorInfo
             _isLoadingEditor = false;
         }
 
-        _canEditSettings = _settingsLoadError is null && _services.CanModifySettings(_settingsPath);
+        var canModify = _settingsLoadError is null && _services.CanModifySettings(_settingsPath);
+        _canEditSettings = canModify ||
+                           (_settingsLoadError is null && _services.SettingsWriter.RequiresElevation);
+        _savingAsksAuthentication = _canEditSettings && !canModify;
         UpdatePendingChanges();
         OnEditabilityChanged();
     }
@@ -673,6 +717,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
         OnPropertyChanged(nameof(IsReadOnly));
         OnPropertyChanged(nameof(ReadOnlyMessage));
         OnPropertyChanged(nameof(CanRestartAsAdministrator));
+        OnPropertyChanged(nameof(SavingAsksAuthentication));
         foreach (var command in new[]
                  {
                      UseRecommendedCommand, AddCategoryCommand, RemoveCategoryCommand,

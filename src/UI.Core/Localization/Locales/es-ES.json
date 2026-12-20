@@ -141,6 +141,8 @@
   "ReadOnlyInvalidFile": "Solo lectura: el archivo de configuración no es válido y no se modificará. Corrígelo o restaura una copia de seguridad. Detalle: {0}",
   "RestartAsAdministrator": "Reiniciar como administrador",
   "ElevationCancelled": "Reinicio como administrador cancelado: la configuración sigue en solo lectura.",
+  "SaveCancelled": "Guardado cancelado: los cambios aún no se han guardado.",
+  "SavingAsksAuthentication": "Al guardar se pedirá autenticarse como administrador.",
 
   "SettingsTitle": "Configuración",
   "SettingsDescription": "Esta configuración se aplica a todos los usuarios del equipo. El idioma y el tema de la interfaz son personales.",

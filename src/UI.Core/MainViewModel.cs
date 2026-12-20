@@ -68,10 +68,10 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         OpenHistoryCommand = CreateCommand(OpenHistoryAsync);
         SaveSettingsCommand = CreateCommand(
             SaveSettingsAsync,
-            () => HasUnsavedChanges && !_isChangingProtection);
+            () => HasUnsavedChanges && !_isChangingProtection && !_isSavingSettings);
         DiscardChangesCommand = CreateCommand(
             DiscardChangesAsync,
-            () => HasUnsavedChanges && !_isChangingProtection);
+            () => HasUnsavedChanges && !_isChangingProtection && !_isSavingSettings);
         RestartAsAdministratorCommand = CreateCommand(RestartAsAdministratorAsync, () => !_isChangingProtection);
         UseRecommendedCommand = CreateCommand(UseRecommendedAsync, () => CanEditSettings);
         AddCategoryCommand = CreateCommand(AddCategoryAsync, () => CanEditSettings);

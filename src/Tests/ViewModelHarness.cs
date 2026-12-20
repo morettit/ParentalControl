@@ -42,6 +42,8 @@ internal sealed class ViewModelHarness : IDisposable
     public string? StartupLanguage { get; set; }
     public string? StartupTheme { get; set; }
     public bool CanModify { get; set; } = true;
+    // Saves directly, as on Windows, unless a test chooses the elevated save of Linux and macOS.
+    public ISettingsWriter? SettingsWriter { get; set; }
     public DateTimeOffset Now { get; set; } = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
     public Func<TimeSpan, CancellationToken, Task> Delay { get; set; }
 
@@ -63,6 +65,7 @@ internal sealed class ViewModelHarness : IDisposable
             StartupLanguage = StartupLanguage,
             StartupTheme = StartupTheme,
             CanModifySettings = path => CanModify && InstallationPaths.CanModifySettings(path),
+            SettingsWriter = SettingsWriter ?? DirectSettingsWriter.Instance,
             CreateMaintenance = options =>
                 (ITrackingMaintenanceService?)Maintenance ?? new TrackingMaintenanceService(options),
             CreateHistory = options => (ITrackingQueryService?)History ?? new TrackingQueryService(options),
