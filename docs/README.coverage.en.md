@@ -32,32 +32,34 @@ Measurement date: 2026-12-20.
 
 | Metric | Result |
 |---|---:|
-| Line coverage | 85.3% |
-| Branch coverage | 77.3% |
-| Covered lines | 5383 of 6306 |
-| Covered branches | 1937 of 2504 |
-| Covered methods | 973 of 1061 (91.7%) |
-| Line coverage without integration code | 93.7% |
-| Branch coverage without integration code | 84.5% |
-| Test count | 363 portable (3 for Linux and macOS only) + 75 Windows + 12 SAST |
+| Line coverage | 86.0% |
+| Branch coverage | 77.5% |
+| Covered lines | 5493 of 6386 |
+| Covered branches | 1972 of 2544 |
+| Covered methods | 1004 of 1098 (91.4%) |
+| Line coverage without integration code | 93.5% |
+| Branch coverage without integration code | 84.6% |
+| Test count | 379 portable (3 for Linux and macOS only) + 84 Windows + 12 SAST |
 
 The excluded integration code, as in SonarCloud and Codecov, is the `Program.cs` of the CLI and of
 the launcher, `App.xaml.cs`, `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and
-`WindowsRegistration.cs`. The interface
+`WindowsRegistration.cs`. SonarCloud also receives the reports of the portable tests run on Linux
+and macOS: the code that runs only there counts as covered, as in Codecov, which gets one report
+per system. The interface
 adapters only connect Windows windows, dialogs and processes: the logic lives in `MainViewModel`
 and its helper classes, verified by the tests. With the previous exclusions only (`Program.cs`,
-`App.xaml.cs`, `WindowsRegistration.cs`) coverage is 90.0% of lines and 80.6% of branches.
+`App.xaml.cs`, `WindowsRegistration.cs`) coverage is 89.8% of lines and 80.5% of branches.
 Without its `Program.cs`, the launcher of the Full release is 93.4% covered.
 
 | Assembly | Line coverage |
 |---|---:|
-| ParentalControl | 79.0% |
+| ParentalControl | 81.6% |
 | ParentalControl.Configuration | 100.0% |
 | ParentalControl.Launcher | 60.0% |
-| ParentalControl.Management | 95.2% |
-| ParentalControl.Tracking | 92.8% |
-| ParentalControl.UI.Core | 96.5% |
-| ParentalControl.UI.WPF | 16.3% |
+| ParentalControl.Management | 94.4% |
+| ParentalControl.Tracking | 92.7% |
+| ParentalControl.UI.Core | 96.9% |
+| ParentalControl.UI.WPF | 16.0% |
 
 `ParentalControl.UI.WPF` now holds only the WPF glue (windows, dialogs, converters), mostly
 excluded from coverage: the view model and the logic of the interface are in
@@ -65,17 +67,17 @@ excluded from coverage: the view model and the logic of the interface are in
 
 | Component | Line coverage |
 |---|---:|
-| MainViewModel | 98.7% |
-| SQLiteTrackingStore | 98.7% |
-| SQLiteRecoveryService | 95.3% |
+| MainViewModel | 98.8% |
+| SQLiteTrackingStore | 98.8% |
+| SQLiteRecoveryService | 95.4% |
 | BlocklistComposer | 100.0% |
 | CategoryListDownloader | 99.1% |
-| HostsBlocker | 98.4% |
-| DnsMessage | 93.3% |
-| TrackingWorker | 84.6% |
+| HostsBlocker | 98.5% |
+| DnsMessage | 93.4% |
+| TrackingWorker | 84.2% |
 
 The 80% gate is met for lines across all production code and, excluding integration code, for
-branches too; across all code branches are at 77.3%.
+branches too; across all code branches are at 77.5%.
 
 ## Reports
 
