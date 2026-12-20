@@ -521,6 +521,62 @@ public sealed class BlocklistComposerTests
         }
     }
 
+    // A site the parents add is blocked at once, also when they enable at the same time a category
+    // whose list takes minutes to download.
+    [Fact]
+    public async Task ProtectionWorker_BlocksASavedSiteWhileANewCategoryDownloads()
+    {
+        using var cache = new TemporaryDirectory();
+        // The list server accepts connections but never answers.
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            var url = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/gambling.txt";
+            var options = TestOptionsMonitor.Create(new ProtectionOptions
+            {
+                BlockedDomains = ["first.example"],
+                UpdateHostsFile = false,
+                Tracking = new TrackingOptions { Enabled = false }
+            });
+            var tracking = new TrackingWorker(NullLogger<TrackingWorker>.Instance, options);
+            var worker = new ProtectionWorker(
+                NullLogger<ProtectionWorker>.Instance,
+                options,
+                TestHosts.CreateBlocker(),
+                CreateComposer(cache),
+                tracking);
+
+            await worker.StartAsync(CancellationToken.None);
+            try
+            {
+                Assert.True(await WaitUntilAsync(() => tracking.FindCategory("first.example") is not null));
+
+                options.Set(new ProtectionOptions
+                {
+                    BlockedDomains = ["first.example", "second.example"],
+                    UpdateHostsFile = false,
+                    CategoryLists = new Dictionary<string, CategoryListOptions>
+                    {
+                        ["gambling"] = new() { Enabled = true, Urls = [url] }
+                    },
+                    Tracking = new TrackingOptions { Enabled = false }
+                });
+
+                Assert.True(await WaitUntilAsync(() => tracking.FindCategory("second.example") is not null));
+                Assert.Equal("configured", tracking.FindCategory("first.example"));
+            }
+            finally
+            {
+                await worker.StopAsync(CancellationToken.None);
+            }
+        }
+        finally
+        {
+            listener.Stop();
+        }
+    }
+
     private static BlocklistComposer CreateComposer(TemporaryDirectory cache)
     {
         return new BlocklistComposer(

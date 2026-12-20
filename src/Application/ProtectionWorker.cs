@@ -27,18 +27,9 @@ public sealed class ProtectionWorker(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var subscription = settings.OnChange((_, _) => RequestRefresh());
-        try
-        {
-            await ApplyCachedListsAsync(settings.CurrentValue, stoppingToken);
-        }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        if (!await TryApplyCachedListsAsync(settings.CurrentValue, stoppingToken))
         {
             return;
-        }
-        catch (Exception ex)
-        {
-            // The downloads below still apply the protection.
-            logger.LogError(ex, "Failed to apply the cached block lists.");
         }
 
         ProtectionOptions? applied = null;
@@ -58,10 +49,16 @@ public sealed class ProtectionWorker(
             }
 
             // A shorter refresh interval is honoured at once.
-            if (applied is null ||
-                !HaveSameBlockSources(applied, config) ||
-                DateTimeOffset.UtcNow - lastApplied >= interval)
+            var sourcesChanged = applied is not null && !HaveSameBlockSources(applied, config);
+            if (applied is null || sourcesChanged || DateTimeOffset.UtcNow - lastApplied >= interval)
             {
+                // Saved sites and categories take effect at once with the lists already
+                // downloaded: the downloads below can take minutes on a slow source.
+                if (sourcesChanged && !await TryApplyCachedListsAsync(config, stoppingToken))
+                {
+                    break;
+                }
+
                 try
                 {
                     if (await ApplyAsync(config, stoppingToken) is { } blockedDomains)
@@ -105,18 +102,32 @@ public sealed class ProtectionWorker(
         }
     }
 
-    // At start-up the DNS filter receives the lists kept by the last downloads before anything
-    // is downloaded again: with exempt accounts the hosts file only holds the categories
-    // blocked for everyone, so the other blocks would otherwise wait for the downloads.
-    private async Task ApplyCachedListsAsync(ProtectionOptions config, CancellationToken cancellationToken)
+    // At start-up and after a save the DNS filter receives the lists kept by the last downloads,
+    // with the sites added by hand, before anything is downloaded again: with exempt accounts
+    // the hosts file only holds the categories blocked for everyone, so the other blocks would
+    // otherwise wait for the downloads. False when the protection is stopping.
+    private async Task<bool> TryApplyCachedListsAsync(ProtectionOptions config, CancellationToken stoppingToken)
     {
-        var cached = await composer.ComposeCachedAsync(config, cancellationToken);
-        if (cached.Count > 0)
+        try
         {
-            var previous = tracking.BlockedDomains;
-            tracking.UpdateBlockedDomains(cached);
-            await FlushChangedBlocksAsync(previous, cached, hostsChanged: false);
+            var cached = await composer.ComposeCachedAsync(config, stoppingToken);
+            if (cached.Count > 0)
+            {
+                var previous = tracking.BlockedDomains;
+                tracking.UpdateBlockedDomains(cached);
+                await FlushChangedBlocksAsync(previous, cached, hostsChanged: false);
+            }
         }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            // The downloads still apply the protection.
+            logger.LogError(ex, "Failed to apply the cached block lists.");
+        }
+        return true;
     }
 
     // Returns the number of blocked domains now in effect, or null when the previous blocks
