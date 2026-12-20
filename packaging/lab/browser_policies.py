@@ -5,12 +5,17 @@ Usage:
   browser_policies.py <results file> firefox <check> <firefox binary> [geckodriver]
       Firefox with DNSOverHTTPS disabled and locked, wherever the scenario wrote the policy.
       Records <check>_policy_active and <check>_trr_off_and_locked.
+  browser_policies.py <results file> firefox-running <check> <Marionette port>
+      The same for a Firefox started with --marionette and MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1, such
+      as the Flatpak in its sandbox: the check joins it on the Marionette port instead of starting one.
   browser_policies.py <results file> chromium <check> <strict|observe> <chrome|edge> <binary> [driver]
       A Chromium browser with DnsOverHttpsMode=off where the scenario wrote it. "strict" fails when
       the policy is missing, "observe" only reports what the policy page of the browser shows.
 Without a driver, Selenium Manager finds one.
 """
+import json
 import os
+import socket
 import sys
 import time
 
@@ -53,18 +58,63 @@ def firefox(results, check, binary, driver):
             policies = browser.execute_script("return Services.policies.getActivePolicies();")
             mode = browser.execute_script("return Services.prefs.getIntPref('network.trr.mode', -1);")
             locked = browser.execute_script("return Services.prefs.prefIsLocked('network.trr.mode');")
-        dns = (policies or {}).get("DNSOverHTTPS")
-        if dns == {"Enabled": False, "Locked": True}:
-            record(results, f"{check}_policy_active", "PASS", f"Firefox {version}: DNSOverHTTPS {dns}")
-        else:
-            record(results, f"{check}_policy_active", "FAIL", f"Firefox {version}: active policies {policies}")
-        # 5 means "off by choice": Firefox never turns DNS over HTTPS on by itself.
-        if mode == 5 and locked:
-            record(results, f"{check}_trr_off_and_locked", "PASS", f"network.trr.mode={mode}, locked")
-        else:
-            record(results, f"{check}_trr_off_and_locked", "FAIL", f"network.trr.mode={mode}, locked={locked}")
+        firefox_verdict(results, check, version, policies, mode, locked)
     finally:
         browser.quit()
+
+
+# The Marionette protocol of Firefox, version 3: messages are "<length>:<JSON>"; a command is
+# [0, id, name, parameters] and its answer [1, id, error, result].
+def marionette(port):
+    connection = socket.create_connection(("127.0.0.1", port), timeout=60)
+    reader = connection.makefile("rb")
+
+    def receive():
+        length = b""
+        while not length.endswith(b":"):
+            length += reader.read(1)
+        return json.loads(reader.read(int(length[:-1])))
+
+    message = [0]
+
+    def send(command, parameters):
+        message[0] += 1
+        data = json.dumps([0, message[0], command, parameters]).encode()
+        connection.sendall(str(len(data)).encode() + b":" + data)
+        answer = receive()
+        if answer[2]:
+            raise RuntimeError(f"{command}: {answer[2]}")
+        return answer[3]
+
+    receive()
+    return send
+
+
+def firefox_running(results, check, port):
+    send = marionette(int(port))
+    version = send("WebDriver:NewSession", {}).get("capabilities", {}).get("browserVersion")
+    send("Marionette:SetContext", {"value": "chrome"})
+
+    def run(script):
+        return send("WebDriver:ExecuteScript", {"script": script, "args": []}).get("value")
+
+    policies = run("return Services.policies.getActivePolicies();")
+    mode = run("return Services.prefs.getIntPref('network.trr.mode', -1);")
+    locked = run("return Services.prefs.prefIsLocked('network.trr.mode');")
+    firefox_verdict(results, check, version, policies, mode, locked)
+
+
+def firefox_verdict(results, check, version, policies, mode, locked):
+    dns = (policies or {}).get("DNSOverHTTPS")
+    if dns == {"Enabled": False, "Locked": True}:
+        record(results, f"{check}_policy_active", "PASS", f"Firefox {version}: DNSOverHTTPS {dns}")
+    else:
+        record(results, f"{check}_policy_active", "FAIL", f"Firefox {version}: active policies {policies}")
+    # 5 means "off by choice": Firefox never turns DNS over HTTPS on by itself.
+    if mode == 5 and locked:
+        record(results, f"{check}_trr_off_and_locked", "PASS", f"network.trr.mode={mode}, locked")
+    else:
+        record(results, f"{check}_trr_off_and_locked", "FAIL", f"network.trr.mode={mode}, locked={locked}")
 
 
 def chromium(results, check, strict, kind, binary, driver):
@@ -98,11 +148,13 @@ def main(argv):
     try:
         if mode == "firefox":
             firefox(results, check, argv[4], argv[5] if len(argv) > 5 and argv[5] else None)
+        elif mode == "firefox-running":
+            firefox_running(results, check, argv[4])
         else:
             strict, kind, binary = argv[4] == "strict", argv[5], argv[6]
             chromium(results, check, strict, kind, binary, argv[7] if len(argv) > 7 and argv[7] else None)
     except Exception as error:  # a browser that cannot start must not hide the others
-        name = f"{check}_policy_active" if mode == "firefox" else check
+        name = f"{check}_policy_active" if mode.startswith("firefox") else check
         record(results, name, "FAIL", f"{type(error).__name__}: {str(error).splitlines()[0] if str(error) else ''}")
 
 

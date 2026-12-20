@@ -1,0 +1,78 @@
+#cloud-config
+# Ubuntu Desktop of the phase 2 lab (M29), built by New-LabVm.ps1 from the cloud image of Ubuntu
+# 26.04: GNOME with GDM, NetworkManager with systemd-resolved, the Firefox and Chromium snaps,
+# Google Chrome and the Firefox of Flathub. pclab administers the VM over SSH; the child (labkid,
+# standard account) signs in to GNOME by itself and the parent (labparent, administrator) on
+# tty3, both on seat0: switching the console switches the person at the computer.
+hostname: "@HOSTNAME@"
+users:
+  - name: pclab
+    gecos: Lab automation
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - "@SSH_KEY@"
+  - name: labparent
+    gecos: Parent
+    groups: [sudo]
+    shell: /bin/bash
+    lock_passwd: true
+  - name: labkid
+    gecos: Child
+    shell: /bin/bash
+    lock_passwd: true
+package_update: true
+packages:
+  - linux-cloud-tools-virtual
+  - bind9-dnsutils
+  - python3-venv
+  - curl
+write_files:
+  - path: /etc/systemd/system/getty@tty3.service.d/autologin.conf
+    content: |
+      [Service]
+      ExecStart=
+      ExecStart=-/sbin/agetty --autologin labparent --noclear %I $TERM
+  - path: /etc/netplan/01-network-manager-all.yaml
+    permissions: "0600"
+    content: |
+      network:
+        version: 2
+        renderer: NetworkManager
+  - path: /etc/cloud/cloud.cfg.d/99-pclab-network.cfg
+    content: |
+      network: {config: disabled}
+  - path: /usr/local/sbin/pclab-desktop
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      # The desktop and the browsers, after the packages of cloud-init; the VM restarts into GNOME.
+      set -eux
+      export DEBIAN_FRONTEND=noninteractive
+      install=(apt-get install -y -q -o Dpkg::Options::=--force-confold)
+      systemctl enable --now hv-kvp-daemon.service || true
+      "${install[@]}" ubuntu-desktop-minimal flatpak
+      mkdir -p /etc/gdm3
+      printf '[daemon]\nAutomaticLoginEnable=true\nAutomaticLogin=labkid\n' > /etc/gdm3/custom.conf
+      systemctl enable getty@tty3.service
+      systemctl set-default graphical.target
+      # NetworkManager manages the network, as on Ubuntu Desktop.
+      rm -f /etc/netplan/50-cloud-init.yaml
+      # The browsers come from stores outside the distribution: one that is slow or missing is
+      # skipped, and the test checks only the browsers it finds.
+      optional() { timeout 1200 "$@" || echo "skipped after an error or 20 minutes: $*"; }
+      optional snap install firefox
+      optional snap install chromium
+      optional curl -fsSLo /tmp/google-chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+      [ -f /tmp/google-chrome.deb ] && optional "${install[@]}" /tmp/google-chrome.deb
+      rm -f /tmp/google-chrome.deb
+      optional flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      optional flatpak install -y --noninteractive flathub org.mozilla.firefox
+runcmd:
+  - [/usr/local/sbin/pclab-desktop]
+power_state:
+  mode: reboot
+  message: The desktop of the lab is ready
+  timeout: 60
