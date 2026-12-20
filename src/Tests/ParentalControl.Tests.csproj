@@ -28,6 +28,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Commands recorded by the labs, which the emulators of the tests must reproduce. -->
+    <None Update="Transcripts\**\*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\ParentalControl.csproj" />
     <ProjectReference Include="..\Configuration\ParentalControl.Configuration.csproj" />
     <ProjectReference Include="..\Tracking\ParentalControl.Tracking.csproj" />

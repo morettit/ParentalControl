@@ -1,7 +1,8 @@
 #!/bin/bash
 # Helpers of the macOS lab scenarios (M30), compatible with the bash 3.2 of macOS.
 # Every scenario writes in $OUT/<scenario>/:
-#   transcript.txt  each command, its output and its exit code, for the emulators of M28
+#   transcript.txt  each command, its output, its errors and its exit code, for the emulators of
+#                   M28 (format 2: src/Tests/Emulators/Transcript.cs reads it)
 #   results.txt     one line per check: name, PASS, FAIL, INFO or SKIP, detail
 
 init_scenario() {
@@ -10,7 +11,7 @@ init_scenario() {
     mkdir -p "$DIR"
     TRANSCRIPT="$DIR/transcript.txt"
     RESULTS="$DIR/results.txt"
-    : > "$TRANSCRIPT"
+    printf '# transcript format 2\n' > "$TRANSCRIPT"
     : > "$RESULTS"
     LAB="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     # Used by the scenarios that source this file.
@@ -22,14 +23,31 @@ record() {
     printf '%-32s %-5s %s\n' "$1" "$2" "$3" | tee -a "$RESULTS"
 }
 
-# Runs a command, keeps it with its output and exit code in the transcript, prints the output
-# and returns the exit code of the command.
+# Runs a command and keeps it in the transcript: the arguments quoted like the shell, so that
+# names with spaces stay whole, the output, the errors after [stderr] and the exit code. Prints
+# the output, then the errors, and returns the exit code of the command.
 capture() {
-    local output status
-    output="$("$@" 2>&1)"
+    local output status errors
+    errors="$(mktemp)"
+    output="$("$@" 2>"$errors")"
     status=$?
-    printf '$ %s\n%s\n[exit %s]\n\n' "$*" "$output" "$status" >> "$TRANSCRIPT"
+    {
+        printf '$'
+        printf ' %q' "$@"
+        printf '\n%s\n' "$output"
+        if [ -s "$errors" ]; then
+            printf '[stderr]\n%s\n' "$(cat "$errors")"
+        fi
+        printf '[exit %s]\n\n' "$status"
+    } >> "$TRANSCRIPT"
     printf '%s' "$output"
+    if [ -s "$errors" ]; then
+        if [ -n "$output" ]; then
+            printf '\n'
+        fi
+        cat "$errors"
+    fi
+    rm -f "$errors"
     return $status
 }
 

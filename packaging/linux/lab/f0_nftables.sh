@@ -12,17 +12,37 @@ KID=labkid
 mkdir -p "$OUT"
 TRANSCRIPT="$OUT/transcript.txt"
 RESULTS="$OUT/results.txt"
-: > "$TRANSCRIPT"
+printf '# transcript format 2\n' > "$TRANSCRIPT"
 : > "$RESULTS"
 
 log() { printf '%s\n' "$*" | tee -a "$TRANSCRIPT"; }
 record() { printf '%-28s %-5s %s\n' "$1" "$2" "$3" | tee -a "$RESULTS"; }
-# Runs a command, keeps command and output in the transcript, and returns the output.
+# Runs a command and keeps it in the transcript, in format 2 for the emulators of M28: the
+# arguments quoted like the shell, the output, the errors after [stderr] and the exit code. Prints
+# the output, then the errors, and returns the exit code of the command.
 capture() {
-    local output
-    output="$("$@" 2>&1)"
-    { printf '$ %s\n%s\n\n' "$*" "$output"; } >> "$TRANSCRIPT"
+    local output status errors
+    errors="$(mktemp)"
+    output="$("$@" 2>"$errors")"
+    status=$?
+    {
+        printf '$'
+        printf ' %q' "$@"
+        printf '\n%s\n' "$output"
+        if [ -s "$errors" ]; then
+            printf '[stderr]\n%s\n' "$(cat "$errors")"
+        fi
+        printf '[exit %s]\n\n' "$status"
+    } >> "$TRANSCRIPT"
     printf '%s' "$output"
+    if [ -s "$errors" ]; then
+        if [ -n "$output" ]; then
+            printf '\n'
+        fi
+        cat "$errors"
+    fi
+    rm -f "$errors"
+    return $status
 }
 as_kid() { runuser -u "$KID" -- "$@"; }
 

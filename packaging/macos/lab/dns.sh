@@ -47,20 +47,21 @@ else
     record stub_on_port_53 FAIL "$(oneline "$(cat "$DIR/stub.out")")"
 fi
 
+# Recorded as well: the emulator of networksetup replays the transcript from start to end.
 restore() {
     local i=0 service before
     while IFS= read -r service; do
         i=$((i + 1))
         before="$(cat "$STATE/$i.before")"
         if printf '%s' "$before" | grep -q "There aren't any DNS Servers"; then
-            sudo networksetup -setdnsservers "$service" Empty
+            capture sudo networksetup -setdnsservers "$service" Empty
         else
             # shellcheck disable=SC2086 # one argument per server
-            sudo networksetup -setdnsservers "$service" $before
+            capture sudo networksetup -setdnsservers "$service" $before
         fi
     done < "$STATE/services"
-    sudo dscacheutil -flushcache
-    sudo killall -HUP mDNSResponder
+    capture sudo dscacheutil -flushcache
+    capture sudo killall -HUP mDNSResponder
 }
 cleanup() {
     restore
