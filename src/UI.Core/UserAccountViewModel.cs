@@ -1,8 +1,8 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI.Localization;
 
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 // A Windows account in the users section: filtered unless it is exempt from the filter.
 public sealed class UserAccountViewModel(

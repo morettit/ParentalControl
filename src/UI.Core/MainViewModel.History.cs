@@ -1,11 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.IO;
 using System.Text;
 using ParentalControl.Tracking;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI.Localization;
 
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 // History of the blocked sites: every filter applies as soon as it changes.
 public sealed partial class MainViewModel

@@ -1,11 +1,10 @@
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Net;
 using ParentalControl.Management;
 using ParentalControl.Tracking;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI.Localization;
 
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 public enum ProtectionState
 {

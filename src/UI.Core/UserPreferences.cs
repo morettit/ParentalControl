@@ -1,8 +1,7 @@
-using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 // Interface preferences of the current Windows user. They live in the user profile, so
 // changing them never requires administrator rights and never touches the protection

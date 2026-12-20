@@ -2,9 +2,9 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI.Localization;
 
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 public sealed partial class CategorySettingViewModel : INotifyPropertyChanged, IDataErrorInfo
 {

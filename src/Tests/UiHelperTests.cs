@@ -7,8 +7,9 @@ using System.Windows.Data;
 using System.Xml.Linq;
 using Microsoft.Extensions.Configuration;
 using ParentalControl.Configuration;
+using ParentalControl.UI;
+using ParentalControl.UI.Localization;
 using ParentalControl.UI.WPF;
-using ParentalControl.UI.WPF.Localization;
 using Controls = System.Windows.Controls;
 
 namespace ParentalControl.Tests;
@@ -332,8 +333,9 @@ public sealed class UiHelperTests
     public void Locales_DefineEveryKeyTheInterfaceUses()
     {
         var sourceDirectory = Path.Combine(FindRepositoryRoot(), "src", "UI.WPF");
+        var coreDirectory = Path.Combine(FindRepositoryRoot(), "src", "UI.Core");
         var locales = Directory
-            .GetFiles(Path.Combine(sourceDirectory, "Localization", "Locales"), "*.json")
+            .GetFiles(Path.Combine(coreDirectory, "Localization", "Locales"), "*.json")
             .ToDictionary(path => Path.GetFileNameWithoutExtension(path), ReadLocale);
         Assert.Equal(new[] { "en-GB", "es-ES", "fr-FR", "it-IT" }, locales.Keys.Order(StringComparer.Ordinal));
         var italian = locales["it-IT"];
@@ -355,7 +357,7 @@ public sealed class UiHelperTests
                 used.Add(match.Groups[1].Value);
             }
         }
-        foreach (var file in SourceFiles(sourceDirectory, "*.cs"))
+        foreach (var file in SourceFiles(sourceDirectory, "*.cs").Concat(SourceFiles(coreDirectory, "*.cs")))
         {
             foreach (Match call in LookupCallRegex.Matches(File.ReadAllText(file)))
             {

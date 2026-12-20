@@ -1,6 +1,6 @@
 using System.Windows.Input;
 
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 // Executes an asynchronous action without overlapping runs: the command is disabled while it
 // runs and failures are reported through onError instead of being lost in a discarded Task.

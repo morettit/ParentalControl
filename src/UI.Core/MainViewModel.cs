@@ -1,11 +1,10 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.IO;
 using System.Runtime.CompilerServices;
 using ParentalControl.Management;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI.Localization;
 
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 public enum AppPage
 {

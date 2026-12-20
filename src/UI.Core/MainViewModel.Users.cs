@@ -3,9 +3,9 @@ using System.ComponentModel;
 using System.Text.Json.Nodes;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI.Localization;
 
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 // Who the filter applies to: every account of the computer is filtered unless it is exempt,
 // and the categories marked for everyone are blocked for the exempt accounts too.

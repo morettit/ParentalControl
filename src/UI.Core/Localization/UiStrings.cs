@@ -1,10 +1,8 @@
 using System.Globalization;
-using System.IO;
 using System.Text.Json;
-using System.Windows;
 using ParentalControl.Management;
 
-namespace ParentalControl.UI.WPF.Localization;
+namespace ParentalControl.UI.Localization;
 
 public static class UiStrings
 {
@@ -38,6 +36,10 @@ public static class UiStrings
         string Culture,
         string Name,
         string Flag);
+
+    // Each interface publishes the texts as resources of its own framework, WPF or Avalonia, so
+    // that its XAML reaches them through DynamicResource.
+    public static Action<IReadOnlyDictionary<string, string>>? Publisher { get; set; }
 
     public static IReadOnlyCollection<string> SupportedCultures =>
         LanguageDefinitions.Keys.ToArray();
@@ -86,16 +88,7 @@ public static class UiStrings
     {
         var normalized = NormalizeCulture(culture);
         UseCulture(normalized);
-
-        if (Application.Current is not null)
-        {
-            foreach (var entry in Translations.GetValueOrDefault(
-                         normalized,
-                         Translations["it-IT"]))
-            {
-                Application.Current.Resources[entry.Key] = entry.Value;
-            }
-        }
+        Publisher?.Invoke(Translations.GetValueOrDefault(normalized, Translations["it-IT"]));
     }
 
     // Sets only the culture of the current flow, used to format texts and dates; Apply also

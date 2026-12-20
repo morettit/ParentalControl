@@ -17,7 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The texts of the real interface, in its four languages. -->
-    <Content Include="..\..\..\src\UI.WPF\Localization\Locales\*.json"
+    <Content Include="..\..\..\src\UI.Core\Localization\Locales\*.json"
              Link="Locales\%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

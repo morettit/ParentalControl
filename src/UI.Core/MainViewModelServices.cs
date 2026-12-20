@@ -1,8 +1,7 @@
-using System.IO;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 // Everything the view model needs from the outside world. The application wires the real
 // implementations (see Desktop/DesktopComposition.cs); tests replace each of them, so no test

@@ -1,7 +1,7 @@
 using ParentalControl.Configuration;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI.Localization;
 
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 // Categories shipped with the application keep a fixed key, which is also the value stored in
 // the tracking history; the interface shows their translated name and description instead.

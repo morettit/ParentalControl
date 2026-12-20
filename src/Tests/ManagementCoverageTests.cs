@@ -1,8 +1,9 @@
 using System.Globalization;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
+using ParentalControl.UI;
+using ParentalControl.UI.Localization;
 using ParentalControl.UI.WPF;
-using ParentalControl.UI.WPF.Localization;
 
 namespace ParentalControl.Tests;
 

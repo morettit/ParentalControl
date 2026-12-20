@@ -5,8 +5,8 @@ using System.Text.Json.Nodes;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 using ParentalControl.Tracking;
-using ParentalControl.UI.WPF;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI;
+using ParentalControl.UI.Localization;
 
 namespace ParentalControl.Tests;
 

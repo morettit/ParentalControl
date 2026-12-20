@@ -1,7 +1,7 @@
 using System.Globalization;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI.Localization;
 
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 // Dates are shown in local time with the conventions of the interface language.
 public static class DisplayTime

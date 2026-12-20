@@ -7,7 +7,7 @@ using ParentalControl.Configuration;
 using ParentalControl.Management;
 using ParentalControl.Platform;
 using ParentalControl.Tracking;
-using ParentalControl.UI.WPF;
+using ParentalControl.UI;
 using ParentalControl.Windows;
 
 namespace ParentalControl.Tests;
@@ -370,24 +370,24 @@ public sealed class SafeCoverageExpansionTests
     [InlineData("manutenzione", "manutenzione", 3)]
     [InlineData("database", "dashboard", 0)]
     [InlineData("unknown", "dashboard", 0)]
-    public void App_CaptureTabHelpers(
+    public void StartupOptions_CaptureTabHelpers(
         string? tab,
         string expectedName,
         int expectedIndex)
     {
-        Assert.Equal(expectedName, App.ResolveCaptureTab(tab));
-        Assert.Equal(expectedIndex, App.ResolveCaptureTabIndex(tab));
+        Assert.Equal(expectedName, StartupOptions.ResolveCaptureTab(tab));
+        Assert.Equal(expectedIndex, StartupOptions.ResolveCaptureTabIndex(tab));
     }
 
     [Fact]
-    public void App_ReadOptionReturnsTheValueAfterTheName()
+    public void StartupOptions_ReadOptionReturnsTheValueAfterTheName()
     {
         string[] args = ["--capture-ui", "--UI-LANGUAGE", "en-GB", "--capture-tab"];
 
-        Assert.Equal("en-GB", App.ReadOption(args, "--ui-language"));
+        Assert.Equal("en-GB", StartupOptions.ReadOption(args, "--ui-language"));
         // An option without a value, or a missing one, is ignored.
-        Assert.Null(App.ReadOption(args, "--capture-tab"));
-        Assert.Null(App.ReadOption(args, "--capture-output"));
+        Assert.Null(StartupOptions.ReadOption(args, "--capture-tab"));
+        Assert.Null(StartupOptions.ReadOption(args, "--capture-output"));
     }
 
     [Fact]

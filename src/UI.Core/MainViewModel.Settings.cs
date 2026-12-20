@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
-using System.IO;
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -13,9 +12,9 @@ using Microsoft.Extensions.Configuration;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 using ParentalControl.Tracking;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI.Localization;
 
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 // Editing of the protection settings: changes stay in the editor until an explicit save
 // writes the settings file, which the running protection then applies by itself.

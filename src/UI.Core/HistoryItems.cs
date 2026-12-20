@@ -1,8 +1,8 @@
 using System.ComponentModel;
 using System.Globalization;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI.Localization;
 
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 // A blocked attempt as shown in the history. Only blocks are recorded, so the item carries
 // no outcome or source.

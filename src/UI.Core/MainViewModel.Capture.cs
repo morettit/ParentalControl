@@ -1,10 +1,9 @@
-using System.IO;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 using ParentalControl.Tracking;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI.Localization;
 
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 // Sample state used to capture the documentation screenshots: nothing is read from or
 // written to the computer while it is active.
@@ -47,7 +46,7 @@ public sealed partial class MainViewModel
         OnEditabilityChanged();
         // The screenshots show the paths of an installed protection, not those of the
         // computer that captures them.
-        _settingsPath = Path.Combine(InstallationPaths.ProtectedDirectory, InstallationPaths.SettingsFileName);
+        _settingsPath = Path.Combine(InstallationLayout.Current.SettingsDirectory, InstallationPaths.SettingsFileName);
         _databaseInfoText = Format(
             "DatabaseInfo",
             new TrackingOptions().DatabasePath,

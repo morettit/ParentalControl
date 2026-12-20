@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
@@ -29,6 +29,7 @@
     <ProjectReference Include="..\Configuration\ParentalControl.Configuration.csproj" />
     <ProjectReference Include="..\Tracking\ParentalControl.Tracking.csproj" />
     <ProjectReference Include="..\Management\ParentalControl.Management.csproj" />
+    <ProjectReference Include="..\UI.Core\ParentalControl.UI.Core.csproj" />
     <ProjectReference Include="..\UI.WPF\ParentalControl.UI.WPF.csproj" />
     <ProjectReference Include="..\Launcher\ParentalControl.Launcher.csproj" />
   </ItemGroup>

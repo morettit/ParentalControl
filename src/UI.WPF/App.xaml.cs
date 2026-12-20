@@ -3,52 +3,25 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using ParentalControl.UI.Localization;
 using ParentalControl.UI.WPF.Desktop;
+using static ParentalControl.UI.StartupOptions;
 
 namespace ParentalControl.UI.WPF;
 
 public partial class App : Application
 {
-    public static string ResolveCaptureTab(string? tab)
-    {
-        return tab?.ToLowerInvariant() switch
-        {
-            "protezione" => "protezione",
-            "cronologia" => "cronologia",
-            "impostazioni" => "impostazioni",
-            "utenti" => "utenti",
-            "manutenzione" => "manutenzione",
-            _ => "dashboard"
-        };
-    }
-
-    public static int ResolveCaptureTabIndex(string? tab)
-    {
-        return ResolveCaptureTab(tab) switch
-        {
-            "protezione" => (int)AppPage.Protection,
-            "cronologia" => (int)AppPage.History,
-            "impostazioni" or "utenti" or "manutenzione" => (int)AppPage.Settings,
-            _ => (int)AppPage.Overview
-        };
-    }
-
-    // Value of a "--name value" command-line option.
-    public static string? ReadOption(IReadOnlyList<string> args, string name)
-    {
-        for (var index = 0; index < args.Count - 1; index++)
-        {
-            if (args[index].Equals(name, StringComparison.OrdinalIgnoreCase))
-            {
-                return args[index + 1];
-            }
-        }
-        return null;
-    }
-
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // The texts reach the XAML as resources of the application, through DynamicResource.
+        UiStrings.Publisher = strings =>
+        {
+            foreach (var (key, value) in strings)
+            {
+                Resources[key] = value;
+            }
+        };
         var args = e.Args;
         var capture = args.Any(argument => argument.Equals("--capture-ui", StringComparison.OrdinalIgnoreCase));
         // The documentation screenshots ignore the preferences and the Windows theme of the

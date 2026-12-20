@@ -1,4 +1,4 @@
-namespace ParentalControl.UI.WPF;
+namespace ParentalControl.UI;
 
 public enum SaveChangesChoice
 {
