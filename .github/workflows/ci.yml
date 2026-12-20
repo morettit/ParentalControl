@@ -29,6 +29,10 @@ jobs:
           - os: macos-26-intel
             build: src/Tests/ParentalControl.Tests.csproj
     runs-on: ${{ matrix.os }}
+    env:
+      # On the arm64 Ubuntu image the test platform refuses /run/user as a place for its session
+      # files and fails the run after every test has passed; the runner is disposable.
+      VSTEST_DISABLE_ARTIFACTS_DIRECTORY_VERIFICATION: ${{ matrix.os == 'ubuntu-24.04-arm' && '1' || '' }}
 
     steps:
       - name: Checkout
