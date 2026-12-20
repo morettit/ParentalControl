@@ -28,13 +28,15 @@ public sealed record InstallationLayout(
         "ParentalControl.UI");
 
     // The interface is an application bundle in /Applications: only the CLI is installed here.
+    // The downloaded lists stay in the folder of the protection, as on Windows: administrators
+    // can write to /Library/Caches, root alone to this folder.
     public static InstallationLayout MacOS { get; } = new(
         PlatformDefaults.MacOSDataRoot,
         PlatformDefaults.MacOSDataRoot,
         PlatformDefaults.MacOSDataRoot,
         PlatformDefaults.MacOSDataRoot + "/data",
         PlatformDefaults.MacOSDataRoot + "/backups",
-        "/Library/Caches/ParentalControl/lists",
+        PlatformDefaults.MacOSDataRoot + "/lists",
         "/etc/hosts",
         "ParentalControl",
         null);

@@ -9,9 +9,8 @@ on:
     types: [opened, synchronize, reopened]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pull-requests: read
+# Each job asks only for what it needs.
+permissions: {}
 
 jobs:
   # The code of Linux and macOS runs only there: their OpenCover reports join the Windows ones,
@@ -23,6 +22,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-26]
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout
@@ -53,6 +54,9 @@ jobs:
     name: SonarCloud analysis
     needs: unix-coverage
     runs-on: windows-latest
+    permissions:
+      contents: read
+      pull-requests: read
 
     steps:
       - name: Checkout
@@ -78,6 +82,7 @@ jobs:
         run: |
           dotnet tool install --global dotnet-sonarscanner
 
+      # The lab scripts run only on disposable machines and report their checks themselves.
       - name: Begin SonarCloud analysis
         shell: pwsh
         env:
@@ -90,7 +95,7 @@ jobs:
             /d:sonar.token="$env:SONAR_TOKEN" `
             /d:sonar.cs.opencover.reportsPaths="TestResults/sonar/**/coverage.opencover.xml,TestResults/unix/**/coverage.opencover.xml" `
             /d:sonar.coverage.exclusions="src/Application/Program.cs,src/Launcher/Program.cs,src/UI.WPF/App.xaml.cs,src/UI.WPF/MainWindow.xaml.cs,src/UI.WPF/Desktop/**,src/Windows/WindowsRegistration.cs,src/Tests/**,src/Tests.SAST/**,src/Tests.Windows/**,docs/**,scripts/**,.github/**" `
-            /d:sonar.exclusions="docs/coverage/**,**/bin/**,**/obj/**"
+            /d:sonar.exclusions="docs/coverage/**,**/bin/**,**/obj/**,packaging/lab/**,packaging/linux/lab/**,packaging/macos/lab/**"
 
       - name: Restore
         run: dotnet restore ParentalControl.slnx

@@ -229,7 +229,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
             case SaveChangesChoice.Save:
                 return await TrySaveSettingsAsync();
             case SaveChangesChoice.Discard:
-                DiscardChanges();
+                await DiscardChangesAsync();
                 return true;
             default:
                 return false;
@@ -275,10 +275,12 @@ public sealed partial class MainViewModel : IDataErrorInfo
         try
         {
             var savedAt = _services.UtcNow();
+            // Not cancelled: an elevated save, once authenticated, completes on its own.
             if (!await _services.SettingsWriter.WriteAsync(
                     _settingsPath,
                     BuildSettingsDocument().ToJsonString(IndentedJson),
-                    _loadedSettingsStamp))
+                    _loadedSettingsStamp,
+                    CancellationToken.None))
             {
                 UseSelectedLanguage();
                 ShowStatus(UiStrings.Get("SaveCancelled"), StatusKind.Warning);
