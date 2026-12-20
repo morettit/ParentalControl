@@ -253,7 +253,7 @@ pas. Seule une liste qui contient les deux codes garde `en-US` comme langue à p
 
 Les langues sont listées dans `ParentalControl.Ui.Languages` ; chaque entrée contient le code de
 culture, le nom affiché et le nom du drapeau PNG. Les textes sont chargés depuis
-`src/UI.WPF/Localization/Locales/<culture>.json` : pour ajouter une langue, il suffit de l'entrée de
+`src/UI.Core/Localization/Locales/<culture>.json` : pour ajouter une langue, il suffit de l'entrée de
 configuration et de son fichier JSON, sans recompiler. Si le fichier ou une clé manque, l'italien
 est utilisé. Chaque fichier de langue peut aussi définir :
 
@@ -319,9 +319,12 @@ moins 3:1.
 flowchart LR
     subgraph UI["ParentalControl.UI.WPF"]
         Window["MainWindow (liaisons uniquement)"]
+        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>WindowsThemeService · WindowTitleBar<br/>DesktopComposition"]
+    end
+
+    subgraph Core["ParentalControl.UI.Core"]
         ViewModel["MainViewModel<br/>Settings · Protection · History · Theme"]
         Services["MainViewModelServices"]
-        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>WindowsThemeService · WindowTitleBar<br/>DesktopComposition"]
         Preferences["UserPreferences"]
     end
 
@@ -413,7 +416,7 @@ classDiagram
 ## Tests
 
 Toute la logique de l'interface se trouve dans le view model et ses classes d'aide, vérifiées par
-`MainViewModelTests` et `UiHelperTests` avec des services simulés : aucun test n'ouvre de fenêtre,
+`MainViewModelTests`, `UiCoreTests` et `UiHelperTests` avec des services simulés : aucun test n'ouvre de fenêtre,
 ne lance de processus élevé, n'utilise le réseau ou le profil de l'utilisateur, et les fichiers sont
 créés dans des dossiers temporaires. Un test vérifie que chaque texte utilisé par le XAML et le view
 model existe dans les quatre langues et qu'aucun texte n'a de lettres accentuées abîmées par un

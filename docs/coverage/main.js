@@ -290,51 +290,58 @@ var assemblies = [
   {
     "name": "ParentalControl",
     "classes": [
-      { "name": "ParentalControl.Application.AppConfiguration", "rp": "ParentalControl_AppConfiguration.html", "cl": 88, "ucl": 2, "cal": 90, "tl": 160, "cb": 15, "tb": 18, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Application.AppConfiguration", "rp": "ParentalControl_AppConfiguration.html", "cl": 79, "ucl": 1, "cal": 80, "tl": 150, "cb": 15, "tb": 18, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Application.BrowserPolicyChange", "rp": "ParentalControl_BrowserPolicyChange.html", "cl": 4, "ucl": 0, "cal": 4, "tl": 145, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Application.BrowserPolicyCleanup", "rp": "ParentalControl_BrowserPolicyCleanup.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 373, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Application.BrowserPolicyKeySecurity", "rp": "ParentalControl_BrowserPolicyKeySecurity.html", "cl": 2, "ucl": 0, "cal": 2, "tl": 145, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Application.BrowserPolicyManager", "rp": "ParentalControl_BrowserPolicyManager.html", "cl": 200, "ucl": 2, "cal": 202, "tl": 373, "cb": 87, "tb": 92, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Application.BrowserPolicyManager", "rp": "ParentalControl_BrowserPolicyManager.html", "cl": 201, "ucl": 3, "cal": 204, "tl": 379, "cb": 87, "tb": 94, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Application.BrowserPolicyMonitor", "rp": "ParentalControl_BrowserPolicyMonitor.html", "cl": 40, "ucl": 1, "cal": 41, "tl": 99, "cb": 10, "tb": 12, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Application.BrowserPolicyProfile", "rp": "ParentalControl_BrowserPolicyProfile.html", "cl": 11, "ucl": 0, "cal": 11, "tl": 145, "cb": 10, "tb": 12, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Application.BrowserPolicyState", "rp": "ParentalControl_BrowserPolicyState.html", "cl": 8, "ucl": 0, "cal": 8, "tl": 145, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Application.BrowserPolicyStateFile", "rp": "ParentalControl_BrowserPolicyStateFile.html", "cl": 16, "ucl": 0, "cal": 16, "tl": 145, "cb": 5, "tb": 6, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Application.CliCommandDispatcher", "rp": "ParentalControl_CliCommandDispatcher.html", "cl": 23, "ucl": 0, "cal": 23, "tl": 39, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Application.ProtectionRunner", "rp": "ParentalControl_ProtectionRunner.html", "cl": 82, "ucl": 17, "cal": 99, "tl": 193, "cb": 13, "tb": 17, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Application.CliCommandDispatcher", "rp": "ParentalControl_CliCommandDispatcher.html", "cl": 29, "ucl": 0, "cal": 29, "tl": 59, "cb": 12, "tb": 14, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Application.ProtectionRunner", "rp": "ParentalControl_ProtectionRunner.html", "cl": 82, "ucl": 19, "cal": 101, "tl": 199, "cb": 13, "tb": 19, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Application.ProtectionSettingsMonitor", "rp": "ParentalControl_ProtectionSettingsMonitor.html", "cl": 98, "ucl": 7, "cal": 105, "tl": 197, "cb": 10, "tb": 12, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Application.ProtectionStatusSnapshot", "rp": "ParentalControl_ProtectionStatusSnapshot.html", "cl": 6, "ucl": 0, "cal": 6, "tl": 8, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Application.ProtectionWorker", "rp": "ParentalControl_ProtectionWorker.html", "cl": 117, "ucl": 8, "cal": 125, "tl": 266, "cb": 35, "tb": 38, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Application.RegistryData", "rp": "ParentalControl_RegistryData.html", "cl": 10, "ucl": 0, "cal": 10, "tl": 145, "cb": 6, "tb": 6, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Application.UserFilterMonitor", "rp": "ParentalControl_UserFilterMonitor.html", "cl": 36, "ucl": 1, "cal": 37, "tl": 84, "cb": 11, "tb": 12, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Application.SettingsCommand", "rp": "ParentalControl_SettingsCommand.html", "cl": 65, "ucl": 8, "cal": 73, "tl": 159, "cb": 21, "tb": 24, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Application.UserFilterMonitor", "rp": "ParentalControl_UserFilterMonitor.html", "cl": 34, "ucl": 1, "cal": 35, "tl": 81, "cb": 9, "tb": 10, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Application.UserFilterPolicy", "rp": "ParentalControl_UserFilterPolicy.html", "cl": 14, "ucl": 0, "cal": 14, "tl": 29, "cb": 16, "tb": 16, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Blocklists.BlocklistComposer", "rp": "ParentalControl_BlocklistComposer.html", "cl": 33, "ucl": 0, "cal": 33, "tl": 87, "cb": 8, "tb": 8, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Blocklists.CategoryListDownloader", "rp": "ParentalControl_CategoryListDownloader.html", "cl": 114, "ucl": 1, "cal": 115, "tl": 208, "cb": 60, "tb": 68, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Windows.ApplicationFiles", "rp": "ParentalControl_ApplicationFiles.html", "cl": 66, "ucl": 0, "cal": 66, "tl": 148, "cb": 35, "tb": 36, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Windows.BrowserPolicies", "rp": "ParentalControl_BrowserPolicies.html", "cl": 37, "ucl": 0, "cal": 37, "tl": 97, "cb": 12, "tb": 12, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Windows.BrowserPolicy", "rp": "ParentalControl_BrowserPolicy.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 97, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Windows.FirewallBlocker", "rp": "ParentalControl_FirewallBlocker.html", "cl": 5, "ucl": 15, "cal": 20, "tl": 43, "cb": 2, "tb": 6, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Windows.HostsBlocker", "rp": "ParentalControl_HostsBlocker.html", "cl": 68, "ucl": 1, "cal": 69, "tl": 144, "cb": 25, "tb": 26, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Windows.ProcessPrivileges", "rp": "ParentalControl_ProcessPrivileges.html", "cl": 13, "ucl": 1, "cal": 14, "tl": 80, "cb": 7, "tb": 8, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Windows.ProcessRunner", "rp": "ParentalControl_ProcessRunner.html", "cl": 24, "ucl": 1, "cal": 25, "tl": 50, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Windows.RegistryUserProfile", "rp": "ParentalControl_RegistryUserProfile.html", "cl": 93, "ucl": 56, "cal": 149, "tl": 417, "cb": 48, "tb": 70, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Windows.RegistryUserProfiles", "rp": "ParentalControl_RegistryUserProfiles.html", "cl": 19, "ucl": 0, "cal": 19, "tl": 449, "cb": 4, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Windows.UserSession", "rp": "ParentalControl_UserSession.html", "cl": 6, "ucl": 0, "cal": 6, "tl": 171, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Windows.WindowsRegistration", "rp": "ParentalControl_WindowsRegistration.html", "cl": 45, "ucl": 179, "cal": 224, "tl": 412, "cb": 2, "tb": 36, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Windows.WindowsUserSessions", "rp": "ParentalControl_WindowsUserSessions.html", "cl": 35, "ucl": 8, "cal": 43, "tl": 171, "cb": 11, "tb": 18, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "Program", "rp": "ParentalControl_Program.html", "cl": 0, "ucl": 40, "cal": 40, "tl": 65, "cb": 0, "tb": 29, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Blocklists.CategoryListDownloader", "rp": "ParentalControl_CategoryListDownloader.html", "cl": 111, "ucl": 1, "cal": 112, "tl": 205, "cb": 60, "tb": 68, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Platform.ApplicationFiles", "rp": "ParentalControl_ApplicationFiles.html", "cl": 66, "ucl": 0, "cal": 66, "tl": 147, "cb": 36, "tb": 38, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Platform.BrowserPolicyCleanup", "rp": "ParentalControl_BrowserPolicyCleanup.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 24, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Platform.DnsCacheFlushers", "rp": "ParentalControl_DnsCacheFlushers.html", "cl": 2, "ucl": 5, "cal": 7, "tl": 67, "cb": 1, "tb": 6, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Platform.HostsBlocker", "rp": "ParentalControl_HostsBlocker.html", "cl": 65, "ucl": 1, "cal": 66, "tl": 140, "cb": 25, "tb": 26, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Platform.LinuxDnsCacheFlusher", "rp": "ParentalControl_LinuxDnsCacheFlusher.html", "cl": 6, "ucl": 0, "cal": 6, "tl": 67, "cb": 4, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Platform.MacDnsCacheFlusher", "rp": "ParentalControl_MacDnsCacheFlusher.html", "cl": 4, "ucl": 0, "cal": 4, "tl": 67, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Platform.NoUserSessions", "rp": "ParentalControl_NoUserSessions.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 24, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Platform.ProtectionPlatform", "rp": "ParentalControl_ProtectionPlatform.html", "cl": 13, "ucl": 5, "cal": 18, "tl": 53, "cb": 2, "tb": 8, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Platform.UserSession", "rp": "ParentalControl_UserSession.html", "cl": 6, "ucl": 0, "cal": 6, "tl": 24, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Platform.WindowsDnsCacheFlusher", "rp": "ParentalControl_WindowsDnsCacheFlusher.html", "cl": 6, "ucl": 0, "cal": 6, "tl": 67, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Windows.BrowserPolicies", "rp": "ParentalControl_BrowserPolicies.html", "cl": 37, "ucl": 0, "cal": 37, "tl": 100, "cb": 12, "tb": 12, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Windows.BrowserPolicy", "rp": "ParentalControl_BrowserPolicy.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 100, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Windows.FirewallBlocker", "rp": "ParentalControl_FirewallBlocker.html", "cl": 5, "ucl": 15, "cal": 20, "tl": 47, "cb": 2, "tb": 6, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Windows.ProcessPrivileges", "rp": "ParentalControl_ProcessPrivileges.html", "cl": 13, "ucl": 1, "cal": 14, "tl": 82, "cb": 7, "tb": 8, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Windows.RegistryUserProfile", "rp": "ParentalControl_RegistryUserProfile.html", "cl": 93, "ucl": 56, "cal": 149, "tl": 420, "cb": 47, "tb": 70, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Windows.RegistryUserProfiles", "rp": "ParentalControl_RegistryUserProfiles.html", "cl": 19, "ucl": 0, "cal": 19, "tl": 452, "cb": 4, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Windows.WindowsRegistration", "rp": "ParentalControl_WindowsRegistration.html", "cl": 45, "ucl": 179, "cal": 224, "tl": 415, "cb": 2, "tb": 36, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Windows.WindowsUserSessions", "rp": "ParentalControl_WindowsUserSessions.html", "cl": 35, "ucl": 8, "cal": 43, "tl": 162, "cb": 11, "tb": 18, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "Program", "rp": "ParentalControl_Program.html", "cl": 0, "ucl": 53, "cal": 53, "tl": 82, "cb": 0, "tb": 31, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "System.Text.RegularExpressions.Generated", "rp": "ParentalControl_Generated.html", "cl": 77, "ucl": 19, "cal": 96, "tl": 303, "cb": 38, "tb": 48, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFC985E0DABCA0E1753240DFAF9027CE321EC17AE393E269D56F22C194E5640AD4__AccountSid_0", "rp": "ParentalControl__RegexGenerator_g_FC985E0DABCA0E17E393E269D56F22C194E5640AD4__AccountSid_0.html", "cl": 70, "ucl": 14, "cal": 84, "tl": 267, "cb": 37, "tb": 46, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFA7C4EA4E9EAE6BC4E4911BDF6DAE027F30C2C34B894CA28B1D9B21EF93C26378__AccountSid_0", "rp": "ParentalControl__RegexGenerator_g_FA7C4EA4E9EAE6BC4B894CA28B1D9B21EF93C26378__AccountSid_0.html", "cl": 70, "ucl": 14, "cal": 84, "tl": 267, "cb": 37, "tb": 46, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
     ]},
   {
     "name": "ParentalControl.Configuration",
     "classes": [
-      { "name": "ParentalControl.Configuration.CategoryListOptions", "rp": "ParentalControl.Configuration_CategoryListOptions.html", "cl": 2, "ucl": 0, "cal": 2, "tl": 96, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Configuration.CategoryListOptions", "rp": "ParentalControl.Configuration_CategoryListOptions.html", "cl": 2, "ucl": 0, "cal": 2, "tl": 94, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Configuration.DnsEndpointParser", "rp": "ParentalControl.Configuration_DnsEndpointParser.html", "cl": 33, "ucl": 0, "cal": 33, "tl": 85, "cb": 34, "tb": 36, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Configuration.ExemptUserOptions", "rp": "ParentalControl.Configuration_ExemptUserOptions.html", "cl": 2, "ucl": 0, "cal": 2, "tl": 96, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Configuration.ProtectionOptions", "rp": "ParentalControl.Configuration_ProtectionOptions.html", "cl": 11, "ucl": 0, "cal": 11, "tl": 96, "cb": 4, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Configuration.TrackingOptions", "rp": "ParentalControl.Configuration_TrackingOptions.html", "cl": 10, "ucl": 0, "cal": 10, "tl": 96, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Configuration.UiOptions", "rp": "ParentalControl.Configuration_UiOptions.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 96, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Configuration.UserFilterOptions", "rp": "ParentalControl.Configuration_UserFilterOptions.html", "cl": 8, "ucl": 0, "cal": 8, "tl": 96, "cb": 4, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Configuration.ExemptUserOptions", "rp": "ParentalControl.Configuration_ExemptUserOptions.html", "cl": 2, "ucl": 0, "cal": 2, "tl": 94, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Configuration.PlatformDefaults", "rp": "ParentalControl.Configuration_PlatformDefaults.html", "cl": 8, "ucl": 0, "cal": 8, "tl": 24, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Configuration.ProtectionOptions", "rp": "ParentalControl.Configuration_ProtectionOptions.html", "cl": 11, "ucl": 0, "cal": 11, "tl": 94, "cb": 4, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Configuration.TrackingOptions", "rp": "ParentalControl.Configuration_TrackingOptions.html", "cl": 8, "ucl": 0, "cal": 8, "tl": 94, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Configuration.UiOptions", "rp": "ParentalControl.Configuration_UiOptions.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 94, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Configuration.UserFilterOptions", "rp": "ParentalControl.Configuration_UserFilterOptions.html", "cl": 8, "ucl": 0, "cal": 8, "tl": 94, "cb": 4, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
     ]},
   {
     "name": "ParentalControl.Launcher",
@@ -348,14 +355,22 @@ var assemblies = [
     "name": "ParentalControl.Management",
     "classes": [
       { "name": "ParentalControl.Management.BrowserPolicyStatus", "rp": "ParentalControl.Management_BrowserPolicyStatus.html", "cl": 8, "ucl": 0, "cal": 8, "tl": 115, "cb": 6, "tb": 6, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Management.CommandResult", "rp": "ParentalControl.Management_CommandResult.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 26, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Management.DnsProbe", "rp": "ParentalControl.Management_DnsProbe.html", "cl": 36, "ucl": 0, "cal": 36, "tl": 85, "cb": 6, "tb": 6, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Management.InstallationPaths", "rp": "ParentalControl.Management_InstallationPaths.html", "cl": 31, "ucl": 0, "cal": 31, "tl": 71, "cb": 12, "tb": 14, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Management.FileSettingsWriter", "rp": "ParentalControl.Management_FileSettingsWriter.html", "cl": 26, "ucl": 3, "cal": 29, "tl": 76, "cb": 11, "tb": 12, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Management.InstallationLayout", "rp": "ParentalControl.Management_InstallationLayout.html", "cl": 50, "ucl": 1, "cal": 51, "tl": 79, "cb": 2, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Management.InstallationPaths", "rp": "ParentalControl.Management_InstallationPaths.html", "cl": 40, "ucl": 1, "cal": 41, "tl": 99, "cb": 20, "tb": 24, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Management.ProcessRunner", "rp": "ParentalControl.Management_ProcessRunner.html", "cl": 32, "ucl": 8, "cal": 40, "tl": 104, "cb": 4, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Management.ServiceStatus", "rp": "ParentalControl.Management_ServiceStatus.html", "cl": 7, "ucl": 0, "cal": 7, "tl": 115, "cb": 6, "tb": 6, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Management.ServiceStatusFile", "rp": "ParentalControl.Management_ServiceStatusFile.html", "cl": 24, "ucl": 0, "cal": 24, "tl": 115, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Management.SystemTools", "rp": "ParentalControl.Management_SystemTools.html", "cl": 10, "ucl": 0, "cal": 10, "tl": 23, "cb": 9, "tb": 10, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Management.TaskSchedulerService", "rp": "ParentalControl.Management_TaskSchedulerService.html", "cl": 63, "ucl": 2, "cal": 65, "tl": 145, "cb": 14, "tb": 16, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Management.SettingsChangedException", "rp": "ParentalControl.Management_SettingsChangedException.html", "cl": 2, "ucl": 0, "cal": 2, "tl": 76, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Management.SystemCommandRunner", "rp": "ParentalControl.Management_SystemCommandRunner.html", "cl": 2, "ucl": 0, "cal": 2, "tl": 26, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Management.SystemTools", "rp": "ParentalControl.Management_SystemTools.html", "cl": 11, "ucl": 3, "cal": 14, "tl": 32, "cb": 10, "tb": 14, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Management.TaskSchedulerService", "rp": "ParentalControl.Management_TaskSchedulerService.html", "cl": 64, "ucl": 2, "cal": 66, "tl": 149, "cb": 14, "tb": 16, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Management.TrackingMaintenanceService", "rp": "ParentalControl.Management_TrackingMaintenanceService.html", "cl": 7, "ucl": 0, "cal": 7, "tl": 38, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Management.TrackingQueryService", "rp": "ParentalControl.Management_TrackingQueryService.html", "cl": 21, "ucl": 0, "cal": 21, "tl": 50, "cb": 8, "tb": 8, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Management.UnixAccounts", "rp": "ParentalControl.Management_UnixAccounts.html", "cl": 25, "ucl": 0, "cal": 25, "tl": 75, "cb": 27, "tb": 30, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Management.UserAccountEntry", "rp": "ParentalControl.Management_UserAccountEntry.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 75, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
     ]},
   {
     "name": "ParentalControl.Tracking",
@@ -373,16 +388,38 @@ var assemblies = [
       { "name": "ParentalControl.Tracking.SQLiteRecoveryService", "rp": "ParentalControl.Tracking_SQLiteRecoveryService.html", "cl": 206, "ucl": 10, "cal": 216, "tl": 398, "cb": 52, "tb": 58, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Tracking.SQLiteTrackingStore", "rp": "ParentalControl.Tracking_SQLiteTrackingStore.html", "cl": 318, "ucl": 4, "cal": 322, "tl": 485, "cb": 36, "tb": 42, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.Tracking.TrackingRecord", "rp": "ParentalControl.Tracking_TrackingRecord.html", "cl": 8, "ucl": 0, "cal": 8, "tl": 12, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.Tracking.TrackingWorker", "rp": "ParentalControl.Tracking_TrackingWorker.html", "cl": 319, "ucl": 67, "cal": 386, "tl": 748, "cb": 93, "tb": 128, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.Tracking.TrackingWorker", "rp": "ParentalControl.Tracking_TrackingWorker.html", "cl": 353, "ucl": 64, "cal": 417, "tl": 805, "cb": 104, "tb": 140, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+    ]},
+  {
+    "name": "ParentalControl.UI.Core",
+    "classes": [
+      { "name": "ParentalControl.UI.BlockedSiteViewModel", "rp": "ParentalControl.UI.Core_BlockedSiteViewModel.html", "cl": 6, "ucl": 2, "cal": 8, "tl": 55, "cb": 0, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.CategoryCatalog", "rp": "ParentalControl.UI.Core_CategoryCatalog.html", "cl": 26, "ucl": 0, "cal": 26, "tl": 72, "cb": 12, "tb": 12, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.CategorySettingViewModel", "rp": "ParentalControl.UI.Core_CategorySettingViewModel.html", "cl": 82, "ucl": 2, "cal": 84, "tl": 202, "cb": 36, "tb": 38, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.CategorySnapshot", "rp": "ParentalControl.UI.Core_CategorySnapshot.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 72, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.DisplayTime", "rp": "ParentalControl.UI.Core_DisplayTime.html", "cl": 12, "ucl": 0, "cal": 12, "tl": 44, "cb": 6, "tb": 6, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.FilterOption", "rp": "ParentalControl.UI.Core_FilterOption.html", "cl": 4, "ucl": 1, "cal": 5, "tl": 55, "cb": 1, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.Localization.UiStrings", "rp": "ParentalControl.UI.Core_UiStrings.html", "cl": 141, "ucl": 8, "cal": 149, "tl": 261, "cb": 50, "tb": 68, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.MainViewModel", "rp": "ParentalControl.UI.Core_MainViewModel.html", "cl": 1480, "ucl": 19, "cal": 1499, "tl": 2822, "cb": 549, "tb": 622, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.MainViewModelServices", "rp": "ParentalControl.UI.Core_MainViewModelServices.html", "cl": 18, "ucl": 0, "cal": 18, "tl": 48, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.RecentBlockItem", "rp": "ParentalControl.UI.Core_RecentBlockItem.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 55, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.RelayCommand", "rp": "ParentalControl.UI.Core_RelayCommand.html", "cl": 29, "ucl": 0, "cal": 29, "tl": 76, "cb": 8, "tb": 8, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.SettingsChange", "rp": "ParentalControl.UI.Core_SettingsChange.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 72, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.SettingsSnapshot", "rp": "ParentalControl.UI.Core_SettingsSnapshot.html", "cl": 36, "ucl": 0, "cal": 36, "tl": 72, "cb": 12, "tb": 12, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.ShippedSettings", "rp": "ParentalControl.UI.Core_ShippedSettings.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 14, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.StartupOptions", "rp": "ParentalControl.UI.Core_StartupOptions.html", "cl": 20, "ucl": 0, "cal": 20, "tl": 42, "cb": 22, "tb": 22, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.TrackingHistoryItem", "rp": "ParentalControl.UI.Core_TrackingHistoryItem.html", "cl": 7, "ucl": 2, "cal": 9, "tl": 55, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.UserAccount", "rp": "ParentalControl.UI.Core_UserAccount.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 67, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.UserAccountViewModel", "rp": "ParentalControl.UI.Core_UserAccountViewModel.html", "cl": 25, "ucl": 0, "cal": 25, "tl": 64, "cb": 10, "tb": 10, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.UserPreferences", "rp": "ParentalControl.UI.Core_UserPreferences.html", "cl": 31, "ucl": 0, "cal": 31, "tl": 74, "cb": 10, "tb": 10, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "System.Text.RegularExpressions.Generated", "rp": "ParentalControl.UI.Core_Generated.html", "cl": 152, "ucl": 28, "cal": 180, "tl": 567, "cb": 77, "tb": 108, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFAEFEF4797F822FFCD1446B307B6044A801FA12529B6AE86CD0C2036FE41ECCE2__CustomNameRegex_0", "rp": "ParentalControl.UI.Core__RegexGenerator_g_FAEFEF47AE86CD0C2036FE41ECCE2__CustomNameRegex_0.html", "cl": 33, "ucl": 4, "cal": 37, "tl": 174, "cb": 19, "tb": 28, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFAEFEF4797F822FFCD1446B307B6044A801FA12529B6AE86CD0C2036FE41ECCE2__DomainNameRegex_1", "rp": "ParentalControl.UI.Core__RegexGenerator_g_FAEFEF47AE86CD0C2036FE41ECCE2__DomainNameRegex_1.html", "cl": 102, "ucl": 14, "cal": 116, "tl": 494, "cb": 56, "tb": 76, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
     ]},
   {
     "name": "ParentalControl.UI.WPF",
     "classes": [
-      { "name": "ParentalControl.UI.WPF.App", "rp": "ParentalControl.UI.WPF_App.html", "cl": 20, "ucl": 58, "cal": 78, "tl": 205, "cb": 22, "tb": 38, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.BlockedSiteViewModel", "rp": "ParentalControl.UI.WPF_BlockedSiteViewModel.html", "cl": 6, "ucl": 2, "cal": 8, "tl": 55, "cb": 0, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.CategoryCatalog", "rp": "ParentalControl.UI.WPF_CategoryCatalog.html", "cl": 26, "ucl": 0, "cal": 26, "tl": 72, "cb": 12, "tb": 12, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.CategorySettingViewModel", "rp": "ParentalControl.UI.WPF_CategorySettingViewModel.html", "cl": 82, "ucl": 2, "cal": 84, "tl": 202, "cb": 36, "tb": 38, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.CategorySnapshot", "rp": "ParentalControl.UI.WPF_CategorySnapshot.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 72, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.App", "rp": "ParentalControl.UI.WPF_App.html", "cl": 0, "ucl": 65, "cal": 65, "tl": 178, "cb": 0, "tb": 18, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.Desktop.ConfirmationDialog", "rp": "ParentalControl.UI.WPF_ConfirmationDialog.html", "cl": 0, "ucl": 33, "cal": 33, "tl": 95, "cb": 0, "tb": 14, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.Desktop.DesktopComposition", "rp": "ParentalControl.UI.WPF_DesktopComposition.html", "cl": 0, "ucl": 15, "cal": 15, "tl": 28, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.Desktop.WindowsDesktopSession", "rp": "ParentalControl.UI.WPF_WindowsDesktopSession.html", "cl": 0, "ucl": 19, "cal": 19, "tl": 48, "cb": 0, "tb": 4, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
@@ -390,30 +427,13 @@ var assemblies = [
       { "name": "ParentalControl.UI.WPF.Desktop.WindowsUserAccounts", "rp": "ParentalControl.UI.WPF_WindowsUserAccounts.html", "cl": 0, "ucl": 40, "cal": 40, "tl": 129, "cb": 0, "tb": 24, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.Desktop.WindowTitleBar", "rp": "ParentalControl.UI.WPF_WindowTitleBar.html", "cl": 0, "ucl": 9, "cal": 9, "tl": 37, "cb": 0, "tb": 8, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.Desktop.WpfUserDialogs", "rp": "ParentalControl.UI.WPF_WpfUserDialogs.html", "cl": 0, "ucl": 42, "cal": 42, "tl": 91, "cb": 0, "tb": 24, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.DisplayTime", "rp": "ParentalControl.UI.WPF_DisplayTime.html", "cl": 12, "ucl": 0, "cal": 12, "tl": 44, "cb": 6, "tb": 6, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.FilterOption", "rp": "ParentalControl.UI.WPF_FilterOption.html", "cl": 4, "ucl": 1, "cal": 5, "tl": 55, "cb": 1, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.IconText", "rp": "ParentalControl.UI.WPF_IconText.html", "cl": 3, "ucl": 1, "cal": 4, "tl": 22, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.LanguageFlagConverter", "rp": "ParentalControl.UI.WPF_LanguageFlagConverter.html", "cl": 9, "ucl": 0, "cal": 9, "tl": 88, "cb": 8, "tb": 8, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.LanguageFlagSourceConverter", "rp": "ParentalControl.UI.WPF_LanguageFlagSourceConverter.html", "cl": 16, "ucl": 6, "cal": 22, "tl": 88, "cb": 10, "tb": 22, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.LanguageNameConverter", "rp": "ParentalControl.UI.WPF_LanguageNameConverter.html", "cl": 6, "ucl": 0, "cal": 6, "tl": 88, "cb": 3, "tb": 10, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.Localization.UiStrings", "rp": "ParentalControl.UI.WPF_UiStrings.html", "cl": 141, "ucl": 11, "cal": 152, "tl": 268, "cb": 50, "tb": 70, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.MainViewModel", "rp": "ParentalControl.UI.WPF_MainViewModel.html", "cl": 1501, "ucl": 19, "cal": 1520, "tl": 2867, "cb": 553, "tb": 628, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.MainViewModelServices", "rp": "ParentalControl.UI.WPF_MainViewModelServices.html", "cl": 18, "ucl": 0, "cal": 18, "tl": 49, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.MainWindow", "rp": "ParentalControl.UI.WPF_MainWindow.html", "cl": 0, "ucl": 41, "cal": 41, "tl": 1095, "cb": 0, "tb": 16, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "ParentalControl.UI.WPF.MainWindow", "rp": "ParentalControl.UI.WPF_MainWindow.html", "cl": 0, "ucl": 41, "cal": 41, "tl": 1096, "cb": 0, "tb": 16, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.PageIndexConverter", "rp": "ParentalControl.UI.WPF_PageIndexConverter.html", "cl": 10, "ucl": 0, "cal": 10, "tl": 64, "cb": 15, "tb": 16, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.RecentBlockItem", "rp": "ParentalControl.UI.WPF_RecentBlockItem.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 55, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.RelayCommand", "rp": "ParentalControl.UI.WPF_RelayCommand.html", "cl": 29, "ucl": 0, "cal": 29, "tl": 76, "cb": 8, "tb": 8, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.SettingsChange", "rp": "ParentalControl.UI.WPF_SettingsChange.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 72, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.SettingsSnapshot", "rp": "ParentalControl.UI.WPF_SettingsSnapshot.html", "cl": 36, "ucl": 0, "cal": 36, "tl": 72, "cb": 12, "tb": 12, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.ShippedSettings", "rp": "ParentalControl.UI.WPF_ShippedSettings.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 15, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.TrackingHistoryItem", "rp": "ParentalControl.UI.WPF_TrackingHistoryItem.html", "cl": 7, "ucl": 2, "cal": 9, "tl": 55, "cb": 2, "tb": 2, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.UserAccount", "rp": "ParentalControl.UI.WPF_UserAccount.html", "cl": 1, "ucl": 0, "cal": 1, "tl": 67, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.UserAccountViewModel", "rp": "ParentalControl.UI.WPF_UserAccountViewModel.html", "cl": 25, "ucl": 0, "cal": 25, "tl": 64, "cb": 10, "tb": 10, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "ParentalControl.UI.WPF.UserPreferences", "rp": "ParentalControl.UI.WPF_UserPreferences.html", "cl": 31, "ucl": 0, "cal": 31, "tl": 75, "cb": 10, "tb": 10, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "ParentalControl.UI.WPF.VisibilityConverter", "rp": "ParentalControl.UI.WPF_VisibilityConverter.html", "cl": 14, "ucl": 0, "cal": 14, "tl": 64, "cb": 15, "tb": 16, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "System.Text.RegularExpressions.Generated", "rp": "ParentalControl.UI.WPF_Generated.html", "cl": 152, "ucl": 28, "cal": 180, "tl": 567, "cb": 77, "tb": 108, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EF6850DA20066453E96F39122110869A5DB1D0F9AA10ED204E39B1D68CBA55DCFD__CustomNameRegex_0", "rp": "ParentalControl.UI.WPF__RegexGenerator_g_F6850DA20D204E39B1D68CBA55DCFD__CustomNameRegex_0.html", "cl": 33, "ucl": 4, "cal": 37, "tl": 174, "cb": 19, "tb": 28, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
-      { "name": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EF6850DA20066453E96F39122110869A5DB1D0F9AA10ED204E39B1D68CBA55DCFD__DomainNameRegex_1", "rp": "ParentalControl.UI.WPF__RegexGenerator_g_F6850DA20D204E39B1D68CBA55DCFD__DomainNameRegex_1.html", "cl": 102, "ucl": 14, "cal": 116, "tl": 494, "cb": 56, "tb": 76, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
     ]},
 ];
 
@@ -428,10 +448,10 @@ var riskHotspotMetrics = [
 
 var riskHotspots = [
   {
-    "assembly": "ParentalControl", "class": "Program", "reportPath": "ParentalControl_Program.html", "methodName": "\u003CMain\u003E$()", "methodShortName": "\u003CMain\u003E$()", "fileIndex": 0, "line": 5,
+    "assembly": "ParentalControl", "class": "Program", "reportPath": "ParentalControl_Program.html", "methodName": "\u003CMain\u003E$()", "methodShortName": "\u003CMain\u003E$()", "fileIndex": 0, "line": 6,
     "metrics": [
-      { "value": 870, "exceeded": true },
-      { "value": 29, "exceeded": true },
+      { "value": 992, "exceeded": true },
+      { "value": 31, "exceeded": true },
     ]},
   {
     "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.Desktop.WindowsUserAccounts", "reportPath": "ParentalControl.UI.WPF_WindowsUserAccounts.html", "methodName": "List()", "methodShortName": "List()", "fileIndex": 0, "line": 31,
@@ -440,13 +460,13 @@ var riskHotspots = [
       { "value": 20, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.App", "reportPath": "ParentalControl.UI.WPF_App.html", "methodName": "OnStartup(System.Windows.StartupEventArgs)", "methodShortName": "OnStartup(...)", "fileIndex": 1, "line": 51,
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.App", "reportPath": "ParentalControl.UI.WPF_App.html", "methodName": "OnStartup(System.Windows.StartupEventArgs)", "methodShortName": "OnStartup(...)", "fileIndex": 1, "line": 16,
     "metrics": [
-      { "value": 210, "exceeded": true },
-      { "value": 14, "exceeded": false },
+      { "value": 272, "exceeded": true },
+      { "value": 16, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl", "class": "ParentalControl.Windows.WindowsRegistration", "reportPath": "ParentalControl_WindowsRegistration.html", "methodName": "OpenProfileForCleanup(System.String)", "methodShortName": "OpenProfileForCleanup(...)", "fileIndex": 0, "line": 183,
+    "assembly": "ParentalControl", "class": "ParentalControl.Windows.WindowsRegistration", "reportPath": "ParentalControl_WindowsRegistration.html", "methodName": "OpenProfileForCleanup(System.String)", "methodShortName": "OpenProfileForCleanup(...)", "fileIndex": 0, "line": 186,
     "metrics": [
       { "value": 110, "exceeded": true },
       { "value": 10, "exceeded": false },
@@ -458,13 +478,13 @@ var riskHotspots = [
       { "value": 10, "exceeded": false },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "System.Text.RegularExpressions.Generated", "reportPath": "ParentalControl.UI.WPF_Generated.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 244,
+    "assembly": "ParentalControl.UI.Core", "class": "System.Text.RegularExpressions.Generated", "reportPath": "ParentalControl.UI.Core_Generated.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 244,
     "metrics": [
       { "value": 77, "exceeded": true },
       { "value": 68, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EF6850DA20066453E96F39122110869A5DB1D0F9AA10ED204E39B1D68CBA55DCFD__DomainNameRegex_1", "reportPath": "ParentalControl.UI.WPF__RegexGenerator_g_F6850DA20D204E39B1D68CBA55DCFD__DomainNameRegex_1.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 244,
+    "assembly": "ParentalControl.UI.Core", "class": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFAEFEF4797F822FFCD1446B307B6044A801FA12529B6AE86CD0C2036FE41ECCE2__DomainNameRegex_1", "reportPath": "ParentalControl.UI.Core__RegexGenerator_g_FAEFEF47AE86CD0C2036FE41ECCE2__DomainNameRegex_1.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 244,
     "metrics": [
       { "value": 77, "exceeded": true },
       { "value": 68, "exceeded": true },
@@ -482,19 +502,19 @@ var riskHotspots = [
       { "value": 36, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl", "class": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFC985E0DABCA0E1753240DFAF9027CE321EC17AE393E269D56F22C194E5640AD4__AccountSid_0", "reportPath": "ParentalControl__RegexGenerator_g_FC985E0DABCA0E17E393E269D56F22C194E5640AD4__AccountSid_0.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 111,
+    "assembly": "ParentalControl", "class": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFA7C4EA4E9EAE6BC4E4911BDF6DAE027F30C2C34B894CA28B1D9B21EF93C26378__AccountSid_0", "reportPath": "ParentalControl__RegexGenerator_g_FA7C4EA4E9EAE6BC4B894CA28B1D9B21EF93C26378__AccountSid_0.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 111,
     "metrics": [
       { "value": 50, "exceeded": true },
       { "value": 36, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl", "class": "ParentalControl.Windows.RegistryUserProfile", "reportPath": "ParentalControl_RegistryUserProfile.html", "methodName": "HasSameSecurity(System.Security.AccessControl.RegistrySecurity,System.Security.AccessControl.RegistrySecurity)", "methodShortName": "HasSameSecurity(...)", "fileIndex": 0, "line": 288,
+    "assembly": "ParentalControl", "class": "ParentalControl.Windows.RegistryUserProfile", "reportPath": "ParentalControl_RegistryUserProfile.html", "methodName": "HasSameSecurity(System.Security.AccessControl.RegistrySecurity,System.Security.AccessControl.RegistrySecurity)", "methodShortName": "HasSameSecurity(...)", "fileIndex": 0, "line": 291,
     "metrics": [
       { "value": 42, "exceeded": true },
       { "value": 6, "exceeded": false },
     ]},
   {
-    "assembly": "ParentalControl", "class": "ParentalControl.Windows.WindowsRegistration", "reportPath": "ParentalControl_WindowsRegistration.html", "methodName": "DeployToProtectedDirectoryAsync()", "methodShortName": "DeployToProtectedDirectoryAsync()", "fileIndex": 0, "line": 296,
+    "assembly": "ParentalControl", "class": "ParentalControl.Windows.WindowsRegistration", "reportPath": "ParentalControl_WindowsRegistration.html", "methodName": "DeployToProtectedDirectoryAsync()", "methodShortName": "DeployToProtectedDirectoryAsync()", "fileIndex": 0, "line": 299,
     "metrics": [
       { "value": 42, "exceeded": true },
       { "value": 6, "exceeded": false },
@@ -524,7 +544,7 @@ var riskHotspots = [
       { "value": 6, "exceeded": false },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.Desktop.WindowsThemeService", "reportPath": "ParentalControl.UI.WPF_WindowsThemeService.html", "methodName": "Apply(ParentalControl.UI.WPF.AppTheme)", "methodShortName": "Apply(...)", "fileIndex": 0, "line": 44,
+    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.Desktop.WindowsThemeService", "reportPath": "ParentalControl.UI.WPF_WindowsThemeService.html", "methodName": "Apply(ParentalControl.UI.AppTheme)", "methodShortName": "Apply(...)", "fileIndex": 0, "line": 44,
     "metrics": [
       { "value": 42, "exceeded": true },
       { "value": 6, "exceeded": false },
@@ -548,9 +568,9 @@ var riskHotspots = [
       { "value": 6, "exceeded": false },
     ]},
   {
-    "assembly": "ParentalControl", "class": "ParentalControl.Windows.RegistryUserProfile", "reportPath": "ParentalControl_RegistryUserProfile.html", "methodName": "Protect(System.String)", "methodShortName": "Protect(...)", "fileIndex": 0, "line": 148,
+    "assembly": "ParentalControl", "class": "ParentalControl.Windows.RegistryUserProfile", "reportPath": "ParentalControl_RegistryUserProfile.html", "methodName": "Protect(System.String)", "methodShortName": "Protect(...)", "fileIndex": 0, "line": 151,
     "metrics": [
-      { "value": 35, "exceeded": true },
+      { "value": 39, "exceeded": true },
       { "value": 8, "exceeded": false },
     ]},
   {
@@ -560,13 +580,13 @@ var riskHotspots = [
       { "value": 22, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl", "class": "ParentalControl.Blocklists.CategoryListDownloader", "reportPath": "ParentalControl_CategoryListDownloader.html", "methodName": "IsDomain(System.String)", "methodShortName": "IsDomain(...)", "fileIndex": 0, "line": 181,
+    "assembly": "ParentalControl", "class": "ParentalControl.Blocklists.CategoryListDownloader", "reportPath": "ParentalControl_CategoryListDownloader.html", "methodName": "IsDomain(System.String)", "methodShortName": "IsDomain(...)", "fileIndex": 0, "line": 178,
     "metrics": [
       { "value": 30, "exceeded": false },
       { "value": 30, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl", "class": "ParentalControl.Blocklists.CategoryListDownloader", "reportPath": "ParentalControl_CategoryListDownloader.html", "methodName": "ParseDomains(System.String)", "methodShortName": "ParseDomains(...)", "fileIndex": 0, "line": 129,
+    "assembly": "ParentalControl", "class": "ParentalControl.Blocklists.CategoryListDownloader", "reportPath": "ParentalControl_CategoryListDownloader.html", "methodName": "ParseDomains(System.String)", "methodShortName": "ParseDomains(...)", "fileIndex": 0, "line": 126,
     "metrics": [
       { "value": 28, "exceeded": false },
       { "value": 28, "exceeded": true },
@@ -584,49 +604,49 @@ var riskHotspots = [
       { "value": 24, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.Localization.UiStrings", "reportPath": "ParentalControl.UI.WPF_UiStrings.html", "methodName": "LoadAppSettings()", "methodShortName": "LoadAppSettings()", "fileIndex": 0, "line": 139,
+    "assembly": "ParentalControl.UI.Core", "class": "ParentalControl.UI.Localization.UiStrings", "reportPath": "ParentalControl.UI.Core_UiStrings.html", "methodName": "LoadAppSettings()", "methodShortName": "LoadAppSettings()", "fileIndex": 0, "line": 132,
     "metrics": [
       { "value": 25, "exceeded": false },
       { "value": 24, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.Localization.UiStrings", "reportPath": "ParentalControl.UI.WPF_UiStrings.html", "methodName": "LoadLocaleFiles()", "methodShortName": "LoadLocaleFiles()", "fileIndex": 0, "line": 196,
+    "assembly": "ParentalControl.UI.Core", "class": "ParentalControl.UI.Localization.UiStrings", "reportPath": "ParentalControl.UI.Core_UiStrings.html", "methodName": "LoadLocaleFiles()", "methodShortName": "LoadLocaleFiles()", "fileIndex": 0, "line": 189,
     "metrics": [
       { "value": 24, "exceeded": false },
       { "value": 24, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "System.Text.RegularExpressions.Generated", "reportPath": "ParentalControl.UI.WPF_Generated.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 133,
+    "assembly": "ParentalControl.UI.Core", "class": "System.Text.RegularExpressions.Generated", "reportPath": "ParentalControl.UI.Core_Generated.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 133,
     "metrics": [
       { "value": 20, "exceeded": false },
       { "value": 20, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EF6850DA20066453E96F39122110869A5DB1D0F9AA10ED204E39B1D68CBA55DCFD__CustomNameRegex_0", "reportPath": "ParentalControl.UI.WPF__RegexGenerator_g_F6850DA20D204E39B1D68CBA55DCFD__CustomNameRegex_0.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 133,
+    "assembly": "ParentalControl.UI.Core", "class": "System.Text.RegularExpressions.Generated.\u003CRegexGenerator_g\u003EFAEFEF4797F822FFCD1446B307B6044A801FA12529B6AE86CD0C2036FE41ECCE2__CustomNameRegex_0", "reportPath": "ParentalControl.UI.Core__RegexGenerator_g_FAEFEF47AE86CD0C2036FE41ECCE2__CustomNameRegex_0.html", "methodName": "TryMatchAtCurrentPosition(System.ReadOnlySpan\u00601\u003CSystem.Char\u003E)", "methodShortName": "TryMatchAtCurrentPosition(...)", "fileIndex": 0, "line": 133,
     "metrics": [
       { "value": 20, "exceeded": false },
       { "value": 20, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.MainViewModel", "reportPath": "ParentalControl.UI.WPF_MainViewModel.html", "methodName": "EscapeCsv(System.String)", "methodShortName": "EscapeCsv(...)", "fileIndex": 2, "line": 525,
+    "assembly": "ParentalControl.UI.Core", "class": "ParentalControl.UI.MainViewModel", "reportPath": "ParentalControl.UI.Core_MainViewModel.html", "methodName": "EscapeCsv(System.String)", "methodShortName": "EscapeCsv(...)", "fileIndex": 2, "line": 524,
     "metrics": [
       { "value": 18, "exceeded": false },
       { "value": 18, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.MainViewModel", "reportPath": "ParentalControl.UI.WPF_MainViewModel.html", "methodName": "get_Item(System.String)", "methodShortName": "get_Item(...)", "fileIndex": 4, "line": 182,
+    "assembly": "ParentalControl.UI.Core", "class": "ParentalControl.UI.MainViewModel", "reportPath": "ParentalControl.UI.Core_MainViewModel.html", "methodName": "get_Item(System.String)", "methodShortName": "get_Item(...)", "fileIndex": 4, "line": 179,
     "metrics": [
       { "value": 18, "exceeded": false },
       { "value": 18, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.UI.WPF", "class": "ParentalControl.UI.WPF.MainViewModel", "reportPath": "ParentalControl.UI.WPF_MainViewModel.html", "methodName": "ConfirmApplyAsync()", "methodShortName": "ConfirmApplyAsync()", "fileIndex": 4, "line": 803,
+    "assembly": "ParentalControl.UI.Core", "class": "ParentalControl.UI.MainViewModel", "reportPath": "ParentalControl.UI.Core_MainViewModel.html", "methodName": "ConfirmApplyAsync()", "methodShortName": "ConfirmApplyAsync()", "fileIndex": 4, "line": 800,
     "metrics": [
       { "value": 18, "exceeded": false },
       { "value": 18, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl", "class": "ParentalControl.Application.BrowserPolicyManager", "reportPath": "ParentalControl_BrowserPolicyManager.html", "methodName": "Check(ParentalControl.Application.BrowserPolicyState,System.String,System.Boolean,System.Boolean)", "methodShortName": "Check(...)", "fileIndex": 0, "line": 80,
+    "assembly": "ParentalControl", "class": "ParentalControl.Application.BrowserPolicyManager", "reportPath": "ParentalControl_BrowserPolicyManager.html", "methodName": "Check(ParentalControl.Application.BrowserPolicyState,System.String,System.Boolean,System.Boolean)", "methodShortName": "Check(...)", "fileIndex": 0, "line": 89,
     "metrics": [
       { "value": 16, "exceeded": false },
       { "value": 16, "exceeded": true },
@@ -638,7 +658,13 @@ var riskHotspots = [
       { "value": 16, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl", "class": "ParentalControl.Application.UserFilterPolicy", "reportPath": "ParentalControl_UserFilterPolicy.html", "methodName": "Decide(ParentalControl.Configuration.UserFilterOptions,System.Collections.Generic.IReadOnlyList\u00601\u003CParentalControl.Windows.UserSession\u003E)", "methodShortName": "Decide(...)", "fileIndex": 0, "line": 13,
+    "assembly": "ParentalControl", "class": "ParentalControl.Application.UserFilterPolicy", "reportPath": "ParentalControl_UserFilterPolicy.html", "methodName": "Decide(ParentalControl.Configuration.UserFilterOptions,System.Collections.Generic.IReadOnlyList\u00601\u003CParentalControl.Platform.UserSession\u003E)", "methodShortName": "Decide(...)", "fileIndex": 0, "line": 13,
+    "metrics": [
+      { "value": 16, "exceeded": false },
+      { "value": 16, "exceeded": true },
+    ]},
+  {
+    "assembly": "ParentalControl.Management", "class": "ParentalControl.Management.UnixAccounts", "reportPath": "ParentalControl.Management_UnixAccounts.html", "methodName": "ParsePasswd(System.String,System.UInt32,System.UInt32)", "methodShortName": "ParsePasswd(...)", "fileIndex": 0, "line": 33,
     "metrics": [
       { "value": 16, "exceeded": false },
       { "value": 16, "exceeded": true },
@@ -650,7 +676,7 @@ var riskHotspots = [
       { "value": 16, "exceeded": true },
     ]},
   {
-    "assembly": "ParentalControl.Tracking", "class": "ParentalControl.Tracking.TrackingWorker", "reportPath": "ParentalControl.Tracking_TrackingWorker.html", "methodName": "HandleTcpClientAsync()", "methodShortName": "HandleTcpClientAsync()", "fileIndex": 0, "line": 650,
+    "assembly": "ParentalControl.Tracking", "class": "ParentalControl.Tracking.TrackingWorker", "reportPath": "ParentalControl.Tracking_TrackingWorker.html", "methodName": "HandleTcpClientAsync()", "methodShortName": "HandleTcpClientAsync()", "fileIndex": 0, "line": 707,
     "metrics": [
       { "value": 21, "exceeded": false },
       { "value": 16, "exceeded": true },

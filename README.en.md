@@ -491,8 +491,19 @@ dotnet build ParentalControl.slnx -c Release
 dotnet test ParentalControl.slnx -c Release
 ```
 
-The `ParentalControl.Tests` project contains xUnit coverage for blocklist parsing,
-hosts/Adblock/wildcard formats, domain normalization, hosts deduplication and SQLite retention.
+The tests are split into three projects:
+
+- `ParentalControl.Tests` runs on Windows, Linux and macOS: blocklists, DNS proxy, SQLite,
+  settings, view model, CLI commands and emulators of the system tools;
+- `ParentalControl.Tests.Windows` covers what only Windows has: the WPF interface, the launcher,
+  the registry, Windows sessions and tools;
+- `ParentalControl.Tests.SAST` checks the production source code.
+
+On Linux and macOS, run the portable tests:
+
+```bash
+dotnet test src/Tests/ParentalControl.Tests.csproj -c Release
+```
 
 ## CLI
 
@@ -545,19 +556,20 @@ exempt accounts too, and the history shows the user of each block.
 
 The solution uses Coverlet/XPlat Cobertura and ReportGenerator. The updated measurement reports:
 
-- 386 passing functional tests;
-- 11 passing SAST tests;
-- 85.4% line coverage and 77.5% branch coverage across all production code;
-- 93.6% line coverage and 84.2% branch coverage excluding non-testable integration code
+- 435 functional tests passing on Windows: 360 portable and 75 Windows-only (3 more portable
+  tests concern Linux or macOS only);
+- 12 passing SAST tests;
+- 85.3% line coverage and 77.3% branch coverage across all production code;
+- 93.7% line coverage and 84.5% branch coverage excluding non-testable integration code
   (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and
   `WindowsRegistration.cs`), as in SonarCloud and Codecov;
 - `MainViewModel`: 98.7%;
 - `SQLiteTrackingStore`: 98.7%;
 - `SQLiteRecoveryService`: 95.3%;
 - `CategoryListDownloader`: 99.1%;
-- `HostsBlocker`: 98.5%;
+- `HostsBlocker`: 98.4%;
 - `DnsMessage`: 93.3%;
-- `TrackingWorker`: 82.6%.
+- `TrackingWorker`: 84.6%.
 
 The complete report and repeatable commands are in
 [docs/README.coverage.en.md](docs/README.coverage.en.md).
@@ -566,7 +578,7 @@ SAST findings and applied fixes are documented in
 
 The solution is considered effectively covered only at or above 80% line coverage and
 80% branch coverage across production source code. Both targets are met on testable code; across
-all production code lines are above 80% while branches are at 77.5%: the remainder requires
+all production code lines are above 80% while branches are at 77.3%: the remainder requires
 Windows integration tests for the installer, firewall, service and WPF windows.
 
 Coverage reports:
@@ -581,15 +593,23 @@ Coverage reports:
 src/
   Application/
   Blocklists/
+  Platform/
   Windows/
 src/Configuration/
 src/Management/
 src/Tracking/
+src/UI.Core/
 src/UI.WPF/
 src/Launcher/
 src/Tests/
+src/Tests.Windows/
 src/Tests.SAST/
 ```
+
+`Platform` holds what the protection asks of the system (the `hosts` file, the DNS cache, the
+signed-in users, the files the installation copies) with the implementations for Windows, Linux
+and macOS; `Windows` holds the code of Windows alone. `UI.Core` holds the view model and the texts
+of the interface without WPF, shared with the interfaces of the other systems.
 
 ## Dependencies
 

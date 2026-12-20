@@ -13,7 +13,7 @@
 ## Ambito
 
 La copertura misura esclusivamente il codice sorgente di produzione. I file sotto
-`src/Tests/` sono esclusi dalla valutazione SAST e dalla valutazione della copertura.
+`src/Tests/`, `src/Tests.Windows/` e `src/Tests.SAST/` sono esclusi dalla valutazione SAST e dalla valutazione della copertura.
 
 ## Risultato minimo accettabile
 
@@ -28,36 +28,41 @@ Il target 80% si applica al codice di produzione, non al numero dei test.
 
 ## Baseline attuale
 
-Misurazione: 2026-12-15.
+Misurazione: 2026-12-20.
 
 | Metrica | Risultato |
 |---|---:|
-| Line coverage | 85,4% |
-| Branch coverage | 77,5% |
-| Linee coperte | 5151 di 6025 |
-| Rami coperti | 1841 di 2374 |
-| Metodi coperti | 913 di 997 (91,5%) |
-| Line coverage senza codice di integrazione | 93,6% |
-| Branch coverage senza codice di integrazione | 84,2% |
-| Test | 386 funzionali + 11 SAST |
+| Line coverage | 85,3% |
+| Branch coverage | 77,3% |
+| Linee coperte | 5383 di 6306 |
+| Rami coperti | 1937 di 2504 |
+| Metodi coperti | 973 di 1061 (91,7%) |
+| Line coverage senza codice di integrazione | 93,7% |
+| Branch coverage senza codice di integrazione | 84,5% |
+| Test | 363 portabili (3 solo per Linux e macOS) + 75 Windows + 12 SAST |
 
 Il codice di integrazione escluso, come in SonarCloud e Codecov, è `Program.cs`
 della CLI e del launcher, `App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/UI.WPF/Desktop/` e
 `WindowsRegistration.cs`.
 Gli adattatori dell'interfaccia collegano solo finestre, dialoghi e processi di Windows: la logica
 è in `MainViewModel` e nelle classi di supporto, verificate dai test. Con le sole esclusioni
-precedenti (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`) la copertura è 89,9% delle
-linee e 80,2% dei rami. Senza il suo `Program.cs`, il launcher della release Full è coperto al
+precedenti (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`) la copertura è 90,0% delle
+linee e 80,6% dei rami. Senza il suo `Program.cs`, il launcher della release Full è coperto al
 93,4%.
 
 | Assembly | Line coverage |
 |---|---:|
-| ParentalControl | 79,6% |
+| ParentalControl | 79,0% |
 | ParentalControl.Configuration | 100,0% |
 | ParentalControl.Launcher | 60,0% |
-| ParentalControl.Management | 99,0% |
-| ParentalControl.Tracking | 92,4% |
-| ParentalControl.UI.WPF | 85,9% |
+| ParentalControl.Management | 95,2% |
+| ParentalControl.Tracking | 92,8% |
+| ParentalControl.UI.Core | 96,5% |
+| ParentalControl.UI.WPF | 16,3% |
+
+`ParentalControl.UI.WPF` contiene ormai solo il collegamento con WPF (finestre, dialoghi,
+convertitori), in gran parte escluso dalla copertura: view model e logica dell'interfaccia sono in
+`ParentalControl.UI.Core`.
 
 | Componente | Line coverage |
 |---|---:|
@@ -66,12 +71,12 @@ linee e 80,2% dei rami. Senza il suo `Program.cs`, il launcher della release Ful
 | SQLiteRecoveryService | 95,3% |
 | BlocklistComposer | 100,0% |
 | CategoryListDownloader | 99,1% |
-| HostsBlocker | 98,5% |
+| HostsBlocker | 98,4% |
 | DnsMessage | 93,3% |
-| TrackingWorker | 82,6% |
+| TrackingWorker | 84,6% |
 
 Il gate 80% è raggiunto sulle linee su tutto il codice di produzione e, escludendo il codice di
-integrazione, anche sui rami; sull'intero codice i rami sono al 77,5%.
+integrazione, anche sui rami; sull'intero codice i rami sono al 77,3%.
 
 ## Report
 

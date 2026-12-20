@@ -81,6 +81,9 @@ Las claves están en `ParentalControl` > `Tracking` de `appsettings.json`, que t
 | `FlushIntervalSeconds` | `30` | Intervalo de escritura, limitado entre 5 y 3600 segundos |
 | `RetentionMaintenanceIntervalHours` | `24` | Intervalo de la retención, al menos 1 hora |
 
+Las rutas predeterminadas están incorporadas en el ejecutable y no aparecen en
+`appsettings.json` hasta que se cambian.
+
 La ruta de la base y la carpeta y el número de copias también se cambian en **Configuración >
 Avanzado** de la interfaz, que solo acepta rutas absolutas; los intervalos, solo en el archivo.
 Los cambios se aplican sin reiniciar la protección. Si cambian la ruta, la carpeta o el número de

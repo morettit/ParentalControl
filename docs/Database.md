@@ -80,6 +80,9 @@ Le chiavi stanno in `ParentalControl` > `Tracking` di `appsettings.json`, che do
 | `FlushIntervalSeconds` | `30` | Intervallo di scrittura, limitato tra 5 e 3600 secondi |
 | `RetentionMaintenanceIntervalHours` | `24` | Intervallo della retention, almeno 1 ora |
 
+I percorsi predefiniti sono incorporati nell'eseguibile e non compaiono in `appsettings.json`
+finché non vengono cambiati.
+
 Percorso del database, cartella e numero dei backup si modificano anche da **Impostazioni >
 Avanzate** nell'interfaccia, che accetta solo percorsi assoluti; gli intervalli solo nel file.
 Le modifiche valgono senza riavviare la protezione. Se cambiano percorso, cartella o numero dei
