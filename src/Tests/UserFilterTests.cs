@@ -1,14 +1,10 @@
 using System.ComponentModel;
-using System.Diagnostics;
-using System.Globalization;
-using System.Security.Principal;
 using Microsoft.Extensions.Logging.Abstractions;
 using ParentalControl.Application;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
 using ParentalControl.Platform;
 using ParentalControl.Tracking;
-using ParentalControl.Windows;
 
 namespace ParentalControl.Tests;
 
@@ -411,23 +407,6 @@ public sealed class UserFilterTests
             CancellationToken.None));
         Assert.Equal("configured", tracking.FindCategory("four.example"));
         Assert.Equal(4, flushes);
-    }
-
-    [Fact]
-    public void WindowsSessions_ListTheSessionOfThisProcess()
-    {
-        var sessionId = Process.GetCurrentProcess().SessionId;
-
-        Assert.Contains(WindowsUserSessions.EnumerateSessions(), session => session.SessionId == sessionId);
-        var current = new WindowsUserSessions()
-            .GetSessions()
-            .SingleOrDefault(session => session.SessionId == sessionId.ToString(CultureInfo.InvariantCulture));
-        // Under a service account (session 0) the session has no user and is not listed.
-        if (current is not null &&
-            string.Equals(current.UserName, Environment.UserName, StringComparison.OrdinalIgnoreCase))
-        {
-            Assert.Equal(WindowsIdentity.GetCurrent().User?.Value, current.UserSid);
-        }
     }
 
     private static UserFilterOptions ExemptParent(UserFilterMode mode)

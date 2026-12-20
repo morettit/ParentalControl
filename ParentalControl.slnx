@@ -8,4 +8,5 @@
   <Project Path="src/UI.WPF/ParentalControl.UI.WPF.csproj" />
   <Project Path="src/Launcher/ParentalControl.Launcher.csproj" />
   <Project Path="src/Tests.SAST/ParentalControl.Tests.SAST.csproj" />
+  <Project Path="src/Tests.Windows/ParentalControl.Tests.Windows.csproj" />
 </Solution>

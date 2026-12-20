@@ -1,13 +1,9 @@
 using System.Buffers.Binary;
-using System.ComponentModel;
 using System.Net;
 using System.Net.Sockets;
-using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Microsoft.Win32;
-using Microsoft.Win32.SafeHandles;
 using ParentalControl.Platform;
 
 namespace ParentalControl.Tests;
@@ -287,6 +283,50 @@ public sealed class OSFactAttribute : FactAttribute
     }
 }
 
+// Skipped when the test runs as root on Linux or macOS: root ignores the permissions that the test
+// takes away.
+public sealed class UnprivilegedFactAttribute : FactAttribute
+{
+    public UnprivilegedFactAttribute()
+    {
+        if (!OperatingSystem.IsWindows() && Environment.IsPrivilegedProcess)
+        {
+            Skip = "Root ignores file permissions.";
+        }
+    }
+}
+
+// A file this user cannot replace until disposed. Windows protects the file itself; on Linux and
+// macOS replacing a file depends on the rights on its folder, as for /etc/parentalcontrol.
+internal sealed class ReadOnlyFile : IDisposable
+{
+    private readonly string _path;
+    private readonly UnixFileMode _folderMode;
+
+    public ReadOnlyFile(string path)
+    {
+        _path = path;
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+        if (!OperatingSystem.IsWindows())
+        {
+            var folder = Path.GetDirectoryName(path)!;
+            _folderMode = File.GetUnixFileMode(folder);
+            File.SetUnixFileMode(
+                folder,
+                _folderMode & ~(UnixFileMode.UserWrite | UnixFileMode.GroupWrite | UnixFileMode.OtherWrite));
+        }
+    }
+
+    public void Dispose()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(Path.GetDirectoryName(_path)!, _folderMode);
+        }
+        File.SetAttributes(_path, FileAttributes.Normal);
+    }
+}
+
 // Clearing the DNS cache as the test decides, never the cache of the computer.
 internal sealed class TestDnsCache(Func<Task> flush) : IDnsCacheFlusher
 {
@@ -312,43 +352,6 @@ internal sealed class FakeSessions(params UserSession[] signedIn) : IUserSession
     {
         return Failure is { } failure ? throw failure : _sessions;
     }
-}
-
-// A registry hive of its own, stored in a temporary file: Windows loads it outside HKEY_USERS
-// and HKEY_LOCAL_MACHINE, so the tests never change the registry of the computer. Keys in such
-// a hive cannot get a security of their own.
-internal sealed class TemporaryRegistryHive : IDisposable
-{
-    private const int AllAccess = 0xF003F;
-    private readonly TemporaryDirectory _directory = new();
-
-    public TemporaryRegistryHive()
-    {
-        var result = RegLoadAppKey(_directory.Combine("registry.hiv"), out var handle, AllAccess, 0, 0);
-        if (result != 0)
-        {
-            throw new Win32Exception(result);
-        }
-        Root = RegistryKey.FromHandle(handle);
-    }
-
-    public RegistryKey Root { get; }
-
-    public void Dispose()
-    {
-        // Windows unloads the hive once its last key is closed.
-        Root.Dispose();
-        _directory.Dispose();
-    }
-
-    [DllImport("advapi32.dll", EntryPoint = "RegLoadAppKeyW", CharSet = CharSet.Unicode)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int RegLoadAppKey(
-        string file,
-        out SafeRegistryHandle key,
-        int desiredAccess,
-        int options,
-        int reserved);
 }
 
 internal static class TestOptionsMonitor

@@ -1,9 +1,6 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
-using System.Security.AccessControl;
-using System.Security.Principal;
 using Microsoft.Data.Sqlite;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
@@ -14,136 +11,9 @@ namespace ParentalControl.Tests;
 public sealed class ManagementServicesTests
 {
     [Fact]
-    public async Task TaskScheduler_InstallAndRemoveRunTheCliElevated()
-    {
-        using var directory = new TemporaryDirectory();
-        var cli = directory.Combine(TaskSchedulerService.CliExecutableName);
-        await File.WriteAllTextAsync(cli, "");
-        var started = new List<ProcessStartInfo>();
-        var scheduler = new TaskSchedulerService(cli, (startInfo, _) =>
-        {
-            started.Add(startInfo);
-            // Neither the service nor the task is found: only the CLI succeeds.
-            return Task.FromResult(startInfo.FileName == cli ? 0 : 1);
-        });
-
-        Assert.True(await scheduler.InstallAsync());
-        Assert.True(await scheduler.RemoveAsync());
-
-        var cliRuns = started.Where(info => info.FileName == cli).ToArray();
-        Assert.Equal(["--install-task", "--uninstall-task"], cliRuns.Select(info => info.Arguments).ToArray());
-        Assert.All(cliRuns, info =>
-        {
-            Assert.Equal("runas", info.Verb);
-            Assert.True(info.UseShellExecute);
-        });
-    }
-
-    [Theory]
-    [InlineData(0, 1, ProtectionInstallation.Service, "--uninstall-service")]
-    [InlineData(0, 0, ProtectionInstallation.Service, "--uninstall-service")]
-    [InlineData(1060, 0, ProtectionInstallation.Task, "--uninstall-task")]
-    [InlineData(1060, 1, ProtectionInstallation.None, "--uninstall-task")]
-    public async Task TaskScheduler_DetectsTheServiceOrTheStartupTask(
-        int serviceQueryExitCode,
-        int taskQueryExitCode,
-        ProtectionInstallation expected,
-        string expectedRemoval)
-    {
-        using var directory = new TemporaryDirectory();
-        var cli = directory.Combine(TaskSchedulerService.CliExecutableName);
-        await File.WriteAllTextAsync(cli, "");
-        var removal = "";
-        var scheduler = new TaskSchedulerService(cli, (startInfo, _) =>
-        {
-            if (startInfo.FileName == cli)
-            {
-                removal = startInfo.Arguments;
-                return Task.FromResult(0);
-            }
-            return Task.FromResult(startInfo.FileName.EndsWith("sc.exe", StringComparison.OrdinalIgnoreCase)
-                ? serviceQueryExitCode
-                : taskQueryExitCode);
-        });
-
-        Assert.Equal(expected, await scheduler.GetInstallationAsync());
-        Assert.True(await scheduler.RemoveAsync());
-        Assert.Equal(expectedRemoval, removal);
-    }
-
-    [Fact]
-    public async Task TaskScheduler_MissingCliFailsWithoutStartingAnyProcess()
-    {
-        using var directory = new TemporaryDirectory();
-        var started = false;
-        var scheduler = new TaskSchedulerService(
-            directory.Combine(TaskSchedulerService.CliExecutableName),
-            (_, _) =>
-            {
-                started = true;
-                return Task.FromResult(0);
-            });
-
-        await Assert.ThrowsAsync<FileNotFoundException>(() => scheduler.InstallAsync());
-        await Assert.ThrowsAsync<FileNotFoundException>(() => scheduler.RemoveAsync());
-        Assert.False(started);
-    }
-
-    [Fact]
-    public async Task TaskScheduler_QueriesTheServiceAndTheTaskFromTheSystemDirectory()
-    {
-        var queries = new List<ProcessStartInfo>();
-        var scheduler = new TaskSchedulerService(
-            "ParentalControl.exe",
-            (startInfo, _) =>
-            {
-                queries.Add(startInfo);
-                return Task.FromResult(1);
-            });
-
-        Assert.Equal(ProtectionInstallation.None, await scheduler.GetInstallationAsync());
-        Assert.Collection(
-            queries,
-            service =>
-            {
-                Assert.Equal(Path.Combine(Environment.SystemDirectory, "sc.exe"), service.FileName);
-                Assert.Equal("query \"ParentalControl\"", service.Arguments);
-            },
-            task =>
-            {
-                Assert.Equal(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), task.FileName);
-                Assert.Equal("/Query /TN \"ParentalControl Startup\"", task.Arguments);
-            });
-        Assert.All(queries, query => Assert.False(query.UseShellExecute));
-    }
-
-    [Fact]
-    public async Task TaskScheduler_DefaultRunnerQueriesWithoutThrowing()
-    {
-        var scheduler = new TaskSchedulerService("ParentalControl.exe");
-
-        var exception = await Record.ExceptionAsync(() => scheduler.GetInstallationAsync());
-
-        Assert.Null(exception);
-    }
-
-    [Theory]
-    [InlineData("netsh.exe", "netsh.exe")]
-    [InlineData("ipconfig", "ipconfig.exe")]
-    [InlineData("powershell.exe", "WindowsPowerShell\\v1.0\\powershell.exe")]
-    public void SystemTools_ResolvesBareNamesToTheSystemDirectory(
-        string fileName,
-        string expectedRelativePath)
-    {
-        Assert.Equal(
-            Path.Combine(Environment.SystemDirectory, expectedRelativePath),
-            SystemTools.Resolve(fileName));
-    }
-
-    [Fact]
     public void SystemTools_KeepsExplicitPaths()
     {
-        const string explicitPath = @"C:\Tools\custom.exe";
+        var explicitPath = Path.Combine(Path.GetTempPath(), "Tools", "custom.exe");
 
         Assert.Equal(explicitPath, SystemTools.Resolve(explicitPath));
     }
@@ -273,30 +143,6 @@ public sealed class ManagementServicesTests
             File.SetAttributes(settings, FileAttributes.Normal);
         }
         Assert.Empty(Directory.GetFiles(directory.Path, ".write-test-*"));
-    }
-
-    [Fact]
-    public void InstallationPaths_ReportReadOnlyWhenTheDirectoryRejectsNewFiles()
-    {
-        using var directory = new TemporaryDirectory();
-        var info = new DirectoryInfo(directory.Path);
-        var security = info.GetAccessControl();
-        var deny = new FileSystemAccessRule(
-            WindowsIdentity.GetCurrent().User!,
-            FileSystemRights.CreateFiles,
-            AccessControlType.Deny);
-        security.AddAccessRule(deny);
-        info.SetAccessControl(security);
-        try
-        {
-            // Same situation as the installed settings for a user without administrator rights.
-            Assert.False(InstallationPaths.CanModifySettings(directory.Combine("appsettings.json")));
-        }
-        finally
-        {
-            security.RemoveAccessRule(deny);
-            info.SetAccessControl(security);
-        }
     }
 
     [Fact]

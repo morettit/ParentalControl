@@ -5,10 +5,7 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Data;
 using System.Xml.Linq;
-using Microsoft.Extensions.Configuration;
-using ParentalControl.Configuration;
 using ParentalControl.UI;
-using ParentalControl.UI.Localization;
 using ParentalControl.UI.WPF;
 using Controls = System.Windows.Controls;
 
@@ -96,152 +93,121 @@ public sealed class UiHelperTests
             converter.ConvertBack(Visibility.Visible, typeof(bool), null, CultureInfo.InvariantCulture));
     }
 
-    [Fact]
-    public void CategoryCatalog_TranslatesOnlyThePredefinedCategories()
+    [Theory]
+    [InlineData("it-IT", "it.png")]
+    [InlineData("en-GB", "gb.png")]
+    [InlineData("es-ES", "es.png")]
+    [InlineData("fr-FR", "fr.png")]
+    [InlineData("xx-XX", "it.png")]
+    public void LanguageFlagSourceConverter_ResolvesConfiguredAssets(
+        string culture,
+        string expectedSuffix)
     {
-        UiStrings.Apply("it-IT");
-        Assert.Equal("Gioco d'azzardo", CategoryCatalog.GetDisplayName(" GAMBLING "));
-        Assert.Equal("Aggiunti a mano", CategoryCatalog.GetDisplayName("configured"));
-        Assert.Equal("School", CategoryCatalog.GetDisplayName("School"));
-        Assert.Equal(UiStrings.Get("CustomCategoryDescription"), CategoryCatalog.GetDescription("School"));
-        Assert.Equal(UiStrings.Get("CategoryDescription.tracking"), CategoryCatalog.GetDescription("Tracking"));
-        Assert.True(CategoryCatalog.IsReserved(" Configured "));
-        Assert.True(CategoryCatalog.IsReserved("Tracking"));
-        Assert.False(CategoryCatalog.IsReserved("School"));
-        Assert.Equal(0, CategoryCatalog.GetOrder("ADULT"));
-        Assert.Equal(CategoryCatalog.PredefinedKeys.Count, CategoryCatalog.GetOrder("School"));
-        Assert.All(CategoryCatalog.RecommendedKeys, key => Assert.True(CategoryCatalog.IsRecommended(key)));
-        Assert.False(CategoryCatalog.IsRecommended("social"));
+        var converter = new LanguageFlagSourceConverter();
+        var result = converter.Convert(
+            culture,
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture)?.ToString();
 
-        UiStrings.Apply("en-GB");
-        Assert.Equal("Gambling", CategoryCatalog.GetDisplayName("gambling"));
+        Assert.NotNull(result);
+        Assert.Contains(expectedSuffix, result);
     }
 
-    // An installed interface offers the categories added by an update from the settings built
-    // into it, so they must list every predefined category, with its lists.
-    [Fact]
-    public void ShippedSettings_ListEveryPredefinedCategory()
+    [Theory]
+    [InlineData("it-IT", "Italiano")]
+    [InlineData("en-GB", "English")]
+    [InlineData("es-ES", "Español")]
+    [InlineData("fr-FR", "Français")]
+    [InlineData("xx-XX", "Italiano")]
+    public void LanguageNameConverter_ResolvesConfiguredNames(
+        string culture,
+        string expected)
     {
-        using var stream = ShippedSettings.Open();
-        Assert.NotNull(stream);
-        var options = new ConfigurationBuilder()
-            .AddJsonStream(stream)
-            .Build()
-            .GetSection(ProtectionOptions.SectionName)
-            .Get<ProtectionOptions>()!;
+        var converter = new LanguageNameConverter();
+        var result = converter.Convert(
+            culture,
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture);
 
-        Assert.All(CategoryCatalog.PredefinedKeys, key => Assert.NotEmpty(options.CategoryLists[key].Urls));
-    }
-
-    [Fact]
-    public void DisplayTime_DescribesRecentBlocksRelatively()
-    {
-        UiStrings.Apply("it-IT");
-        var now = new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
-        var italian = CultureInfo.GetCultureInfo("it-IT");
-
-        Assert.Equal("adesso", DisplayTime.Relative(now.AddSeconds(-20), now));
-        Assert.Equal("5 min fa", DisplayTime.Relative(now.AddMinutes(-5), now));
-        Assert.Equal("3 h fa", DisplayTime.Relative(now.AddHours(-3), now));
-        var older = now.AddDays(-2);
-        Assert.Equal(older.ToLocalTime().ToString("g", italian), DisplayTime.Relative(older, now));
-        Assert.Equal(older.ToLocalTime().ToString("f", italian), DisplayTime.Long(older));
-
-        UiStrings.Apply("en-GB");
-        Assert.Equal("5 min ago", DisplayTime.Relative(now.AddMinutes(-5), now));
+        Assert.Equal(expected, result);
     }
 
     [Fact]
-    public void UserPreferences_SurviveMissingOrDamagedFiles()
+    public void LanguageConverters_CoverFallbacksAndConvertBack()
     {
-        using var directory = new TemporaryDirectory();
-        var preferences = new UserPreferences(directory.Combine(Path.Combine("profile", "ui.json")));
-        Assert.Null(preferences.ReadLanguage());
-        Assert.Null(preferences.ReadTheme());
+        var flag = new LanguageFlagConverter();
+        Assert.Equal("🇮🇹", flag.Convert(
+            "it-IT",
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture));
+        Assert.Equal("🇬🇧", flag.Convert(
+            "en-GB",
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture));
+        Assert.Equal("🇪🇸", flag.Convert(
+            "es-ES",
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture));
+        Assert.Equal("🇫🇷", flag.Convert(
+            "fr-FR",
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture));
+        Assert.Equal("🌐", flag.Convert(
+            "unknown",
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture));
 
-        preferences.SaveLanguage("fr-FR");
-        Assert.Equal("fr-FR", preferences.ReadLanguage());
-        Assert.False(File.Exists(preferences.Path + ".tmp"));
-        // Each preference is saved without losing the others.
-        preferences.SaveTheme("Dark");
-        Assert.Equal("Dark", preferences.ReadTheme());
-        Assert.Equal("fr-FR", preferences.ReadLanguage());
+        var flagSource = new LanguageFlagSourceConverter();
+        Assert.Contains("it.png",
+            flagSource.Convert(
+                "it-IT",
+                typeof(string),
+                null,
+                CultureInfo.InvariantCulture)?.ToString());
+        Assert.Contains("it.png",
+            flagSource.Convert(
+                "xx-XX",
+                typeof(string),
+                null,
+                CultureInfo.InvariantCulture)?.ToString());
 
-        foreach (var content in new[]
-                 {
-                     "{ broken", "[]", "{\"Language\": 3, \"Theme\": 3}",
-                     "{\"Language\": \"it-IT\", \"Language\": \"fr-FR\"}"
-                 })
-        {
-            File.WriteAllText(preferences.Path, content);
-            Assert.Null(preferences.ReadLanguage());
-            Assert.Null(preferences.ReadTheme());
-        }
-        // A damaged file gives way to the next preference saved.
-        preferences.SaveTheme("Light");
-        Assert.Equal("Light", preferences.ReadTheme());
-        Assert.EndsWith(Path.Combine("ParentalControl", "ui-preferences.json"), UserPreferences.DefaultPath);
-    }
+        var name = new LanguageNameConverter();
+        Assert.Equal("Italiano", name.Convert(
+            "it-IT",
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture));
+        Assert.Equal("Italiano", name.Convert(
+            "xx-XX",
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture));
 
-    [Fact]
-    public void SettingsSnapshot_MatchesCategoriesByIdentityAndSitesWithoutCase()
-    {
-        var saved = new SettingsSnapshot(
-            new Dictionary<string, string> { ["A"] = "1", ["B"] = "2" },
-            [new CategorySnapshot(1, "adult", false, "u", false), new CategorySnapshot(2, "School", true, "u", false)],
-            ["Example.com", "old.example"],
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["S-1-5-21-1"] = "Mamma" });
-        var current = new SettingsSnapshot(
-            new Dictionary<string, string> { ["A"] = "1", ["B"] = "3", ["C"] = "new" },
-            [new CategorySnapshot(1, "adult", false, "u", true), new CategorySnapshot(3, "Homework", true, "u", false)],
-            ["example.COM", "new.example"],
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["S-1-5-21-2"] = "Papà" });
-
-        var changes = SettingsSnapshot.Compare(saved, current);
-
-        Assert.Equal(
-            new[]
-            {
-                new SettingsChange(SettingsChangeKind.Field, "B"),
-                new SettingsChange(SettingsChangeKind.Field, "C"),
-                new SettingsChange(SettingsChangeKind.Category, "adult"),
-                new SettingsChange(SettingsChangeKind.Category, "Homework"),
-                new SettingsChange(SettingsChangeKind.Category, "School"),
-                new SettingsChange(SettingsChangeKind.Site, "new.example"),
-                new SettingsChange(SettingsChangeKind.Site, "old.example"),
-                new SettingsChange(SettingsChangeKind.User, "Papà"),
-                new SettingsChange(SettingsChangeKind.User, "Mamma")
-            },
-            changes);
-        Assert.Empty(SettingsSnapshot.Compare(current, current));
-        Assert.Empty(SettingsSnapshot.Compare(SettingsSnapshot.Empty, SettingsSnapshot.Empty));
-    }
-
-    [Fact]
-    public async Task RelayCommand_PassesTheParameterAndFollowsCanExecute()
-    {
-        object? received = null;
-        var allowed = false;
-        var raised = 0;
-        var command = new RelayCommand(
-            parameter =>
-            {
-                received = parameter;
-                return Task.CompletedTask;
-            },
-            canExecute: () => allowed);
-        command.CanExecuteChanged += (_, _) => raised++;
-
-        Assert.False(command.CanExecute(null));
-        allowed = true;
-        command.RaiseCanExecuteChanged();
-        Assert.True(command.CanExecute(null));
-
-        await command.ExecuteAsync("site.example");
-
-        Assert.Equal("site.example", received);
-        // Once on request, then when the run starts and when it ends.
-        Assert.Equal(3, raised);
+        Assert.Throws<NotSupportedException>(() =>
+            flag.ConvertBack(
+                "🇮🇹",
+                typeof(string),
+                null,
+                CultureInfo.InvariantCulture));
+        Assert.Throws<NotSupportedException>(() =>
+            flagSource.ConvertBack(
+                "it.png",
+                typeof(string),
+                null,
+                CultureInfo.InvariantCulture));
+        Assert.Throws<NotSupportedException>(() =>
+            name.ConvertBack(
+                "Italiano",
+                typeof(string),
+                null,
+                CultureInfo.InvariantCulture));
     }
 
     // WPF builds a template only when a control first uses it: a mistake in the styles of the

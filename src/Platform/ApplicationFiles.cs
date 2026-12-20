@@ -55,7 +55,7 @@ public static class ApplicationFiles
 
         return Path.Combine(
             destination,
-            multiFile ? Path.GetFileName(executable) : TaskSchedulerService.CliExecutableName);
+            multiFile ? Path.GetFileName(executable) : InstallationLayout.Current.CliExecutableName);
     }
 
     // Files written at runtime next to the settings (service status, record of the browser
@@ -78,7 +78,7 @@ public static class ApplicationFiles
     {
         return File.Exists(Path.Combine(
             sourceDirectory,
-            Path.ChangeExtension(TaskSchedulerService.CliExecutableName, ".dll")));
+            Path.ChangeExtension(InstallationLayout.Current.CliExecutableName, ".dll")));
     }
 
     private static List<(string Source, string RelativePath)> SelectFolder(string sourceDirectory)
@@ -96,7 +96,7 @@ public static class ApplicationFiles
     {
         var files = new List<(string Source, string RelativePath)>
         {
-            (executable, TaskSchedulerService.CliExecutableName)
+            (executable, InstallationLayout.Current.CliExecutableName)
         };
         // The interface of macOS is an application bundle of its own.
         if (InstallationLayout.Current.InterfaceExecutableName is { } interfaceName &&

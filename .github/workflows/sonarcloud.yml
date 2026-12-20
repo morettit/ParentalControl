@@ -51,7 +51,7 @@ jobs:
             /d:sonar.host.url="https://sonarcloud.io" `
             /d:sonar.token="$env:SONAR_TOKEN" `
             /d:sonar.cs.opencover.reportsPaths="TestResults/sonar/**/coverage.opencover.xml" `
-            /d:sonar.coverage.exclusions="src/Application/Program.cs,src/Launcher/Program.cs,src/UI.WPF/App.xaml.cs,src/UI.WPF/MainWindow.xaml.cs,src/UI.WPF/Desktop/**,src/Windows/WindowsRegistration.cs,src/Tests/**,src/Tests.SAST/**,docs/**,scripts/**,.github/**" `
+            /d:sonar.coverage.exclusions="src/Application/Program.cs,src/Launcher/Program.cs,src/UI.WPF/App.xaml.cs,src/UI.WPF/MainWindow.xaml.cs,src/UI.WPF/Desktop/**,src/Windows/WindowsRegistration.cs,src/Tests/**,src/Tests.SAST/**,src/Tests.Windows/**,docs/**,scripts/**,.github/**" `
             /d:sonar.exclusions="docs/coverage/**,**/bin/**,**/obj/**"
 
       - name: Restore
@@ -62,6 +62,9 @@ jobs:
 
       - name: Functional tests with OpenCover
         run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --settings coverage.opencover.runsettings --results-directory TestResults/sonar
+
+      - name: Windows tests with OpenCover
+        run: dotnet test src/Tests.Windows/ParentalControl.Tests.Windows.csproj --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --settings coverage.opencover.runsettings --results-directory TestResults/sonar
 
       - name: SAST tests
         run: dotnet test src/Tests.SAST/ParentalControl.Tests.SAST.csproj --configuration Release --no-build --verbosity normal

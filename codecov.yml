@@ -18,6 +18,7 @@ ignore:
   - "src/Windows/WindowsRegistration.cs"
   - "src/Tests/**"
   - "src/Tests.SAST/**"
+  - "src/Tests.Windows/**"
   - "scripts/**"
   - ".github/**"
   - "docs/**"

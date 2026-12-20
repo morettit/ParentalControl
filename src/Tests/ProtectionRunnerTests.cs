@@ -45,7 +45,9 @@ public sealed class ProtectionRunnerTests
         Assert.Contains("No blocked domains", error);
     }
 
-    [Fact]
+    // Only Windows refuses a file that another program keeps open without sharing it: the locks
+    // of Linux and macOS are advisory, and the repair goes ahead.
+    [OSFact("windows")]
     public async Task RepairDatabase_ReportsALockedDatabaseInsteadOfCrashing()
     {
         using var directory = new TemporaryDirectory();

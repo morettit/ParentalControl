@@ -33,23 +33,28 @@ jobs:
       - name: Functional tests
         run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --results-directory TestResults/coverage
 
+      - name: Windows tests
+        run: dotnet test src/Tests.Windows/ParentalControl.Tests.Windows.csproj --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --results-directory TestResults/coverage
+
       - name: SAST tests
         run: dotnet test src/Tests.SAST/ParentalControl.Tests.SAST.csproj --configuration Release --no-build --verbosity normal
 
-      - name: Prepare Cobertura report
+      # One report for each test project: Codecov merges them.
+      - name: Prepare Cobertura reports
+        id: coverage
         shell: pwsh
         run: |
-          $report = Get-ChildItem -Path TestResults/coverage -Filter coverage.cobertura.xml -Recurse | Select-Object -First 1
-          if (-not $report) {
-            throw "Cobertura report was not generated"
+          $reports = @(Get-ChildItem -Path TestResults/coverage -Filter coverage.cobertura.xml -Recurse)
+          if ($reports.Count -ne 2) {
+            throw "Expected the Cobertura reports of the two functional test projects, found $($reports.Count)"
           }
-          Copy-Item -Path $report.FullName -Destination coverage.cobertura.xml -Force
+          "files=$($reports.FullName -join ',')" >> $env:GITHUB_OUTPUT
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./coverage.cobertura.xml
+          files: ${{ steps.coverage.outputs.files }}
           fail_ci_if_error: true
           disable_search: false
           verbose: true

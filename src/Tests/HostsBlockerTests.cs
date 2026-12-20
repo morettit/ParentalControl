@@ -1,4 +1,3 @@
-using Xunit;
 using Microsoft.Extensions.Logging.Abstractions;
 using ParentalControl.Platform;
 

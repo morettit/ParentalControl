@@ -216,14 +216,14 @@ public sealed class MainViewModelTests
         Assert.Equal(content, File.ReadAllText(harness.SettingsPath));
     }
 
-    [Fact]
+    [UnprivilegedFact]
     public async Task Save_ExplainsThatTheFileRequiresAdministratorRights()
     {
         using var harness = new ViewModelHarness();
         var original = File.ReadAllText(harness.SettingsPath);
         var viewModel = harness.Create();
         viewModel.RefreshIntervalText = "30";
-        File.SetAttributes(harness.SettingsPath, FileAttributes.ReadOnly);
+        using var readOnly = new ReadOnlyFile(harness.SettingsPath);
 
         await viewModel.SaveSettingsCommand.ExecuteAsync();
 
@@ -1646,8 +1646,8 @@ public sealed class MainViewModelTests
         Assert.Equal("Tutti gli utenti, Giulia, Marco", string.Join(", ", viewModel.HistoryUserOptions.Select(option => option.DisplayName)));
         Assert.Equal("Marco", viewModel.History[0].UserText);
         Assert.Equal(original, File.ReadAllText(harness.SettingsPath));
-        Assert.Equal(Path.Combine(InstallationPaths.ProtectedDirectory, "appsettings.json"), viewModel.SettingsPath);
-        Assert.StartsWith(@"C:\ProgramData\ParentalControl\data\tracking.db · 2,3 MB · ", viewModel.DatabaseInfoText);
+        Assert.Equal(Path.Combine(InstallationLayout.Current.SettingsDirectory, "appsettings.json"), viewModel.SettingsPath);
+        Assert.StartsWith(new TrackingOptions().DatabasePath + " · 2,3 MB · ", viewModel.DatabaseInfoText);
 
         var protection = harness.Create();
         protection.EnterCaptureMode((int)AppPage.Protection, expandAdvanced: false, withPendingChange: true);

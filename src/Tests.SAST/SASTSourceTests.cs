@@ -140,6 +140,9 @@ public sealed class SASTSourceTests
                 $"{Path.DirectorySeparatorChar}Tests.SAST{Path.DirectorySeparatorChar}",
                 StringComparison.OrdinalIgnoreCase))
             .Where(path => !path.Contains(
+                $"{Path.DirectorySeparatorChar}Tests.Windows{Path.DirectorySeparatorChar}",
+                StringComparison.OrdinalIgnoreCase))
+            .Where(path => !path.Contains(
                 $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}",
                 StringComparison.OrdinalIgnoreCase))
             .Where(path => !path.Contains(
