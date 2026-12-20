@@ -9,6 +9,31 @@ public interface IDnsCacheFlusher
     Task FlushAsync();
 }
 
+// Sends the DNS queries of the computer to the local filter, and undoes it: on Windows the network
+// adapters ask 127.0.0.1, with firewall rules for the filter; on Linux a table of nftables
+// redirects the queries; on macOS every network service gets 127.0.0.1 as its server.
+public interface ISystemDnsRedirect
+{
+    Task ApplyAsync(TrackingOptions tracking, CancellationToken cancellationToken = default);
+
+    Task RemoveAsync(CancellationToken cancellationToken = default);
+}
+
+// Starts the protection with the computer: a Windows service or startup task, a systemd unit, a
+// launchd daemon. Registering does not start it, so that the DNS can be redirected in between,
+// as the installation of Windows has always done.
+public interface IServiceRegistrar
+{
+    Task<ProtectionInstallation> GetInstallationAsync(CancellationToken cancellationToken = default);
+
+    Task RegisterAsync(string executable, CancellationToken cancellationToken = default);
+
+    Task StartAsync(CancellationToken cancellationToken = default);
+
+    // Stops the protection and removes it from the startup of the computer.
+    Task UninstallAsync(CancellationToken cancellationToken = default);
+}
+
 // Turns off the secure DNS of the browsers for the filtered accounts and reports where it is in
 // force, for status.json.
 public interface IBrowserPolicyEnforcer

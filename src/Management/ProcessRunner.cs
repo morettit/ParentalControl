@@ -26,6 +26,17 @@ public static class ProcessRunner
         return EnsureSuccess(fileName, await RunAsync(startInfo, CancellationToken.None));
     }
 
+    // The exit code and both outputs of a whole Windows command line, whatever the exit code.
+    public static Task<CommandResult> ExecuteAsync(
+        string fileName,
+        string arguments,
+        CancellationToken cancellationToken = default)
+    {
+        var startInfo = CreateStartInfo(fileName);
+        startInfo.Arguments = arguments;
+        return RunAsync(startInfo, cancellationToken);
+    }
+
     public static async Task TryRunAsync(
         string fileName,
         IReadOnlyList<string> arguments,
