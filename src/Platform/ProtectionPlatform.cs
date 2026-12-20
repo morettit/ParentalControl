@@ -45,11 +45,16 @@ public static class ProtectionPlatform
     {
         services.AddSingleton<IUserSessionSource>(_ => new LogindUserSessions());
         services.AddSingleton<ISystemDnsRedirect>(new NftablesDnsRedirect(SystemCommandRunner.Instance, stateDirectory));
-        // The table goes back at every start of the service; a protection started by hand from
-        // a terminal leaves the DNS of the computer alone.
+        // The table and the browser policies go back at every start of the service; a protection
+        // started by hand from a terminal leaves the computer alone.
         if (SystemdHelpers.IsSystemdService())
         {
             services.AddHostedService<DnsRedirectWorker>();
+            services.AddSingleton<IBrowserPolicyEnforcer>(provider => new LinuxBrowserPolicies(
+                "/",
+                Path.Combine(stateDirectory, BrowserPolicyStateFile.FileName),
+                provider.GetRequiredService<ILogger<LinuxBrowserPolicies>>()));
+            services.AddHostedService<BrowserPolicyMonitor>();
         }
         services.AddSystemd();
     }

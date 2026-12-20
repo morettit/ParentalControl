@@ -84,6 +84,9 @@ if [ -e "/etc/systemd/system/$UNIT" ] || [ -e "/usr/lib/systemd/system/$UNIT" ] 
 fi
 id "$KID" > /dev/null 2>&1 || useradd --create-home "$KID"
 HOSTS_BEFORE="$(cat /etc/hosts)"
+FIREFOX=/etc/firefox/policies/policies.json
+CHROME=/etc/opt/chrome/policies/managed/parentalcontrol.json
+FIREFOX_BEFORE="$(cat "$FIREFOX" 2>/dev/null)"
 BEFORE="$(first_address as_kid "${DIG[@]}" @1.1.1.1 "$BLOCKED" A)"
 record kid_before INFO "$BLOCKED → ${BEFORE:-no answer}"
 
@@ -150,6 +153,17 @@ fi
 check status_written python3 -c "import json, sys; status = json.load(open('$STATUS')); sys.exit(0 if status.get('BlockedDomains', 0) >= 1 else 1)"
 check status_readable_by_all test "$(stat -c %a "$STATUS")" = 644
 
+# The browsers lose their secure DNS: a file in the managed folder of the Chromium browsers and
+# DNSOverHTTPS in the policies of Firefox, both readable by every account.
+for _ in $(seq 20); do
+    [ -f "$CHROME" ] && grep -q DNSOverHTTPS "$FIREFOX" 2>/dev/null && break
+    sleep 1
+done
+check chrome_policy grep -q '"DnsOverHttpsMode": "off"' "$CHROME"
+check firefox_policy python3 -c "import json, sys; p = json.load(open('$FIREFOX'))['policies']['DNSOverHTTPS']; sys.exit(0 if p == {'Enabled': False, 'Locked': True} else 1)"
+check policies_readable_by_all test "$(stat -c %a "$CHROME")" = 644
+check status_lists_browsers python3 -c "import json, sys; status = json.load(open('$STATUS')); sys.exit(0 if 'BrowserPolicies' in status else 1)"
+
 # As after a restart of the computer, the table is gone: the service loads it again.
 capture nft delete table inet parentalcontrol > /dev/null
 capture systemctl restart "$UNIT" > /dev/null
@@ -186,6 +200,13 @@ if [ "$(cat /etc/hosts)" = "$HOSTS_BEFORE" ]; then
     record hosts_as_before PASS "/etc/hosts as before the installation"
 else
     record hosts_as_before FAIL "/etc/hosts changed"
+fi
+check_not chrome_policy_after test -e "$CHROME"
+if [ -z "$FIREFOX_BEFORE" ]; then
+    check_not firefox_policy_after test -e "$FIREFOX"
+else
+    printf '%s' "$FIREFOX_BEFORE" > "$OUT/firefox-before.json"
+    check firefox_policies_as_before python3 -c "import json, sys; sys.exit(0 if json.load(open('$OUT/firefox-before.json')) == json.load(open('$FIREFOX')) else 1)"
 fi
 
 log ""

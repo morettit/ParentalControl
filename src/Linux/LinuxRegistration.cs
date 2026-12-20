@@ -1,4 +1,6 @@
 using System.Runtime.Versioning;
+using Microsoft.Extensions.Logging.Abstractions;
+using ParentalControl.Application;
 using ParentalControl.Management;
 using ParentalControl.Platform;
 
@@ -61,6 +63,10 @@ public static class LinuxRegistration
             Probe = new DnsProbe(TimeSpan.FromSeconds(2)),
             OpenDefaultSettings = () => typeof(LinuxRegistration).Assembly
                 .GetManifestResourceStream("ParentalControl.appsettings.json"),
+            RemoveBrowserPolicies = () => new LinuxBrowserPolicies(
+                "/",
+                Path.Combine(layout.StateDirectory, BrowserPolicyStateFile.FileName),
+                NullLogger<LinuxBrowserPolicies>.Instance).RemoveAll(),
             RemoveHostsEntries = () => HostsBlocker.RemoveAsync()
         };
     }
