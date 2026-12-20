@@ -253,7 +253,7 @@ for name in $(cat "$LISTS"/gambling-*.txt 2>/dev/null | sed 's/#.*//' | awk 'NF 
         break
     fi
 done
-record category_name INFO "${CATEGORY_NAME:-none found} from $(ls "$LISTS"/gambling-*.txt 2>/dev/null | wc -l) gambling lists"
+record category_name INFO "${CATEGORY_NAME:-none found} from $(find "$LISTS" -name 'gambling-*.txt' 2>/dev/null | wc -l) gambling lists"
 
 # The child at the computer: every block applies, through the filter and through the system.
 expect kid_blocked_name blocked "$KID" "$BLOCKED" dig_as
@@ -308,20 +308,38 @@ capture as_user "$ADMIN" python3 -m venv "$VENV" > /dev/null
 capture as_user "$ADMIN" "$VENV/bin/pip" install --quiet selenium > /dev/null
 chmod 666 "$RESULTS"
 browser() { as_user "$ADMIN" "$VENV/bin/python" "$HERE/browser_policies.py" "$RESULTS" "$@" >> "$TRANSCRIPT" 2>&1; }
+# The images install the browsers of the external stores only when the store answers in time
+# (user-data): a browser this system should have is reported when it is missing.
+missing() { record "$1" SKIP "not installed in this VM"; }
 if [ -x /snap/firefox/current/usr/lib/firefox/firefox ]; then
     browser firefox firefox_snap /snap/firefox/current/usr/lib/firefox/firefox /snap/bin/firefox.geckodriver
+elif command -v snap > /dev/null; then
+    missing firefox_snap
 fi
+system_firefox=""
 for firefox in /usr/lib64/firefox/firefox /usr/lib/firefox/firefox; do
     if [ -x "$firefox" ]; then
-        browser firefox firefox_system "$firefox"
+        system_firefox="$firefox"
         break
     fi
 done
+if [ -n "$system_firefox" ]; then
+    browser firefox firefox_system "$system_firefox"
+elif ! command -v snap > /dev/null; then
+    missing firefox_system
+fi
 if [ -x /snap/chromium/current/usr/lib/chromium-browser/chrome ]; then
     browser chromium chromium_snap strict chrome /snap/chromium/current/usr/lib/chromium-browser/chrome /snap/bin/chromium.chromedriver
+elif command -v snap > /dev/null; then
+    missing chromium_snap
 fi
 if [ -x /opt/google/chrome/chrome ]; then
     browser chromium chrome strict chrome /opt/google/chrome/chrome
+else
+    missing chrome
+fi
+if [ ! -d "/var/lib/flatpak/app/$FLATPAK_FIREFOX" ] && command -v flatpak > /dev/null; then
+    missing firefox_flatpak
 fi
 if [ -d "/var/lib/flatpak/app/$FLATPAK_FIREFOX" ]; then
     # The Flatpak runs in its sandbox: the check joins it through the Marionette port. Firefox gives
