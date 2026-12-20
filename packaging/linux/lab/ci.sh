@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The Linux lab on GitHub runners (M29): whole Ubuntu VMs, with what the WSL lab lacks:
 # systemd-resolved in front of the DNS, AppArmor for the snaps, the browsers of the runner image.
-# Usage, as the runner user (sudo without a password): ci.sh <all|nftables|wal|browser|ui> <results directory>
+# Usage, as the runner user (sudo without a password): ci.sh <all|nftables|wal|browser|ui|tools> <results directory>
+# Several scenarios in quotes run one after the other, for example "nftables tools".
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SHARED="$(cd "$HERE/../../lab" && pwd)"
@@ -20,6 +21,10 @@ for scenario in $SCENARIOS; do
         nftables)
             sudo apt-get install -y -qq nftables bind9-dnsutils > /dev/null
             sudo bash "$HERE/f0_nftables.sh" "$SHARED/dns_stub.py" "$OUT/nftables"
+            ;;
+        tools)
+            sudo apt-get install -y -qq nftables > /dev/null
+            sudo bash "$HERE/tools.sh" "$OUT/tools"
             ;;
         wal)
             sudo bash "$HERE/f0_sqlite_wal.sh" "$SHARED/wal_check.py" "$OUT/wal"

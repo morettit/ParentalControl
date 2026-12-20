@@ -1,6 +1,7 @@
 #!/bin/bash
 # Phase F0 on a disposable GitHub macOS runner (M30).
-# Usage: run.sh <all|sonda|dns|wal|browser|pkg> <results directory>
+# Usage: run.sh <all|sonda|dns|wal|browser|pkg|ui|tools> <results directory>
+# Several scenarios in quotes run one after the other, for example "sonda dns browser tools".
 # The runner account runs the scenarios; they use sudo where the protection would run as root.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
