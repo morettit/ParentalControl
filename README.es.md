@@ -554,6 +554,10 @@ archivos en local, en `release\assets`:
 .\scripts\build-release.ps1 -Tag v2.0.0
 ```
 
+Con `-Runtime linux-x64` o `-Runtime linux-arm64` y PowerShell 7, el mismo script genera en
+`release/<runtime>/assets` la CLI para Linux, en vista previa y aún no publicada en las releases:
+un archivo comprimido y paquetes `.deb` y `.rpm` ([Linux](docs/CLI.es.md#linux-vista-previa)).
+
 Si existe, `.github/release-notes/<tag>.md` precede a las notas generadas por GitHub.
 
 ## Compilación

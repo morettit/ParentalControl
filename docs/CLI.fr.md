@@ -7,15 +7,17 @@
 - [Vue d'ensemble](#vue-densemble)
 - [Commandes](#commandes)
 - [Protection](#protection)
-- [Tâche et service](#tache-et-service)
+- [Tâche et service](#tâche-et-service)
 - [Base de données](#base-de-données)
 - [Enregistrer les paramètres](#enregistrer-les-paramètres)
+- [Linux (préversion)](#linux-préversion)
 - [Sortie et codes](#sortie-et-codes)
 - [Exemples](#exemples)
 
 ## Vue d'ensemble
 
-La CLI utilise le même noyau que l'interface WPF complète.
+La CLI utilise le même noyau que l'interface WPF complète. Sous Linux, elle est disponible en
+préversion ([Linux](#linux-préversion)).
 
 ## Commandes
 
@@ -134,6 +136,76 @@ Elle enregistre ensuite comme l'interface : une copie de sauvegarde datée (les 
 sont conservées) et le remplacement atomique du fichier, lisible par tous les utilisateurs (`0644`)
 sur Linux et macOS. Les messages ne citent jamais le contenu du fichier reçu. La protection en
 cours d'exécution applique les nouveaux paramètres en quelques secondes.
+
+## Linux (préversion)
+
+La CLI pour Linux n'est pas encore publiée dans les releases : c'est une préversion pour Ubuntu
+22.04 et suivantes, Debian 13 et Fedora 43 et suivantes, en x64 et arm64. PowerShell 7 la
+produit :
+
+```powershell
+./scripts/build-release.ps1 -Tag v2.1.0 -Runtime linux-x64   # ou linux-arm64
+```
+
+Le script télécharge nfpm, vérifie son SHA-256 et écrit dans `release/linux-x64/assets` l'archive
+`ParentalControl-CLI-<tag>-linux-x64.tar.gz` (l'exécutable, la bibliothèque SQLite, les
+paramètres et la licence), le paquet `parentalcontrol-cli_<version>-1_amd64.deb` pour Ubuntu et
+Debian et le paquet `parentalcontrol-cli-<version>-1.x86_64.rpm` pour Fedora (`arm64` et
+`aarch64` en arm64).
+
+Le paquet installe le programme dans `/opt/parentalcontrol`, la commande `parentalcontrol`,
+l'unité systemd et les paramètres dans `/etc/parentalcontrol/appsettings.json`, mais n'active pas
+la protection : comme sous Windows, ce sont les parents qui l'activent.
+
+```bash
+sudo apt install ./parentalcontrol-cli_2.1.0-1_amd64.deb    # Ubuntu et Debian
+sudo dnf install ./parentalcontrol-cli-2.1.0-1.x86_64.rpm   # Fedora
+sudo parentalcontrol --install-service
+```
+
+Depuis l'archive, extraite sans privilèges :
+
+```bash
+tar -xzf ParentalControl-CLI-v2.1.0-linux-x64.tar.gz
+sudo ./ParentalControl-CLI-v2.1.0-linux-x64/ParentalControl --install-service
+```
+
+`--install-service`, comme `--install-task`, qui fait la même chose sous Linux :
+
+1. copie le programme dans `/opt/parentalcontrol`, où seul root peut écrire, et les paramètres
+   dans `/etc/parentalcontrol` s'ils manquent, lisibles par tous (`0644`) ; installé depuis
+   l'archive, il ajoute la commande `parentalcontrol` dans `/usr/local/bin` ;
+2. enregistre et démarre l'unité `parentalcontrol.service`, qui démarre avec l'ordinateur et
+   redémarre si elle s'arrête ;
+3. charge la table `inet parentalcontrol` de nftables : les requêtes DNS (port 53) de tous les
+   comptes sauf root vont au filtre, à l'écoute sur `127.0.0.1:5300` (`Tracking.DnsPort`), et le
+   DNS sur TLS (port 853) est refusé ; le service recharge la table à chaque démarrage ;
+4. désactive le DNS sécurisé des navigateurs avec leurs stratégies système : Chrome, Chromium,
+   aussi en snap, Edge, Brave, Vivaldi et Firefox, aussi en Flatpak ; Opera et les navigateurs
+   Chromium de Flatpak n'ont pas ces stratégies, et `status.json` les liste ;
+5. vérifie que le filtre répond dans les 30 secondes ; sinon il se termine avec le code `1` et
+   indique le journal à consulter.
+
+`--uninstall-service` (ou `--uninstall-task`) arrête et désactive l'unité et retire la table de
+nftables, les stratégies des navigateurs et les lignes de `/etc/hosts` : le programme, la
+commande, les paramètres et l'historique restent. La suppression du paquet exécute d'abord
+`--uninstall-service` : `sudo apt remove parentalcontrol-cli` garde les paramètres et
+l'historique, `sudo apt purge parentalcontrol-cli` les supprime avec les listes téléchargées et
+`sudo dnf remove parentalcontrol-cli` garde l'historique et met de côté les paramètres modifiés
+dans `appsettings.json.rpmsave`. Une mise à jour du paquet garde les paramètres et redémarre la
+protection active avec le nouveau programme.
+
+| Quoi | Où |
+|---|---|
+| Programme | `/opt/parentalcontrol/ParentalControl` |
+| Paramètres | `/etc/parentalcontrol/appsettings.json` |
+| État, historique et sauvegardes | `/var/lib/parentalcontrol` |
+| Listes téléchargées | `/var/cache/parentalcontrol/lists` |
+| Journal | `journalctl -u parentalcontrol.service` |
+
+Les autres commandes fonctionnent comme sous Windows, avec `sudo` à la place d'un terminal
+administrateur : l'historique et les paramètres appartiennent à root. `--repair-db` et
+`--reset-db` arrêtent la protection le temps de l'opération puis la redémarrent.
 
 ## Sortie et codes
 

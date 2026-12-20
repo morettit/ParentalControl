@@ -21,7 +21,7 @@
 - [Configuration](#configuration)
 - [CLI](#cli)
 - [Interface WPF](#interface-wpf)
-- [Sources supplémentaires](#sources-supplementaires)
+- [Sources supplémentaires](#sources-supplémentaires)
 - [Schéma SQLite du suivi](#schéma-sqlite-du-suivi)
 - [Déploiement du proxy DNS local](#déploiement-du-proxy-dns-local)
 - [Diagrammes UML](#diagrammes-uml)
@@ -560,6 +560,10 @@ local, dans `release\assets` :
 ```powershell
 .\scripts\build-release.ps1 -Tag v2.0.0
 ```
+
+Avec `-Runtime linux-x64` ou `-Runtime linux-arm64` et PowerShell 7, le même script produit dans
+`release/<runtime>/assets` la CLI pour Linux, en préversion et pas encore publiée dans les
+releases : une archive et des paquets `.deb` et `.rpm` ([Linux](docs/CLI.fr.md#linux-préversion)).
 
 S'il existe, `.github/release-notes/<tag>.md` précède les notes générées par GitHub.
 

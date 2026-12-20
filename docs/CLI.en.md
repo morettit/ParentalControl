@@ -10,12 +10,14 @@
 - [Task and service commands](#task-and-service-commands)
 - [Database commands](#database-commands)
 - [Saving the settings](#saving-the-settings)
+- [Linux (preview)](#linux-preview)
 - [Output and exit codes](#output-and-exit-codes)
 - [Examples](#examples)
 
 ## Overview
 
-The CLI uses the same core as the full UI package and exits after completing a command.
+The CLI uses the same core as the full UI package and exits after completing a command. On
+Linux it is available as a preview ([Linux](#linux-preview)).
 
 ## Commands
 
@@ -127,6 +129,75 @@ It then saves like the interface does: a backup copy named with date and time (t
 kept) and an atomic replacement of the file, readable by every user (`0644`) on Linux and macOS.
 The messages never quote the content of the received file. The running protection applies the new
 settings within a few seconds.
+
+## Linux (preview)
+
+The CLI for Linux is not published in the releases yet: it is a preview for Ubuntu 22.04 and
+later, Debian 13 and Fedora 43 and later, on x64 and arm64. PowerShell 7 builds it:
+
+```powershell
+./scripts/build-release.ps1 -Tag v2.1.0 -Runtime linux-x64   # or linux-arm64
+```
+
+The script downloads nfpm, checks its SHA-256 and writes to `release/linux-x64/assets` the archive
+`ParentalControl-CLI-<tag>-linux-x64.tar.gz` (the executable, the SQLite library, the settings and
+the license), the package `parentalcontrol-cli_<version>-1_amd64.deb` for Ubuntu and Debian and
+the package `parentalcontrol-cli-<version>-1.x86_64.rpm` for Fedora (`arm64` and `aarch64` on
+arm64).
+
+The package installs the program in `/opt/parentalcontrol`, the `parentalcontrol` command, the
+systemd unit and the settings in `/etc/parentalcontrol/appsettings.json`, but it does not turn the
+protection on: as on Windows, the parents do.
+
+```bash
+sudo apt install ./parentalcontrol-cli_2.1.0-1_amd64.deb    # Ubuntu and Debian
+sudo dnf install ./parentalcontrol-cli-2.1.0-1.x86_64.rpm   # Fedora
+sudo parentalcontrol --install-service
+```
+
+From the archive, unpacked without privileges:
+
+```bash
+tar -xzf ParentalControl-CLI-v2.1.0-linux-x64.tar.gz
+sudo ./ParentalControl-CLI-v2.1.0-linux-x64/ParentalControl --install-service
+```
+
+`--install-service`, like `--install-task`, which does the same on Linux:
+
+1. copies the program to `/opt/parentalcontrol`, which only root can write, and the settings to
+   `/etc/parentalcontrol` when they are missing, readable by everyone (`0644`); installed from the
+   archive, it adds the `parentalcontrol` command to `/usr/local/bin`;
+2. registers and starts the `parentalcontrol.service` unit, which starts with the computer and
+   again when it stops;
+3. loads the `inet parentalcontrol` table of nftables: the DNS requests (port 53) of every account
+   but root go to the filter, listening on `127.0.0.1:5300` (`Tracking.DnsPort`), and DNS over TLS
+   (port 853) is refused; the service loads the table again at every start;
+4. turns off the secure DNS of the browsers through their system policies: Chrome, Chromium, also
+   as a snap, Edge, Brave, Vivaldi and Firefox, also as a Flatpak; Opera and the Chromium browsers
+   of Flatpak have no such policies, and `status.json` lists them;
+5. checks that the filter answers within 30 seconds; otherwise it exits with code `1` and names
+   the log to read.
+
+`--uninstall-service` (or `--uninstall-task`) stops and disables the unit and removes the table of
+nftables, the browser policies and the lines of `/etc/hosts`: the program, the command, the
+settings and the history stay. Removing the package runs `--uninstall-service` first:
+`sudo apt remove parentalcontrol-cli` keeps the settings and the history,
+`sudo apt purge parentalcontrol-cli` deletes them with the downloaded lists and
+`sudo dnf remove parentalcontrol-cli` keeps the history and sets the changed settings aside as
+`appsettings.json.rpmsave`. An update of the package keeps the settings and restarts a running
+protection with the new program.
+
+| What | Where |
+|---|---|
+| Program | `/opt/parentalcontrol/ParentalControl` |
+| Settings | `/etc/parentalcontrol/appsettings.json` |
+| Status, history and backups | `/var/lib/parentalcontrol` |
+| Downloaded lists | `/var/cache/parentalcontrol/lists` |
+| Log | `journalctl -u parentalcontrol.service` |
+
+The other commands work as on Windows, with `sudo` instead of an administrator terminal: the
+history and the settings belong to root. `--repair-db` and `--reset-db` stop the protection for
+the time of the operation and then start it again.
 
 ## Output and exit codes
 

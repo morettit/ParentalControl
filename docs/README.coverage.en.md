@@ -43,8 +43,10 @@ Measurement date: 2026-12-20.
 
 The excluded integration code, as in SonarCloud and Codecov, is the `Program.cs` of the CLI and of
 the launcher, `App.xaml.cs`, `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` folder and
-`WindowsRegistration.cs`. SonarCloud also receives the reports of the portable tests run on Linux
-and macOS: the code that runs only there counts as covered, as in Codecov, which gets one report
+`WindowsRegistration.cs`; for Linux, `LinuxRegistration.cs`, `LogindUserSessions.cs` and
+`UnixUserNames.cs`, which connect the commands to the tools of the system and call libsystemd
+and the C library. SonarCloud also receives the reports of the portable tests run on Linux and
+macOS: the code that runs only there counts as covered, as in Codecov, which gets one report
 per system. The interface
 adapters only connect Windows windows, dialogs and processes: the logic lives in `MainViewModel`
 and its helper classes, verified by the tests. With the previous exclusions only (`Program.cs`,

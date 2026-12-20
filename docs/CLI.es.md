@@ -10,12 +10,14 @@
 - [Tarea y servicio](#tarea-y-servicio)
 - [Base de datos](#base-de-datos)
 - [Guardar la configuración](#guardar-la-configuración)
+- [Linux (vista previa)](#linux-vista-previa)
 - [Salida y códigos](#salida-y-códigos)
 - [Ejemplos](#ejemplos)
 
 ## Descripción general
 
-La CLI usa el mismo núcleo que el paquete completo con UI WPF.
+La CLI usa el mismo núcleo que el paquete completo con UI WPF. En Linux está disponible como
+vista previa ([Linux](#linux-vista-previa)).
 
 ## Comandos
 
@@ -130,6 +132,75 @@ Después guarda como la interfaz: una copia de seguridad con fecha y hora (se co
 recientes) y la sustitución atómica del archivo, legible por todos los usuarios (`0644`) en Linux y
 macOS. Los mensajes nunca citan el contenido del archivo recibido. La protección en ejecución
 aplica la nueva configuración en pocos segundos.
+
+## Linux (vista previa)
+
+La CLI para Linux aún no se publica en las releases: es una vista previa para Ubuntu 22.04 y
+posteriores, Debian 13 y Fedora 43 y posteriores, en x64 y arm64. La genera PowerShell 7:
+
+```powershell
+./scripts/build-release.ps1 -Tag v2.1.0 -Runtime linux-x64   # o linux-arm64
+```
+
+El script descarga nfpm, comprueba su SHA-256 y escribe en `release/linux-x64/assets` el archivo
+`ParentalControl-CLI-<tag>-linux-x64.tar.gz` (el ejecutable, la biblioteca SQLite, la
+configuración y la licencia), el paquete `parentalcontrol-cli_<versión>-1_amd64.deb` para Ubuntu y
+Debian y el paquete `parentalcontrol-cli-<versión>-1.x86_64.rpm` para Fedora (`arm64` y `aarch64`
+en arm64).
+
+El paquete instala el programa en `/opt/parentalcontrol`, el comando `parentalcontrol`, la unidad
+de systemd y la configuración en `/etc/parentalcontrol/appsettings.json`, pero no activa la
+protección: como en Windows, la activan los padres.
+
+```bash
+sudo apt install ./parentalcontrol-cli_2.1.0-1_amd64.deb    # Ubuntu y Debian
+sudo dnf install ./parentalcontrol-cli-2.1.0-1.x86_64.rpm   # Fedora
+sudo parentalcontrol --install-service
+```
+
+Desde el archivo, extraído sin privilegios:
+
+```bash
+tar -xzf ParentalControl-CLI-v2.1.0-linux-x64.tar.gz
+sudo ./ParentalControl-CLI-v2.1.0-linux-x64/ParentalControl --install-service
+```
+
+`--install-service`, como `--install-task`, que en Linux hace lo mismo:
+
+1. copia el programa en `/opt/parentalcontrol`, donde solo root puede escribir, y la configuración
+   en `/etc/parentalcontrol` si falta, legible por todos (`0644`); instalado desde el archivo,
+   añade el comando `parentalcontrol` en `/usr/local/bin`;
+2. registra e inicia la unidad `parentalcontrol.service`, que arranca con el equipo y se reinicia
+   si se detiene;
+3. carga la tabla `inet parentalcontrol` de nftables: las consultas DNS (puerto 53) de todas las
+   cuentas salvo root van al filtro, que escucha en `127.0.0.1:5300` (`Tracking.DnsPort`), y el
+   DNS sobre TLS (puerto 853) se rechaza; el servicio vuelve a cargar la tabla en cada inicio;
+4. desactiva el DNS seguro de los navegadores con sus directivas del sistema: Chrome, Chromium,
+   también como snap, Edge, Brave, Vivaldi y Firefox, también como Flatpak; Opera y los
+   navegadores Chromium de Flatpak no tienen esas directivas, y `status.json` los enumera;
+5. comprueba que el filtro responda en 30 segundos; si no, termina con código `1` e indica el
+   registro que hay que consultar.
+
+`--uninstall-service` (o `--uninstall-task`) detiene y desactiva la unidad y elimina la tabla de
+nftables, las directivas de los navegadores y las líneas de `/etc/hosts`: el programa, el comando,
+la configuración y el historial se quedan. Desinstalar el paquete ejecuta antes
+`--uninstall-service`: `sudo apt remove parentalcontrol-cli` conserva la configuración y el
+historial, `sudo apt purge parentalcontrol-cli` los elimina junto con las listas descargadas y
+`sudo dnf remove parentalcontrol-cli` conserva el historial y aparta la configuración modificada
+como `appsettings.json.rpmsave`. Una actualización del paquete conserva la configuración y
+reinicia la protección activa con el nuevo programa.
+
+| Qué | Dónde |
+|---|---|
+| Programa | `/opt/parentalcontrol/ParentalControl` |
+| Configuración | `/etc/parentalcontrol/appsettings.json` |
+| Estado, historial y copias de seguridad | `/var/lib/parentalcontrol` |
+| Listas descargadas | `/var/cache/parentalcontrol/lists` |
+| Registro | `journalctl -u parentalcontrol.service` |
+
+Los demás comandos funcionan como en Windows, con `sudo` en lugar de un terminal de
+administrador: el historial y la configuración pertenecen a root. `--repair-db` y `--reset-db`
+detienen la protección durante la operación y después la vuelven a iniciar.
 
 ## Salida y códigos
 
