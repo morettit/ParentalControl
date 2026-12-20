@@ -2,7 +2,9 @@ name: SonarCloud
 
 on:
   push:
-    branches: [main]
+    # The branches of the Linux and macOS plan are analysed too: their new code is checked before
+    # a pull request exists.
+    branches: [main, "port/**"]
   pull_request:
     types: [opened, synchronize, reopened]
   workflow_dispatch:
@@ -12,8 +14,44 @@ permissions:
   pull-requests: read
 
 jobs:
+  # The code of Linux and macOS runs only there: their OpenCover reports join the Windows ones,
+  # otherwise SonarCloud would count that code as never run (M25 of the Linux and macOS plan).
+  unix-coverage:
+    name: Coverage on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-26]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Portable tests with OpenCover
+        run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release --verbosity normal --collect:"XPlat Code Coverage" --settings coverage.opencover.runsettings --results-directory TestResults/unix
+
+      # The reports name each file by its path on this runner: the Windows job puts its own in.
+      - name: Mark the paths of the checkout
+        shell: bash
+        run: |
+          find TestResults/unix -name coverage.opencover.xml -exec sed -i.bak "s#fullPath=\"$GITHUB_WORKSPACE/#fullPath=\"@WORKSPACE@/#g" {} +
+          find TestResults/unix -name '*.bak' -delete
+
+      - name: Keep the reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: opencover-${{ matrix.os }}
+          path: TestResults/unix/**/coverage.opencover.xml
+
   sonarcloud:
     name: SonarCloud analysis
+    needs: unix-coverage
     runs-on: windows-latest
 
     steps:
@@ -50,7 +88,7 @@ jobs:
             /o:"morettit" `
             /d:sonar.host.url="https://sonarcloud.io" `
             /d:sonar.token="$env:SONAR_TOKEN" `
-            /d:sonar.cs.opencover.reportsPaths="TestResults/sonar/**/coverage.opencover.xml" `
+            /d:sonar.cs.opencover.reportsPaths="TestResults/sonar/**/coverage.opencover.xml,TestResults/unix/**/coverage.opencover.xml" `
             /d:sonar.coverage.exclusions="src/Application/Program.cs,src/Launcher/Program.cs,src/UI.WPF/App.xaml.cs,src/UI.WPF/MainWindow.xaml.cs,src/UI.WPF/Desktop/**,src/Windows/WindowsRegistration.cs,src/Tests/**,src/Tests.SAST/**,src/Tests.Windows/**,docs/**,scripts/**,.github/**" `
             /d:sonar.exclusions="docs/coverage/**,**/bin/**,**/obj/**"
 
@@ -68,6 +106,25 @@ jobs:
 
       - name: SAST tests
         run: dotnet test src/Tests.SAST/ParentalControl.Tests.SAST.csproj --configuration Release --no-build --verbosity normal
+
+      - name: Get the Linux and macOS reports
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: opencover-*
+          path: TestResults/unix
+
+      - name: Point the Linux and macOS reports at this checkout
+        shell: pwsh
+        run: |
+          foreach ($report in Get-ChildItem TestResults/unix -Recurse -Filter coverage.opencover.xml) {
+            $text = [IO.File]::ReadAllText($report.FullName)
+            $text = [regex]::Replace($text, 'fullPath="@WORKSPACE@/([^"]*)"', {
+              param($match)
+              'fullPath="' + (Join-Path $env:GITHUB_WORKSPACE $match.Groups[1].Value.Replace('/', '\')) + '"'
+            })
+            [IO.File]::WriteAllText($report.FullName, $text)
+          }
+          Get-ChildItem TestResults/unix -Recurse -Filter coverage.opencover.xml | ForEach-Object FullName
 
       - name: End SonarCloud analysis
         shell: pwsh
