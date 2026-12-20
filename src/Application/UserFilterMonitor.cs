@@ -3,24 +3,21 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ParentalControl.Configuration;
+using ParentalControl.Platform;
 using ParentalControl.Tracking;
-using ParentalControl.Windows;
 
 namespace ParentalControl.Application;
 
 // Follows who is signed in and tells the DNS filter which blocks apply. When the blocks change,
-// the Windows DNS cache is cleared: answers cached for the previous user would otherwise keep
-// blocking, or keep allowing, the sites of the other categories for a while.
+// the DNS cache of the system is cleared: answers cached for the previous user would otherwise
+// keep blocking, or keep allowing, the sites of the other categories for a while.
 public sealed class UserFilterMonitor(
     ILogger<UserFilterMonitor> logger,
     IOptionsMonitor<ProtectionOptions> settings,
     TrackingWorker tracking,
     IUserSessionSource sessions,
-    Func<Task>? flushDnsCache = null) : BackgroundService
+    IDnsCacheFlusher dnsCache) : BackgroundService
 {
-    private readonly Func<Task> _flushDnsCache =
-        flushDnsCache ?? (() => ProcessRunner.RunAsync("ipconfig", "/flushdns"));
-
     public TimeSpan Interval { get; init; } = TimeSpan.FromSeconds(2);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -60,7 +57,7 @@ public sealed class UserFilterMonitor(
             scope.IsComplete ? "all categories" : "categories for everyone only");
         try
         {
-            await _flushDnsCache();
+            await dnsCache.FlushAsync();
         }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
         {

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
-using ParentalControl.Windows;
+using ParentalControl.Platform;
 
 namespace ParentalControl.Application;
 
@@ -15,7 +15,7 @@ public sealed class BrowserPolicyMonitor(
     ILogger<BrowserPolicyMonitor> logger,
     IOptionsMonitor<ProtectionOptions> settings,
     IUserSessionSource sessions,
-    BrowserPolicyManager manager,
+    IBrowserPolicyEnforcer manager,
     ServiceStatusFile? statusFile = null) : BackgroundService
 {
     private BrowserPolicyStatus? _published;

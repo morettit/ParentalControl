@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Logging;
 using ParentalControl.Blocklists;
+using ParentalControl.Management;
 
-namespace ParentalControl.Windows;
+namespace ParentalControl.Platform;
 
-public sealed class HostsBlocker(ILogger<HostsBlocker> logger)
+// The managed block of the hosts file: the same lines of 0.0.0.0 entries on every system.
+public sealed class HostsBlocker(ILogger<HostsBlocker> logger, IDnsCacheFlusher? dnsCache = null)
 {
     private static readonly Action<ILogger, int, Exception?> HostsUpdatedLog =
         LoggerMessage.Define<int>(
@@ -13,12 +15,10 @@ public sealed class HostsBlocker(ILogger<HostsBlocker> logger)
 
     private const string StartMarker = "# BEGIN PARENTAL-CONTROL";
     private const string EndMarker = "# END PARENTAL-CONTROL";
-    public static readonly string DefaultHostsPath =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),
-            @"drivers\etc\hosts");
+    public static string DefaultHostsPath => InstallationLayout.Current.HostsPath;
 
     public string HostsPath { get; init; } = DefaultHostsPath;
-    public Func<Task> FlushDnsCache { get; init; } = ClearDnsCacheAsync;
+    public Func<Task> FlushDnsCache { get; init; } = (dnsCache ?? DnsCacheFlushers.ForCurrentOS()).FlushAsync;
 
     // Returns true when the hosts file changed; an unchanged block list is not rewritten
     // and does not flush the DNS cache at every refresh cycle.
@@ -40,7 +40,7 @@ public sealed class HostsBlocker(ILogger<HostsBlocker> logger)
 
     public static Task<bool> RemoveAsync()
     {
-        return RemoveAsync(DefaultHostsPath, ClearDnsCacheAsync);
+        return RemoveAsync(DefaultHostsPath, DnsCacheFlushers.ForCurrentOS().FlushAsync);
     }
 
     // Removes the managed block when nothing is configured to be blocked any more.
@@ -68,10 +68,6 @@ public sealed class HostsBlocker(ILogger<HostsBlocker> logger)
         return true;
     }
 
-    private static Task ClearDnsCacheAsync()
-    {
-        return ProcessRunner.RunAsync("ipconfig", "/flushdns");
-    }
 
     public static IReadOnlyCollection<string> BuildHostEntries(
         IReadOnlyCollection<string> domains)

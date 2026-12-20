@@ -1,24 +1,15 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Security.Principal;
+using ParentalControl.Platform;
 
 namespace ParentalControl.Windows;
 
-// A Windows session with a signed-in user.
-public sealed record UserSession(
-    int SessionId,
-    string? UserSid,
-    string UserName,
-    bool IsActive,
-    bool IsConsole);
-
-public interface IUserSessionSource
-{
-    IReadOnlyList<UserSession> GetSessions();
-}
-
 // Reads the signed-in users through the Remote Desktop Services API, which also describes the
 // console sessions of Windows client editions (fast user switching).
+[SupportedOSPlatform("windows")]
 public sealed class WindowsUserSessions : IUserSessionSource
 {
     private const int ActiveState = 0;
@@ -41,7 +32,7 @@ public sealed class WindowsUserSessions : IUserSessionSource
 
             var domain = QuerySessionText(sessionId, DomainNameInfo);
             sessions.Add(new UserSession(
-                sessionId,
+                sessionId.ToString(CultureInfo.InvariantCulture),
                 ResolveSid(sessionId, domain, userName),
                 userName,
                 state == ActiveState,

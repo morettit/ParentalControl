@@ -8,6 +8,7 @@ using Microsoft.Win32;
 using ParentalControl.Application;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
+using ParentalControl.Platform;
 using ParentalControl.Windows;
 
 namespace ParentalControl.Tests;
@@ -442,7 +443,7 @@ public sealed class BrowserPolicyTests
         var monitor = new BrowserPolicyMonitor(
             NullLogger<BrowserPolicyMonitor>.Instance,
             settings,
-            new FakeSessions(new UserSession(2, ChildSid, "Marco", IsActive: true, IsConsole: true)),
+            new FakeSessions(new UserSession("2", ChildSid, "Marco", IsActive: true, IsConsole: true)),
             CreateManager(directory, profiles),
             statusFile)
         {
@@ -474,7 +475,7 @@ public sealed class BrowserPolicyTests
         var statusPath = directory.Combine("status.json");
         var profiles = new FakeProfiles();
         var child = profiles.SignIn(ChildSid);
-        var sessions = new FakeSessions(new UserSession(2, ChildSid, "Marco", IsActive: true, IsConsole: true));
+        var sessions = new FakeSessions(new UserSession("2", ChildSid, "Marco", IsActive: true, IsConsole: true));
         var log = new WarningLog<BrowserPolicyMonitor>();
         var monitor = new BrowserPolicyMonitor(
             log,

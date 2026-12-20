@@ -35,10 +35,8 @@ public sealed class CategoryListOptions
 public sealed class TrackingOptions
 {
     public bool Enabled { get; set; } = true;
-    public string DatabasePath { get; set; } =
-        @"C:\ProgramData\ParentalControl\data\tracking.db";
-    public string BackupDirectory { get; set; } =
-        @"C:\ProgramData\ParentalControl\backups";
+    public string DatabasePath { get; set; } = PlatformDefaults.DatabasePath;
+    public string BackupDirectory { get; set; } = PlatformDefaults.BackupDirectory;
     public int BackupCount { get; set; } = 7;
     public int FlushIntervalSeconds { get; set; } = 30;
     public int RetentionMaintenanceIntervalHours { get; set; } = 24;

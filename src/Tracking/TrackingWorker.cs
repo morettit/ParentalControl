@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Collections.Frozen;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.Channels;
@@ -18,6 +19,12 @@ public sealed class TrackingWorker(
 
     // The "canary" name Firefox looks up before turning on DNS over HTTPS by itself.
     public const string FirefoxCanaryDomain = "use-application-dns.net";
+
+    // Names answered NXDOMAIN for every account and never recorded: Firefox then does not turn on
+    // DNS over HTTPS by itself, and Apple devices turn iCloud Private Relay off on this network.
+    public static FrozenSet<string> CanaryDomains { get; } =
+        new[] { FirefoxCanaryDomain, "mask.icloud.com", "mask-h2.icloud.com" }
+            .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
     private const int MaxBatchSize = 1_000;
     private const int MaxDnsMessageSize = 4_096;
     private const int MaxConcurrentQueries = 256;
@@ -43,6 +50,8 @@ public sealed class TrackingWorker(
     private IPEndPoint? _upstream;
     private Socket? _udpSocket;
     private Socket? _tcpSocket;
+    private Socket? _udpSocketV6;
+    private Socket? _tcpSocketV6;
     private SQLiteTrackingStore? _store;
     private TrackingOptions? _storeOptions;
     private TrackingOptions? _failedStoreOptions;
@@ -55,6 +64,13 @@ public sealed class TrackingWorker(
     // Completes with true once the local DNS proxy listens, false if the port is unavailable.
     public Task<bool> DnsProxyReady => _dnsProxyReady.Task;
     public IPEndPoint? DnsEndpoint { get; private set; }
+
+    // nftables sends the IPv6 queries of Linux to ::1, on the port of the IPv4 proxy. Windows
+    // points its network adapters at 127.0.0.1 only.
+    public bool ListenOnIPv6Loopback { get; init; } = !OperatingSystem.IsWindows();
+
+    // Null when IPv6 is off, unavailable or its port is taken: the IPv4 proxy keeps answering.
+    public IPEndPoint? DnsEndpointV6 { get; private set; }
 
     // Which categories apply to the people at the computer, and who is recorded with a block.
     public FilterScope Scope => Volatile.Read(ref _blocks).Scope;
@@ -355,11 +371,18 @@ public sealed class TrackingWorker(
                 return;
             }
 
+            if (ListenOnIPv6Loopback)
+            {
+                TryBindIPv6(DnsEndpoint!.Port);
+            }
+
             ConfigureUpstream();
             _dnsProxyReady.TrySetResult(true);
             await Task.WhenAll(
                 ListenUdpAsync(_udpSocket!, stoppingToken),
-                ListenTcpAsync(stoppingToken));
+                ListenTcpAsync(_tcpSocket, stoppingToken),
+                ListenUdpAsync(_udpSocketV6, stoppingToken),
+                ListenTcpAsync(_tcpSocketV6, stoppingToken));
         }
         finally
         {
@@ -367,6 +390,30 @@ public sealed class TrackingWorker(
             _dnsProxyReady.TrySetResult(false);
             _udpSocket?.Dispose();
             _tcpSocket?.Dispose();
+            _udpSocketV6?.Dispose();
+            _tcpSocketV6?.Dispose();
+        }
+    }
+
+    // Both protocols on the same port as IPv4, or neither of them.
+    private void TryBindIPv6(int port)
+    {
+        try
+        {
+            _udpSocketV6 = new Socket(AddressFamily.InterNetworkV6, SocketType.Dgram, ProtocolType.Udp);
+            _udpSocketV6.Bind(new IPEndPoint(IPAddress.IPv6Loopback, port));
+            _tcpSocketV6 = new Socket(AddressFamily.InterNetworkV6, SocketType.Stream, ProtocolType.Tcp);
+            _tcpSocketV6.Bind(new IPEndPoint(IPAddress.IPv6Loopback, port));
+            _tcpSocketV6.Listen(64);
+            DnsEndpointV6 = (IPEndPoint)_udpSocketV6.LocalEndPoint!;
+        }
+        catch (SocketException ex)
+        {
+            logger.LogInformation(ex, "Not listening on [::1]:{Port}; the IPv4 DNS proxy keeps answering.", port);
+            _udpSocketV6?.Dispose();
+            _tcpSocketV6?.Dispose();
+            _udpSocketV6 = null;
+            _tcpSocketV6 = null;
         }
     }
 
@@ -473,9 +520,16 @@ public sealed class TrackingWorker(
         }
     }
 
-    private async Task ListenUdpAsync(Socket socket, CancellationToken stoppingToken)
+    private async Task ListenUdpAsync(Socket? socket, CancellationToken stoppingToken)
     {
-        var anyEndpoint = new IPEndPoint(IPAddress.Any, 0);
+        if (socket is null)
+        {
+            return;
+        }
+
+        var anyEndpoint = new IPEndPoint(
+            socket.AddressFamily == AddressFamily.InterNetworkV6 ? IPAddress.IPv6Any : IPAddress.Any,
+            0);
         while (!stoppingToken.IsCancellationRequested)
         {
             var buffer = new byte[MaxDnsMessageSize];
@@ -502,13 +556,16 @@ public sealed class TrackingWorker(
 
             // Each query is answered independently: a slow upstream must never stall the proxy.
             _ = HandleUdpQueryAsync(
+                socket,
                 buffer.AsMemory(0, received.ReceivedBytes),
                 received.RemoteEndPoint,
                 stoppingToken);
         }
     }
 
+    // The answer leaves from the socket the query came to, IPv4 or IPv6.
     private async Task HandleUdpQueryAsync(
+        Socket socket,
         ReadOnlyMemory<byte> query,
         EndPoint client,
         CancellationToken stoppingToken)
@@ -516,7 +573,7 @@ public sealed class TrackingWorker(
         try
         {
             var response = await ResolveAsync(query, ForwardUdpAsync, stoppingToken);
-            if (response.Length > 0 && _udpSocket is { } socket)
+            if (response.Length > 0)
             {
                 await socket.SendToAsync(
                     response,
@@ -551,9 +608,9 @@ public sealed class TrackingWorker(
             return DnsMessage.BuildFailureDnsResponse(query.Span);
         }
 
-        // Firefox turns off its automatic DNS over HTTPS on networks where this name does not
-        // exist: the filter says so for every account, without recording it as a block.
-        if (question.Name.TrimEnd('.').Equals(FirefoxCanaryDomain, StringComparison.OrdinalIgnoreCase))
+        // Firefox and iCloud Private Relay give up their encrypted DNS on networks where these
+        // names do not exist: the filter says so for every account, without recording a block.
+        if (CanaryDomains.Contains(question.Name.TrimEnd('.')))
         {
             return DnsMessage.BuildNameErrorDnsResponse(query.Span);
         }
@@ -614,9 +671,9 @@ public sealed class TrackingWorker(
         return DnsMessage.BuildFailureDnsResponse(query.Span);
     }
 
-    private async Task ListenTcpAsync(CancellationToken stoppingToken)
+    private async Task ListenTcpAsync(Socket? listener, CancellationToken stoppingToken)
     {
-        if (_tcpSocket is not { } listener)
+        if (listener is null)
         {
             return;
         }

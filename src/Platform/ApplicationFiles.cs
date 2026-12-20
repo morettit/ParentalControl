@@ -3,7 +3,7 @@ using ParentalControl.Application;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 
-namespace ParentalControl.Windows;
+namespace ParentalControl.Platform;
 
 // What the installation copies to the protected folder. A multi-file build has a folder of its
 // own, which is copied whole. The single-file executables of a release can instead sit among
@@ -11,8 +11,6 @@ namespace ParentalControl.Windows;
 // interface runs, and the release files next to it are copied.
 public static class ApplicationFiles
 {
-    private const string InterfaceExecutableName = "ParentalControl.UI.WPF.exe";
-
     // Folders of the files that come with the interface of a release, and the files to take.
     private static readonly (string Folder, string Pattern)[] ReleaseFolders =
     [
@@ -44,8 +42,8 @@ public static class ApplicationFiles
         {
             var target = Path.Combine(destination, relativePath);
             // Reinstalling from the protected folder itself finds its files already in place.
-            if (string.Equals(source, target, StringComparison.OrdinalIgnoreCase) ||
-                (string.Equals(target, installedSettings, StringComparison.OrdinalIgnoreCase) &&
+            if (string.Equals(source, target, InstallationPaths.PathComparison) ||
+                (string.Equals(target, installedSettings, InstallationPaths.PathComparison) &&
                  File.Exists(target)))
             {
                 continue;
@@ -70,9 +68,9 @@ public static class ApplicationFiles
         }
 
         var name = Path.GetFileName(relativePath);
-        return name.StartsWith(InstallationPaths.StatusFileName, StringComparison.OrdinalIgnoreCase) ||
-               name.StartsWith(BrowserPolicyStateFile.FileName, StringComparison.OrdinalIgnoreCase) ||
-               name.StartsWith(InstallationPaths.SettingsFileName + ".", StringComparison.OrdinalIgnoreCase);
+        return name.StartsWith(InstallationPaths.StatusFileName, InstallationPaths.PathComparison) ||
+               name.StartsWith(BrowserPolicyStateFile.FileName, InstallationPaths.PathComparison) ||
+               name.StartsWith(InstallationPaths.SettingsFileName + ".", InstallationPaths.PathComparison);
     }
 
     // A multi-file build keeps the CLI's assembly next to its executable.
@@ -100,10 +98,11 @@ public static class ApplicationFiles
         {
             (executable, TaskSchedulerService.CliExecutableName)
         };
-        var userInterface = Path.Combine(sourceDirectory, InterfaceExecutableName);
-        if (File.Exists(userInterface))
+        // The interface of macOS is an application bundle of its own.
+        if (InstallationLayout.Current.InterfaceExecutableName is { } interfaceName &&
+            File.Exists(Path.Combine(sourceDirectory, interfaceName)))
         {
-            files.Add((userInterface, InterfaceExecutableName));
+            files.Add((Path.Combine(sourceDirectory, interfaceName), interfaceName));
         }
 
         var settings = Path.Combine(sourceDirectory, InstallationPaths.SettingsFileName);
@@ -126,7 +125,7 @@ public static class ApplicationFiles
 
     private static bool IsSettings(string relativePath)
     {
-        return string.Equals(relativePath, InstallationPaths.SettingsFileName, StringComparison.OrdinalIgnoreCase);
+        return string.Equals(relativePath, InstallationPaths.SettingsFileName, InstallationPaths.PathComparison);
     }
 
     // Only a file with the application's section seeds the installed settings: a release

@@ -1,15 +1,18 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Security.Principal;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Win32;
 using ParentalControl.Application;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
+using ParentalControl.Platform;
 
 namespace ParentalControl.Windows;
 
+[SupportedOSPlatform("windows")]
 public static class WindowsRegistration
 {
     public const string ServiceName = InstallationPaths.ServiceName;

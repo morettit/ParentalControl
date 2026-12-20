@@ -5,8 +5,8 @@ using ParentalControl.Application;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
+using ParentalControl.Platform;
 using ParentalControl.Tracking;
-using ParentalControl.Windows;
 
 namespace ParentalControl.Tests;
 

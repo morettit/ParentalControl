@@ -1,9 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- A call to an API of one operating system outside its check fails the build. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CA1416</WarningsAsErrors>
     <InvariantGlobalization>true</InvariantGlobalization>
     <AssemblyName>ParentalControl</AssemblyName>
     <ApplicationIcon>src\UI.WPF\Assets\Logo\logo.ico</ApplicationIcon>
@@ -11,6 +13,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Systemd" Version="10.0.0" />
   </ItemGroup>
   <ItemGroup>
     <None Update="appsettings.json">
@@ -25,7 +28,8 @@
     <Compile Remove="src/Tracking/**/*.cs" />
     <Compile Remove="src/Tests/**/*.cs" />
     <Compile Remove="src/Management/**/*.cs" />
-    <Compile Remove="src/UI.WPF/**/*.cs" />
+    <Compile Remove="src/UI.*/**/*.cs" />
+    <Compile Remove="src/Tests.Windows/**/*.cs" />
     <Compile Remove="src/Launcher/**/*.cs" />
     <Compile Remove="src/Tests.SAST/**/*.cs" />
     <!-- Lab prototypes of the Linux and macOS plan build on their own. -->

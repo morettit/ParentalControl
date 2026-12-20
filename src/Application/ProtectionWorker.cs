@@ -6,8 +6,8 @@ using Microsoft.Extensions.Options;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
+using ParentalControl.Platform;
 using ParentalControl.Tracking;
-using ParentalControl.Windows;
 
 namespace ParentalControl.Application;
 
@@ -149,8 +149,8 @@ public sealed class ProtectionWorker(
         return blocked.Count;
     }
 
-    // Windows applies the hosts file to every account: with exempt users it keeps only the
-    // categories blocked for everyone, and the DNS filter blocks the others per user.
+    // The hosts file applies to every account: with exempt users it keeps only the categories
+    // blocked for everyone, and the DNS filter blocks the others per user.
     public static Task<bool> UpdateHostsFileAsync(
         HostsBlocker hostsBlocker,
         ProtectionOptions config,
@@ -171,7 +171,7 @@ public sealed class ProtectionWorker(
             : blocked.Domains.ToArray();
     }
 
-    // Windows keeps the answers it received in its DNS cache. A changed hosts file already
+    // The system keeps the answers it received in its DNS cache. A changed hosts file already
     // clears it; otherwise it is cleared here, so new blocks apply at once and removed blocks
     // stop at once, as the categories outside the hosts file change only the DNS filter.
     private async Task FlushChangedBlocksAsync(

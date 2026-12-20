@@ -31,6 +31,12 @@ public static class CliCommandDispatcher
         return Commands.Contains(command);
     }
 
+    // The commands that install or remove the protection as a service of the system.
+    public static bool IsInstallationCommand(string command)
+    {
+        return command is "--install-service" or "--uninstall-service" or "--install-task" or "--uninstall-task";
+    }
+
     public static bool HasResetConfirmation(string[] args)
     {
         return args.Any(argument =>

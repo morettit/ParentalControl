@@ -1,13 +1,14 @@
 using System.Net;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ParentalControl.Application;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
+using ParentalControl.Platform;
 using ParentalControl.Tracking;
 using ParentalControl.UI.WPF;
 using ParentalControl.Windows;
-using Microsoft.Extensions.Logging;
 
 namespace ParentalControl.Tests;
 

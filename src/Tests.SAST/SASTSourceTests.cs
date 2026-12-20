@@ -49,6 +49,28 @@ public sealed class SASTSourceTests
         }
     }
 
+    // Linux and macOS tools are named by their absolute path, Windows tools by their .exe name,
+    // which SystemTools looks up in System32: a bare name would be searched in PATH or in folders
+    // that users can write to.
+    [Fact]
+    public void SystemTools_AreNamedByAbsolutePathOrWindowsExecutable()
+    {
+        var toolCall = new Regex(
+            @"(?:\b(?:RunAsync|TryRunAsync|ExecuteAsync)|\bnew\s+ProcessStartInfo)\(\s*""([^""]*)""",
+            RegexOptions.None,
+            TimeSpan.FromSeconds(1));
+        foreach (var file in ProductionSourceFiles("*.cs"))
+        {
+            foreach (Match match in toolCall.Matches(File.ReadAllText(file)))
+            {
+                var tool = match.Groups[1].Value;
+                Assert.True(
+                    tool.StartsWith('/') || tool.EndsWith(".exe", StringComparison.OrdinalIgnoreCase),
+                    $"{Path.GetFileName(file)} names the tool \"{tool}\".");
+            }
+        }
+    }
+
     [Fact]
     public void DnsResponses_AreValidatedBeforeForwarding()
     {

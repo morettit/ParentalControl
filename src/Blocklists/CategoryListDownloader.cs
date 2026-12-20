@@ -2,6 +2,7 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using ParentalControl.Management;
 
 namespace ParentalControl.Blocklists;
 
@@ -36,10 +37,7 @@ public sealed class CategoryListDownloader(
         MaxResponseContentBufferSize = 128 * 1024 * 1024
     };
 
-    public static readonly string DefaultCacheDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-        "ParentalControl",
-        "lists");
+    public static readonly string DefaultCacheDirectory = InstallationLayout.Current.CacheDirectory;
 
     private readonly string _cacheDirectory = cacheDirectory ?? DefaultCacheDirectory;
 

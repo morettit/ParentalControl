@@ -139,8 +139,9 @@ public sealed class DnsProxyTests
         Assert.Equal("Marco", recorded.UserName);
     }
 
+    // The canaries of Firefox and of iCloud Private Relay.
     [Fact]
-    public async Task FirefoxCanary_IsAnsweredAsMissingForEveryoneWithoutBeingRecorded()
+    public async Task Canaries_AreAnsweredAsMissingForEveryoneWithoutBeingRecorded()
     {
         using var directory = new TemporaryDirectory();
         using var upstream = new FakeUpstream(respond: true);
@@ -150,7 +151,7 @@ public sealed class DnsProxyTests
         {
             // Even an exempt user, for whom nothing else is blocked, gets the answer.
             worker.SetScope(new FilterScope(false, [], "S-1-5-21-1-2-3-1001", "Mamma"));
-            foreach (var name in new[] { TrackingWorker.FirefoxCanaryDomain, "USE-Application-DNS.net" })
+            foreach (var name in new[] { TrackingWorker.FirefoxCanaryDomain, "USE-Application-DNS.net", "mask.icloud.com", "MASK-H2.icloud.com" })
             {
                 var answer = await TestDns.QueryUdpAsync(
                     worker.DnsEndpoint!,
@@ -237,6 +238,69 @@ public sealed class DnsProxyTests
             var answer = await TestDns.QueryUdpAsync(worker.DnsEndpoint!, query, ReplyTimeout);
 
             Assert.Equal(port, worker.DnsEndpoint!.Port);
+            Assert.True(DnsMessage.IsValidDnsResponse(query, answer));
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
+    }
+
+    // nftables sends the IPv6 queries of Linux to ::1, on the port of the IPv4 proxy.
+    [Fact]
+    public async Task IPv6Loopback_AnswersOverUdpAndTcpOnThePortOfIPv4()
+    {
+        if (!Socket.OSSupportsIPv6)
+        {
+            return;
+        }
+
+        using var directory = new TemporaryDirectory();
+        var worker = await StartAsync(CreateOptions(directory, upstream: "127.0.0.1:1"), listenOnIPv6: true);
+        try
+        {
+            var endpoint = Assert.IsType<IPEndPoint>(worker.DnsEndpointV6);
+            Assert.Equal(IPAddress.IPv6Loopback, endpoint.Address);
+            Assert.Equal(worker.DnsEndpoint!.Port, endpoint.Port);
+
+            var query = TestDns.BuildQuery(0x1212, "blocked.example");
+            foreach (var answer in new[]
+                     {
+                         await TestDns.QueryUdpAsync(endpoint, query, ReplyTimeout),
+                         await TestDns.QueryTcpAsync(endpoint, query, ReplyTimeout)
+                     })
+            {
+                Assert.True(DnsMessage.IsValidDnsResponse(query, answer));
+                Assert.Equal(1, TestDns.ReadUInt16(answer, 6));
+            }
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
+    }
+
+    // A computer without IPv6, or with its port taken, keeps the IPv4 proxy.
+    [Fact]
+    public async Task IPv6PortTaken_KeepsAnsweringOverIPv4()
+    {
+        if (!Socket.OSSupportsIPv6)
+        {
+            return;
+        }
+
+        using var directory = new TemporaryDirectory();
+        using var otherProgram = new Socket(AddressFamily.InterNetworkV6, SocketType.Dgram, ProtocolType.Udp);
+        otherProgram.Bind(new IPEndPoint(IPAddress.IPv6Loopback, 0));
+        var settings = CreateSettings(directory, upstream: "127.0.0.1:1");
+        settings.Tracking.DnsPort = ((IPEndPoint)otherProgram.LocalEndPoint!).Port;
+        var worker = await StartAsync(TestOptionsMonitor.Create(settings), listenOnIPv6: true);
+        try
+        {
+            var query = TestDns.BuildQuery(0x1313, "blocked.example");
+            var answer = await TestDns.QueryUdpAsync(worker.DnsEndpoint!, query, ReplyTimeout);
+
+            Assert.Null(worker.DnsEndpointV6);
             Assert.True(DnsMessage.IsValidDnsResponse(query, answer));
         }
         finally
@@ -484,11 +548,13 @@ public sealed class DnsProxyTests
 
     private static async Task<TrackingWorker> StartAsync(
         TestOptionsMonitor<ProtectionOptions> options,
-        TimeSpan? upstreamTimeout = null)
+        TimeSpan? upstreamTimeout = null,
+        bool listenOnIPv6 = false)
     {
         var worker = new TrackingWorker(NullLogger<TrackingWorker>.Instance, options)
         {
-            UpstreamTimeout = upstreamTimeout ?? TimeSpan.FromSeconds(2)
+            UpstreamTimeout = upstreamTimeout ?? TimeSpan.FromSeconds(2),
+            ListenOnIPv6Loopback = listenOnIPv6
         };
         worker.UpdateBlockedDomains(BlockedDomainMap.FromCategories(new Dictionary<string, string>
         {

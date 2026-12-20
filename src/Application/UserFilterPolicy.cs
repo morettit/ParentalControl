@@ -1,10 +1,10 @@
 using ParentalControl.Configuration;
+using ParentalControl.Platform;
 using ParentalControl.Tracking;
-using ParentalControl.Windows;
 
 namespace ParentalControl.Application;
 
-// Decides which blocks apply from the users signed in to Windows. Accounts that cannot be
+// Decides which blocks apply from the users signed in to the computer. Accounts that cannot be
 // identified and the moments without anyone at the computer get every block.
 public static class UserFilterPolicy
 {

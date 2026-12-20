@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
+using ParentalControl.Platform;
 using ParentalControl.Tracking;
 using ParentalControl.Windows;
 
@@ -153,7 +154,11 @@ public static class ProtectionRunner
             return AdministratorRequiredExitCode;
         }
 
-        await FirewallBlocker.RemoveAsync();
+        // Only older Windows versions created firewall rules.
+        if (OperatingSystem.IsWindows())
+        {
+            await FirewallBlocker.RemoveAsync();
+        }
         return 0;
     }
 
@@ -178,7 +183,8 @@ public static class ProtectionRunner
 
     private static ProtectionOptions LoadOptions()
     {
-        return AppConfiguration.LoadOptions(AppContext.BaseDirectory);
+        return AppConfiguration.LoadOptions(
+            InstallationPaths.ResolveSettingsDirectory(AppContext.BaseDirectory));
     }
 
     private static ServiceProvider BuildProvider()

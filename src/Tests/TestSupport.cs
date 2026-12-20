@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
-using ParentalControl.Windows;
+using ParentalControl.Platform;
 
 namespace ParentalControl.Tests;
 
@@ -105,7 +105,7 @@ internal static class TestDns
         byte[] query,
         TimeSpan timeout)
     {
-        using var client = new UdpClient(AddressFamily.InterNetwork);
+        using var client = new UdpClient(server.AddressFamily);
         await client.SendAsync(query, server);
         return await ReceiveUdpAsync(client, timeout);
     }
@@ -123,7 +123,7 @@ internal static class TestDns
         TimeSpan timeout)
     {
         using var cancellation = new CancellationTokenSource(timeout);
-        using var client = new TcpClient(AddressFamily.InterNetwork);
+        using var client = new TcpClient(server.AddressFamily);
         await client.ConnectAsync(server, cancellation.Token);
         await using var stream = client.GetStream();
         var framed = new byte[query.Length + 2];
@@ -275,7 +275,28 @@ internal static class TestHosts
     }
 }
 
-// The signed-in users, as Windows would list them; a failure makes the list unreadable.
+// Runs only on the given operating system; elsewhere the test is reported as skipped.
+public sealed class OSFactAttribute : FactAttribute
+{
+    public OSFactAttribute(string platform)
+    {
+        if (!OperatingSystem.IsOSPlatform(platform))
+        {
+            Skip = $"Runs only on {platform}.";
+        }
+    }
+}
+
+// Clearing the DNS cache as the test decides, never the cache of the computer.
+internal sealed class TestDnsCache(Func<Task> flush) : IDnsCacheFlusher
+{
+    public Task FlushAsync()
+    {
+        return flush();
+    }
+}
+
+// The signed-in users, as the system would list them; a failure makes the list unreadable.
 internal sealed class FakeSessions(params UserSession[] signedIn) : IUserSessionSource
 {
     private volatile UserSession[] _sessions = signedIn;

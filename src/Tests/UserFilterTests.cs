@@ -1,10 +1,12 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Security.Principal;
 using Microsoft.Extensions.Logging.Abstractions;
 using ParentalControl.Application;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
+using ParentalControl.Platform;
 using ParentalControl.Tracking;
 using ParentalControl.Windows;
 
@@ -15,8 +17,8 @@ public sealed class UserFilterTests
     private const string ParentSid = "S-1-5-21-100-200-300-1001";
     private const string ChildSid = "S-1-5-21-100-200-300-1002";
 
-    private static readonly UserSession Parent = new(1, ParentSid, "Mamma", IsActive: true, IsConsole: true);
-    private static readonly UserSession Child = new(2, ChildSid, "Marco", IsActive: true, IsConsole: false);
+    private static readonly UserSession Parent = new("1", ParentSid, "Mamma", IsActive: true, IsConsole: true);
+    private static readonly UserSession Child = new("2", ChildSid, "Marco", IsActive: true, IsConsole: false);
 
     [Fact]
     public void Policy_FiltersEveryAccountWithoutExemptUsers()
@@ -419,7 +421,7 @@ public sealed class UserFilterTests
         Assert.Contains(WindowsUserSessions.EnumerateSessions(), session => session.SessionId == sessionId);
         var current = new WindowsUserSessions()
             .GetSessions()
-            .SingleOrDefault(session => session.SessionId == sessionId);
+            .SingleOrDefault(session => session.SessionId == sessionId.ToString(CultureInfo.InvariantCulture));
         // Under a service account (session 0) the session has no user and is not listed.
         if (current is not null &&
             string.Equals(current.UserName, Environment.UserName, StringComparison.OrdinalIgnoreCase))
@@ -470,7 +472,7 @@ public sealed class UserFilterTests
             settings,
             tracking,
             sessions,
-            flushDnsCache)
+            new TestDnsCache(flushDnsCache))
         {
             Interval = TimeSpan.FromMilliseconds(20)
         };

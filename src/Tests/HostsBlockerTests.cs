@@ -1,6 +1,6 @@
 using Xunit;
 using Microsoft.Extensions.Logging.Abstractions;
-using ParentalControl.Windows;
+using ParentalControl.Platform;
 
 namespace ParentalControl.Tests;
 

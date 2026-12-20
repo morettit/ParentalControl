@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
 
@@ -60,6 +61,7 @@ public static class BrowserPolicies
     // The keys created for the policies can be read, but not changed or deleted, by the account
     // they apply to: Software\Policies grants the account full control, so nothing is inherited
     // from it, the protection (SYSTEM) owns them and only it and the administrators can write.
+    [SupportedOSPlatform("windows")]
     public static RegistrySecurity CreateKeySecurity(string userSid)
     {
         var security = new RegistrySecurity();
@@ -73,6 +75,7 @@ public static class BrowserPolicies
         return security;
     }
 
+    [SupportedOSPlatform("windows")]
     private static void Allow(RegistrySecurity security, SecurityIdentifier identity, RegistryRights rights)
     {
         security.AddAccessRule(new RegistryAccessRule(

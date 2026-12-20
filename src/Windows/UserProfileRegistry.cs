@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Security;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -45,6 +46,7 @@ public interface IUserProfiles
 
 // The profiles of the signed-in accounts, loaded by Windows under HKEY_USERS with their SID as
 // name. Tests pass temporary keys instead of HKEY_USERS and HKEY_LOCAL_MACHINE.
+[SupportedOSPlatform("windows")]
 public sealed partial class RegistryUserProfiles(
     RegistryKey usersRoot,
     RegistryKey machineRoot,
@@ -91,6 +93,7 @@ public sealed partial class RegistryUserProfiles(
 // hive with their whole path: Windows does not check the permissions of the keys along a path,
 // which the account controls. The keys the protection creates get the given security. When the
 // profile was loaded only for the operation, it is unloaded when disposed.
+[SupportedOSPlatform("windows")]
 public sealed class RegistryUserProfile(
     RegistryKey hive,
     string profileKey,

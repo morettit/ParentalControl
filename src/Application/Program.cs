@@ -1,19 +1,30 @@
 using Microsoft.Extensions.Hosting;
 using ParentalControl.Application;
+using ParentalControl.Management;
 using ParentalControl.Windows;
 
 if (CliCommandDispatcher.TryResolve(args, out var command))
 {
+    if (CliCommandDispatcher.IsInstallationCommand(command))
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            await Console.Error.WriteLineAsync(
+                "Installing the protection is not available on this system yet.");
+            return 1;
+        }
+
+        return command switch
+        {
+            "--install-service" => await WindowsRegistration.InstallServiceAsync(),
+            "--uninstall-service" => await WindowsRegistration.UninstallServiceAsync(),
+            "--install-task" => await WindowsRegistration.InstallTaskAsync(),
+            _ => await WindowsRegistration.UninstallTaskAsync()
+        };
+    }
+
     switch (command)
     {
-        case "--install-service":
-            return await WindowsRegistration.InstallServiceAsync();
-        case "--uninstall-service":
-            return await WindowsRegistration.UninstallServiceAsync();
-        case "--install-task":
-            return await WindowsRegistration.InstallTaskAsync();
-        case "--uninstall-task":
-            return await WindowsRegistration.UninstallTaskAsync();
         case "--block-now":
             return await ProtectionRunner.ApplyNowAsync();
         case "--unblock-now":
@@ -35,7 +46,9 @@ if (CliCommandDispatcher.TryResolve(args, out var command))
     }
 }
 
-var builder = AppConfiguration.CreateHostBuilder(args, AppContext.BaseDirectory);
+var builder = AppConfiguration.CreateHostBuilder(
+    args,
+    InstallationPaths.ResolveSettingsDirectory(AppContext.BaseDirectory));
 await builder.Build().RunAsync();
 return 0;
 
