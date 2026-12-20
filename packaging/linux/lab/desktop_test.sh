@@ -208,11 +208,41 @@ with open(edited, "w", encoding="utf-8") as target:
     json.dump(data, target, indent=2)
 EOF
 chmod 644 "$OUT/edited.json"
+SAVED_AT="$(date -u +%Y-%m-%dT%H:%M:%S.%N)"
 check save_settings parentalcontrol --save-settings "$OUT/edited.json" --expected-sha256 "$(sha256sum "$SETTINGS" | cut -d' ' -f1)"
-for _ in $(seq 180); do
-    ls "$LISTS"/gambling-*.txt > /dev/null 2>&1 && break
+# The site added by hand blocks at once, with the lists already downloaded.
+expect kid_blocked_name_at_once blocked "$KID" "$BLOCKED" dig_as
+# The new category blocks when its lists have arrived: the protection then reports the save as
+# applied, as the interface waits for it. The lists download one after the other.
+applied() {
+    python3 - "$STATUS" "$SAVED_AT" <<'EOF' 2>/dev/null
+import json, re, sys
+from datetime import datetime
+
+def moment(text):
+    match = re.match(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d+))?", text or "")
+    if not match:
+        return None
+    micro = int((match.group(2) or "0")[:6].ljust(6, "0"))
+    return datetime.strptime(match.group(1), "%Y-%m-%dT%H:%M:%S").replace(microsecond=micro)
+
+status = json.load(open(sys.argv[1]))
+saved = moment(sys.argv[2])
+loaded = moment(status.get("SettingsLoadedAt"))
+done = moment(status.get("SettingsAppliedAt"))
+sys.exit(0 if loaded and done and loaded > saved and done >= loaded else 1)
+EOF
+}
+START="$(date +%s)"
+for _ in $(seq 600); do
+    applied && break
     sleep 1
 done
+if applied; then
+    record settings_applied PASS "after $(($(date +%s) - START)) s, with the lists of the new category"
+else
+    record settings_applied FAIL "status.json does not report the save as applied after 10 minutes"
+fi
 check gambling_lists_downloaded ls "$LISTS"
 # A name of the gambling lists that resolves for root, whom the filter never sees.
 CATEGORY_NAME=""
@@ -231,7 +261,13 @@ expect kid_blocked_category blocked "$KID" "$CATEGORY_NAME" dig_as
 expect kid_blocked_system blocked "$KID" "$BLOCKED" system_as
 expect kid_blocked_category_system blocked "$KID" "$CATEGORY_NAME" system_as
 expect admin_filtered_too blocked "$ADMIN" "$CATEGORY_NAME" dig_as
-ROOT_ANSWER="$(first_address dig +time=3 +tries=1 +short @1.1.1.1 "$BLOCKED" A)"
+# Root never goes through the filter; a lost UDP query is asked again, as for the other accounts.
+ROOT_ANSWER=""
+for _ in $(seq 10); do
+    ROOT_ANSWER="$(first_address dig +time=3 +tries=1 +short @1.1.1.1 "$BLOCKED" A)"
+    is_open "$ROOT_ANSWER" && break
+    sleep 1
+done
 if is_open "$ROOT_ANSWER"; then
     record root_not_filtered PASS "$BLOCKED → $ROOT_ANSWER for root"
 else
