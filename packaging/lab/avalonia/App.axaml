@@ -1,0 +1,21 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PcLab.Panoramica.App"
+             Name="ParentalControl"
+             RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://PcLab.Panoramica/Themes.axaml"/>
+      </ResourceDictionary.MergedDictionaries>
+      <!-- Vector icons: the Segoe Fluent Icons glyphs of WPF exist only on Windows. -->
+      <StreamGeometry x:Key="IconSuccess">M9,16.2 L4.8,12 L3.4,13.4 L9,19 L21,7 L19.6,5.6 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconWarning">M1,21 L23,21 L12,2 Z M13,18 L11,18 L11,16 L13,16 Z M13,14 L11,14 L11,10 L13,10 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconError">M19,6.4 L17.6,5 L12,10.6 L6.4,5 L5,6.4 L10.6,12 L5,17.6 L6.4,19 L12,13.4 L17.6,19 L19,17.6 L13.4,12 Z</StreamGeometry>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme/>
+    <StyleInclude Source="avares://PcLab.Panoramica/Styles.axaml"/>
+  </Application.Styles>
+</Application>

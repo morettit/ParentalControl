@@ -1,0 +1,13 @@
+system                           INFO  Ubuntu 24.04.5 LTS, amd64, AppArmor N
+selenium                         INFO  4.55.0
+chrome_etc_opt_chrome            SKIP  Google Chrome is not installed
+edge_etc_opt_edge                SKIP  Microsoft Edge is not installed
+vivaldi_installed                INFO  Vivaldi 8.3.4191.64 stable
+vivaldi_paths_in_binary          INFO  /etc/vivaldi/policies 
+vivaldi_chromium                 INFO  Chromium 156, driver /tmp/pc-lab-chromedriver/chromedriver-linux64/chromedriver
+vivaldi_etc_opt_vivaldi          INFO  156.0.8078.161: not applied: DnsOverHttpsMode Not set. Value Applies to Level Status Not set. Error Warning Info DnsOverHttpsTemplates Not 
+vivaldi_etc_vivaldi              INFO  156.0.8078.161: applied: DnsOverHttpsMode off Platform Machine Mandatory OK Value off Applies to Machine Level Mandatory Status OK Erro
+vivaldi_etc_chromium             INFO  156.0.8078.161: not applied: DnsOverHttpsMode Not set. Value Applies to Level Status Not set. Error Warning Info DnsOverHttpsTemplates Not 
+vivaldi_policy_directory         PASS  /etc/vivaldi/policies/managed
+firefox_deb_policy_active        SKIP  no Firefox .deb in /usr/lib/firefox
+firefox_snap_policy_active       SKIP  SKIP_SNAP=1

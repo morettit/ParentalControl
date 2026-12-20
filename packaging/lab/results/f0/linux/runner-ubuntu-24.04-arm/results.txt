@@ -1,0 +1,56 @@
+=== nftables
+ruleset                      PASS  table inet parentalcontrol loaded
+kid_udp_any_server           PASS  192.0.2.53
+kid_tcp_any_server           PASS  192.0.2.53
+kid_system_resolver          PASS  192.0.2.53      STREAM probe.parentalcontrol.test 192.0.2.53      DGRAM   192.0.2.53      
+kid_ipv6_loopback            PASS  2001:db8::53
+kid_canary_firefox           PASS   ; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=3 +tries=1 @1.1.1.1 use-application
+kid_canary_icloud            PASS   ; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=3 +tries=1 @1.1.1.1 mask.icloud.com
+kid_canary_icloud_h2         PASS   ; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=3 +tries=1 @1.1.1.1 mask-h2.icloud.
+kid_forwarded_name           PASS   ; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=6 +tries=1 @1.1.1.1 example.com A ;
+kid_ipv6_any_server          SKIP  no IPv6 default route on this system
+kid_chrome_resolves          SKIP  Google Chrome is not installed
+kid_firefox_resolves         PASS  Firefox: probe at 192.0.2.53 in its resolver log
+kid_dot_853_refused          PASS  connection refused after 6 ms
+root_not_redirected          PASS  
+root_dot_853_allowed         PASS  root connects to 1.1.1.1:853
+no_forwarding_loop           PASS  example.com forwarded 1 time(s)
+removal_restores             PASS  
+table_removed                PASS  no table inet parentalcontrol left
+=== wal
+parent_reads_while_open      PASS  rows=4 uid=1003 sqlite=3.45.1
+kid_cannot_read              PASS  error=unable to open database file uid=1002
+file_modes                   PASS  640 root:labadmins /var/lib/pc-lab-wal/data/tracking.db;640 root:labadmins /var/lib/pc-lab-wal/data/tracking.db-wal;640 root:labadmins /var/lib/pc-lab-wal/data/tracking.db-shm;
+parent_reads_after_close     INFO  error=attempt to write a readonly database uid=1003
+parent_immutable_after       PASS  rows=25 uid=1003 sqlite=3.45.1
+=== browser
+system                           INFO  Ubuntu 24.04.5 LTS, arm64, AppArmor Y
+selenium                         INFO  4.55.0
+chrome_etc_opt_chrome            SKIP  Google Chrome is not installed
+edge_etc_opt_edge                SKIP  Microsoft Edge is not installed
+vivaldi_installed                INFO  Vivaldi 8.3.4191.64 stable
+vivaldi_paths_in_binary          INFO  /etc/vivaldi/policies 
+vivaldi_chromium                 INFO  Chromium 156, driver none
+vivaldi_policy_directory         SKIP  no ChromeDriver for Chromium 156 on arm64
+firefox_deb                      INFO  Mozilla Firefox 162.0
+firefox_deb_policy_active        PASS  Firefox 162.0: DNSOverHTTPS {'Enabled': False, 'Locked': True}
+firefox_deb_trr_off_and_locked   PASS  network.trr.mode=5, locked
+firefox_snap                     INFO  firefox 162.0.1-1 9361 latest/stable mozilla** -
+firefox_snap_policy_plug         INFO  system-files firefox:etc-firefox :system-files - system-files firefox:host-usr-share-hunspell :system-files -
+firefox_snap_policy_active       PASS  Firefox 162.0.1: DNSOverHTTPS {'Enabled': False, 'Locked': True}
+firefox_snap_trr_off_and_locked  PASS  network.trr.mode=5, locked
+=== ui
+headless_capture             PASS  7 images
+headless_accessibility       PASS  focusable elements: 10; focusable without a name: 0 
+virtual_display              PASS  Xvfb :99 1280 800
+accessibility_bus            PASS  unix:path=/run/user/1001/at-spi/bus,guid=24d2a70a09ad47db4be9e2c46b2703c3
+window_opened                PASS  X11 window 4194320,  Geometry: 1180x760
+x11_screenshot               PASS  x11-window.png, 60651 bytes
+atspi_tree                   PASS  focusable elements: 10; focusable without a name: 0 
+orca_version                 INFO  46.1
+focus_follows_tab            PASS  focus: combo box "Tema" | focus: combo box "Lingua" | focus: list item "Panoramica" | focus: push button "Aggiorna" | focus: push button "Disattiva"
+orca_without_sound           PASS  SPEECH: Not available
+orca_announces_focus         PASS  'Tema combo box.' 'Lingua combo box.' 'Panoramica.' 'Aggiorna push button.' 'Disattiva push button.' 
+orca_reads_combo_values      PASS  Come Windows, Italiano
+orca_no_object_text          PASS  no record read as text
+orca_layout_noise            INFO  14 sentences name a layout container (AvaloniaUI/Avalonia#23248)

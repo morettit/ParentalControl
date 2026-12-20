@@ -1,0 +1,128 @@
+system: Ubuntu 24.04.5 LTS, kernel 7.0.0-1018-aws
+resolv.conf:  nameserver 127.0.0.53 options edns0 trust-ad search us-west-2.compute.internal 
+stub upstream: 1.1.1.1
+$ nft -f /home/runner/work/ParentalControl/ParentalControl/lab-output/nftables/ruleset.nft
+
+
+$ nft list table inet parentalcontrol
+table inet parentalcontrol {
+	chain redirect_dns {
+		type nat hook output priority dstnat; policy accept;
+		meta skuid 0 return
+		meta l4proto { tcp, udp } th dport 53 redirect to :5353
+	}
+
+	chain refuse_encrypted_dns {
+		type filter hook output priority filter; policy accept;
+		meta skuid 0 return
+		tcp dport 853 reject with tcp reset
+		udp dport 853 reject
+	}
+}
+
+$ as_kid dig +time=3 +tries=1 +short @1.1.1.1 probe.parentalcontrol.test A
+192.0.2.53
+
+$ as_kid dig +time=3 +tries=1 +tcp +short @9.9.9.9 probe.parentalcontrol.test A
+192.0.2.53
+
+$ as_kid getent ahostsv4 probe.parentalcontrol.test
+192.0.2.53      STREAM probe.parentalcontrol.test
+192.0.2.53      DGRAM  
+192.0.2.53      RAW    
+
+$ as_kid dig +time=3 +tries=1 -6 +short @::1 probe.parentalcontrol.test AAAA
+2001:db8::53
+
+$ as_kid dig +time=3 +tries=1 @1.1.1.1 use-application-dns.net
+
+; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=3 +tries=1 @1.1.1.1 use-application-dns.net
+; (1 server found)
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 27072
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 0
+
+;; QUESTION SECTION:
+;use-application-dns.net.	IN	A
+
+;; Query time: 0 msec
+;; SERVER: 1.1.1.1#53(1.1.1.1) (UDP)
+;; WHEN: Sat Dec 19 22:20:56 UTC 2026
+;; MSG SIZE  rcvd: 41
+
+$ as_kid dig +time=3 +tries=1 @1.1.1.1 mask.icloud.com
+
+; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=3 +tries=1 @1.1.1.1 mask.icloud.com
+; (1 server found)
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 34591
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 0
+
+;; QUESTION SECTION:
+;mask.icloud.com.		IN	A
+
+;; Query time: 0 msec
+;; SERVER: 1.1.1.1#53(1.1.1.1) (UDP)
+;; WHEN: Sat Dec 19 22:20:56 UTC 2026
+;; MSG SIZE  rcvd: 33
+
+$ as_kid dig +time=3 +tries=1 @1.1.1.1 mask-h2.icloud.com
+
+; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=3 +tries=1 @1.1.1.1 mask-h2.icloud.com
+; (1 server found)
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 17440
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 0
+
+;; QUESTION SECTION:
+;mask-h2.icloud.com.		IN	A
+
+;; Query time: 0 msec
+;; SERVER: 1.1.1.1#53(1.1.1.1) (UDP)
+;; WHEN: Sat Dec 19 22:20:56 UTC 2026
+;; MSG SIZE  rcvd: 36
+
+$ as_kid dig +time=6 +tries=1 @1.1.1.1 example.com A
+
+; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=6 +tries=1 @1.1.1.1 example.com A
+; (1 server found)
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 38004
+;; flags: qr rd ra ad; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+;; QUESTION SECTION:
+;example.com.			IN	A
+
+;; ANSWER SECTION:
+example.com.		99	IN	A	104.20.23.154
+example.com.		99	IN	A	172.66.147.243
+
+;; Query time: 7 msec
+;; SERVER: 1.1.1.1#53(1.1.1.1) (UDP)
+;; WHEN: Sat Dec 19 22:20:56 UTC 2026
+;; MSG SIZE  rcvd: 72
+
+$ as_kid timeout 6 bash -c exec 3<>/dev/tcp/1.1.1.1/853 && echo connected
+bash: connect: Connection refused
+bash: line 1: /dev/tcp/1.1.1.1/853: Connection refused
+
+$ dig +time=3 +tries=1 +short @1.1.1.1 probe.parentalcontrol.test A
+
+
+$ timeout 6 bash -c exec 3<>/dev/tcp/1.1.1.1/853 && echo connected
+connected
+
+$ nft delete table inet parentalcontrol
+
+
+$ as_kid dig +time=3 +tries=1 +short @1.1.1.1 probe.parentalcontrol.test A
+
+
+
+summary: 17 pass, 0 fail, 1 skip/info
