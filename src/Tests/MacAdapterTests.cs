@@ -263,13 +263,14 @@ public sealed class MacAdapterTests
         Assert.False(File.Exists(policies.StatePath));
     }
 
+    // On most Macs Firefox has no policies: turning the lock off leaves no domain behind, and
+    // turning it on again starts from nothing.
     [Fact]
     public async Task BrowserPolicies_TurnOffWhenTheParentsDoNotWantThem()
     {
         using var directory = new TemporaryDirectory();
         var defaults = new EmulatedDefaults();
         var tools = new EmulatedTools(defaults, new EmulatedProfiles());
-        await tools.RunAsync(EmulatedDefaults.ToolPath, ["write", Firefox, "DisableTelemetry", "-bool", "TRUE"]);
         var policies = CreatePolicies(tools, directory, "Firefox.app");
         await policies.RefreshAsync(new UserFilterOptions(), [Child]);
 
@@ -277,8 +278,9 @@ public sealed class MacAdapterTests
 
         Assert.Empty(status.Users);
         Assert.Empty(status.Failed);
-        Assert.Null(defaults.ValueOf(Firefox, "DNSOverHTTPS__Locked"));
+        Assert.Equal(1, (await tools.RunAsync(EmulatedDefaults.ToolPath, ["read", Firefox])).ExitCode);
         Assert.False(File.Exists(policies.ProfilePath));
+        Assert.False(File.Exists(policies.StatePath));
         // With nothing left to give back, the next checks run no tool.
         tools.Calls.Clear();
         await policies.RefreshAsync(new UserFilterOptions { LockBrowsers = false }, [Child]);

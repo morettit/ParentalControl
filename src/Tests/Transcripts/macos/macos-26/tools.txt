@@ -145,6 +145,49 @@ $ dscl . -read /Users/pc-nobody-here RealName
 <dscl_cmd> DS Error: -14136 (eDSRecordNotFound)
 [exit 56]
 
+$ defaults read /Library/Preferences/io.github.morettit.parentalcontrol.lab
+
+[stderr]
+2026-12-21 13:58:56.995 defaults[2852:12342] 
+Domain /Library/Preferences/io.github.morettit.parentalcontrol.lab does not exist
+[exit 1]
+
+$ sudo defaults write /Library/Preferences/io.github.morettit.parentalcontrol.lab LabEnabled -bool TRUE
+
+[exit 0]
+
+$ sudo defaults write /Library/Preferences/io.github.morettit.parentalcontrol.lab LabMode -string off
+
+[exit 0]
+
+$ defaults read /Library/Preferences/io.github.morettit.parentalcontrol.lab
+{
+    LabEnabled = 1;
+    LabMode = off;
+}
+[exit 0]
+
+$ sudo defaults delete /Library/Preferences/io.github.morettit.parentalcontrol.lab LabEnabled
+
+[exit 0]
+
+$ defaults read /Library/Preferences/io.github.morettit.parentalcontrol.lab
+{
+    LabMode = off;
+}
+[exit 0]
+
+$ sudo defaults delete /Library/Preferences/io.github.morettit.parentalcontrol.lab LabMode
+
+[exit 0]
+
+$ defaults read /Library/Preferences/io.github.morettit.parentalcontrol.lab
+
+[stderr]
+2026-12-21 13:58:57.274 defaults[2900:12435] 
+Domain /Library/Preferences/io.github.morettit.parentalcontrol.lab does not exist
+[exit 1]
+
 $ sudo launchctl print system/io.github.morettit.parentalcontrol
 
 [stderr]
@@ -186,7 +229,7 @@ system/io.github.morettit.parentalcontrol = {
 	minimum runtime = 10
 	exit timeout = 5
 	runs = 1
-	pid = 3060
+	pid = 2935
 	immediate reason = speculative
 	forks = 0
 	execs = 1
@@ -200,7 +243,7 @@ system/io.github.morettit.parentalcontrol = {
 	last exit code = (never exited)
 
 	resource coalition = {
-		ID = 927
+		ID = 919
 		type = resource
 		state = active
 		active count = 1
@@ -208,7 +251,7 @@ system/io.github.morettit.parentalcontrol = {
 	}
 
 	jetsam coalition = {
-		ID = 928
+		ID = 920
 		type = jetsam
 		state = active
 		active count = 1

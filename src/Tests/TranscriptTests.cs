@@ -14,7 +14,7 @@ public sealed class TranscriptTests
         ["sonda"] = 5,
         ["dns"] = 16,
         ["browser"] = 10,
-        ["tools"] = 12
+        ["tools"] = 20
     };
 
     // The port of the filter in the table that the Linux labs loaded.

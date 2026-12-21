@@ -45,7 +45,8 @@ else
     expect_exit defaults_delete 0 sudo defaults delete "$LAB_DOMAIN" LabEnabled
     expect_exit defaults_read_rest 0 defaults read "$LAB_DOMAIN"
     expect_exit defaults_delete_last 0 sudo defaults delete "$LAB_DOMAIN" LabMode
-    expect_exit defaults_read_emptied - defaults read "$LAB_DOMAIN"
+    # The domain of the last key goes away with it.
+    expect_exit defaults_read_emptied 1 defaults read "$LAB_DOMAIN"
     sudo rm -f "$LAB_DOMAIN.plist"
 fi
 
