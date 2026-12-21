@@ -371,7 +371,8 @@ sequenceDiagram
     Prot->>File: Détecte la modification
     Prot->>Etat: SettingsLoadedAt
     VM->>Etat: Lit chaque seconde (2 minutes au plus)
-    Prot->>Prot: Met à jour listes, hosts et filtre DNS
+    Prot->>Prot: Sites et copies des listes aussitôt dans le filtre DNS
+    Prot->>Prot: Nouvelles listes téléchargées ensemble, chacune à son arrivée, puis hosts
     Prot->>Etat: SettingsAppliedAt
     VM-->>Parent: Paramètres appliqués à 10:32
 ```

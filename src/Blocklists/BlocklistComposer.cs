@@ -19,25 +19,8 @@ public sealed class BlocklistComposer(
     // Builds the blocked domains from the configured domains and every enabled category, with
     // all the categories that list each domain. A failing source is skipped, so it cannot
     // prevent the other blocks.
-    public Task<BlockedDomainMap> ComposeAsync(
+    public async Task<BlockedDomainMap> ComposeAsync(
         ProtectionOptions options,
-        CancellationToken cancellationToken)
-    {
-        return ComposeAsync(options, downloader.DownloadAsync, cancellationToken);
-    }
-
-    // The same blocks from the copies kept by the last downloads, without using the network:
-    // available at once when the protection starts.
-    public Task<BlockedDomainMap> ComposeCachedAsync(
-        ProtectionOptions options,
-        CancellationToken cancellationToken)
-    {
-        return ComposeAsync(options, downloader.ReadCachedAsync, cancellationToken);
-    }
-
-    private async Task<BlockedDomainMap> ComposeAsync(
-        ProtectionOptions options,
-        Func<string, string, CancellationToken, Task<IReadOnlyCollection<string>>> readSource,
         CancellationToken cancellationToken)
     {
         var blocked = new BlockedDomainMap.Builder();
@@ -46,32 +29,38 @@ public sealed class BlocklistComposer(
             blocked.Add(domain, ConfiguredCategory);
         }
 
-        foreach (var (category, source) in options.CategoryLists)
+        foreach (var source in EnabledSources(options))
         {
-            if (!source.Enabled)
+            foreach (var domain in await DownloadAsync(source, cancellationToken))
             {
-                continue;
-            }
-
-            foreach (var url in source.Urls.Where(url => !string.IsNullOrWhiteSpace(url)))
-            {
-                try
-                {
-                    foreach (var domain in await readSource(category, url, cancellationToken))
-                    {
-                        blocked.Add(domain, category);
-                    }
-                }
-                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
-                {
-                    // Whatever the reason (network, malformed URL, unreadable cache), a single
-                    // source must never stop the configured domains and the other categories.
-                    SourceFailedLog(logger, url, category, ex);
-                }
+                blocked.Add(domain, source.Category);
             }
         }
 
         return blocked.Build();
+    }
+
+    // The lists of new settings, at start-up and after a save, from the copies kept by the
+    // last downloads, without using the network: their blocks are available at once.
+    public async Task<BlocklistSet> ReadCopiesAsync(
+        ProtectionOptions options,
+        CancellationToken cancellationToken)
+    {
+        var sources = EnabledSources(options);
+        var lists = new string[sources.Count][];
+        for (var index = 0; index < sources.Count; index++)
+        {
+            lists[index] = BlocklistSet.ToArray(
+                await ReadAsync(downloader.ReadCachedAsync, sources[index], cancellationToken));
+        }
+        return new BlocklistSet(this, NormalizeDomains(options.BlockedDomains), sources, lists);
+    }
+
+    internal Task<IReadOnlyCollection<string>> DownloadAsync(
+        ListSource source,
+        CancellationToken cancellationToken)
+    {
+        return ReadAsync(downloader.DownloadAsync, source, cancellationToken);
     }
 
     public static string[] NormalizeDomains(IEnumerable<string> domains)
@@ -84,4 +73,39 @@ public sealed class BlocklistComposer(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }
+
+    // The lists of the enabled categories in the order of the settings: a domain listed by
+    // several categories reports the first of them.
+    private static List<ListSource> EnabledSources(ProtectionOptions options)
+    {
+        return
+        [
+            .. options.CategoryLists
+                .Where(entry => entry.Value.Enabled)
+                .SelectMany(entry => entry.Value.Urls
+                    .Where(url => !string.IsNullOrWhiteSpace(url))
+                    .Select(url => new ListSource(entry.Key, url)))
+                .Distinct()
+        ];
+    }
+
+    // Whatever the reason (network, malformed URL, unreadable copy), a single source must never
+    // stop the configured domains and the other categories.
+    private async Task<IReadOnlyCollection<string>> ReadAsync(
+        Func<string, string, CancellationToken, Task<IReadOnlyCollection<string>>> read,
+        ListSource source,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await read(source.Category, source.Url, cancellationToken);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            SourceFailedLog(logger, source.Url, source.Category, ex);
+            return [];
+        }
+    }
 }
+
+internal readonly record struct ListSource(string Category, string Url);

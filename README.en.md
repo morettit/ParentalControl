@@ -110,8 +110,14 @@ Downloaded lists are cached under:
 C:\ProgramData\ParentalControl\lists
 ```
 
-At start-up the protection blocks with these copies at once, until the new downloads finish, and
-uses them when the network is unavailable.
+At start-up and after every save the protection blocks at once with these copies and with the
+sites added by hand, and uses them when the network is unavailable. Lists never downloaded, such
+as those of a category just enabled, download at once and side by side, and each one takes
+effect as soon as it arrives; the others download again at start-up and then every
+`RefreshIntervalMinutes` minutes. A save that changes the sites or the categories does not wait
+for the update in progress: it interrupts it, and the update starts again with the new settings.
+The downloads ask for gzip or Brotli compression: the lists of GitHub arrive with about a quarter
+of the data.
 
 ### Filtered users
 
@@ -380,8 +386,8 @@ flowchart TD
     Start(["Windows service/task starts"])
     Saved(["appsettings.json saved"])
     Config["Load appsettings.json"]
-    Cached["Block at once with the cached lists\n(DNS filter)"]
-    Sources["Download category blocklists"]
+    Cached["Block at once with the copies of the lists\nand the sites added by hand (DNS filter)"]
+    Sources["Download the new lists side by side,\neach one active as soon as it arrives,\nthe others at every interval"]
     Parse["Normalize and deduplicate domains"]
     Hosts["Update hosts file\n(with exempt users: categories for everyone only)"]
     Mapping["Update domain -> category map"]
@@ -399,7 +405,7 @@ flowchart TD
     Retention["Aggregate after 30 days\nApply 90/365-day retention"]
     Wait["Wait FlushIntervalSeconds\nor a settings save"]
 
-    Start --> Cached --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    Start --> Config --> Cached --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
     Start --> Users
     Start --> Browsers

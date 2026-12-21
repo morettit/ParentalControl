@@ -350,7 +350,8 @@ sequenceDiagram
     Prot->>File: Detect the change
     Prot->>State: SettingsLoadedAt
     VM->>State: Read every second (2 minutes at most)
-    Prot->>Prot: Update lists, hosts and DNS filter
+    Prot->>Prot: Sites and copies of the lists at once in the DNS filter
+    Prot->>Prot: New lists downloaded side by side, each as it arrives, then hosts
     Prot->>State: SettingsAppliedAt
     VM-->>Parent: Settings applied at 10:32
 ```

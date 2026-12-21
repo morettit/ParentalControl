@@ -180,8 +180,19 @@ internal static class TestNetwork
         throw new InvalidOperationException("No loopback port was free for both UDP and TCP.", lastError);
     }
 
-    // Answers exactly one HTTP request with a 200 response and the given body.
-    public static async Task ServeHttpOnceAsync(TcpListener listener, string content)
+    // Answers exactly one HTTP request with a 200 response and the given body, once release (if
+    // any) has completed, and returns the request.
+    public static Task<string> ServeHttpOnceAsync(TcpListener listener, string content, Task? release = null)
+    {
+        return ServeHttpOnceAsync(listener, Encoding.UTF8.GetBytes(content), "", release);
+    }
+
+    // extraHeaders are complete header lines, each ending with \r\n.
+    public static async Task<string> ServeHttpOnceAsync(
+        TcpListener listener,
+        byte[] body,
+        string extraHeaders,
+        Task? release = null)
     {
         using var client = await listener.AcceptTcpClientAsync();
         await using var stream = client.GetStream();
@@ -203,14 +214,19 @@ internal static class TestNetwork
             }
         }
 
-        var bytes = Encoding.UTF8.GetBytes(content);
+        if (release is not null)
+        {
+            await release;
+        }
         var headers = Encoding.ASCII.GetBytes(
             "HTTP/1.1 200 OK\r\n" +
             "Content-Type: text/plain\r\n" +
-            $"Content-Length: {bytes.Length}\r\n" +
+            extraHeaders +
+            $"Content-Length: {body.Length}\r\n" +
             "Connection: close\r\n\r\n");
         await stream.WriteAsync(headers);
-        await stream.WriteAsync(bytes);
+        await stream.WriteAsync(body);
+        return Encoding.ASCII.GetString(buffer, 0, requestLength);
     }
 }
 

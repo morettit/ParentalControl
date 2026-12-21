@@ -133,7 +133,7 @@
   "SettingsLoadedApplying": "The protection received the settings and is updating the lists…",
   "SettingsApplied": "Settings applied by the protection at {0}.",
   "SettingsApplyTimeout": "Settings saved, but the protection has not confirmed applying them. Check the status in the Overview.",
-  "SettingsStillApplying": "The protection is still updating the lists: the new settings take effect when it finishes.",
+  "SettingsStillApplying": "The protection is still downloading some lists: the rest of the settings is already in effect, and each list applies as soon as it arrives.",
   "SettingsApplyUnknown": "Settings saved, but it was not possible to check whether the protection applied them: {0}",
   "SettingsRequireAdministrator": "Could not save {0}: administrator permission is required.",
   "SettingsChangedOutside": "The settings file was replaced or changed by another program: the settings were reloaded from {0}. Make your changes again and save.",

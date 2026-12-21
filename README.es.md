@@ -109,8 +109,14 @@ Las listas descargadas se almacenan en caché en:
 C:\ProgramData\ParentalControl\lists
 ```
 
-Al iniciarse, la protección bloquea en seguida con estas copias, hasta que terminan las nuevas
-descargas, y las usa cuando la red no está disponible.
+Al iniciarse y después de cada guardado, la protección bloquea en seguida con estas copias y con
+los sitios añadidos a mano, y las usa cuando la red no está disponible. Las listas nunca
+descargadas, como las de una categoría recién activada, se descargan en seguida y a la vez, y
+cada una se aplica en cuanto llega; las demás se vuelven a descargar al iniciarse y luego cada
+`RefreshIntervalMinutes` minutos. Un guardado que cambia los sitios o las categorías no espera a
+la actualización en curso: la interrumpe, y la actualización vuelve a empezar con la nueva
+configuración. Las descargas piden la compresión gzip o Brotli: las listas de GitHub llegan con
+alrededor de una cuarta parte de los datos.
 
 ### Usuarios filtrados
 
@@ -358,8 +364,8 @@ flowchart TD
     Start(["Inicio de Windows"])
     Saved(["appsettings.json guardado"])
     Config["Carga appsettings.json"]
-    Cached["Bloquea en seguida con las listas en caché\n(filtro DNS)"]
-    Sources["Descarga blocklists"]
+    Cached["Bloquea en seguida con las copias de las listas\ny los sitios añadidos a mano (filtro DNS)"]
+    Sources["Descarga a la vez las listas nuevas,\ncada una activa en cuanto llega,\nlas demás en cada intervalo"]
     Parse["Normaliza y elimina duplicados"]
     Hosts["Actualiza hosts\n(con usuarios exentos: solo categorías para todos)"]
     Mapping["Crea dominio/categoría"]
@@ -377,7 +383,7 @@ flowchart TD
     Retention["Agrega a 30 días\nAplica 90/365 días"]
     Wait["Espera FlushIntervalSeconds\no un guardado"]
 
-    Start --> Cached --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    Start --> Config --> Cached --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
     Start --> Users
     Start --> Browsers

@@ -133,7 +133,7 @@
   "SettingsLoadedApplying": "La protección ha recibido la configuración y está actualizando las listas…",
   "SettingsApplied": "La protección aplicó la configuración a las {0}.",
   "SettingsApplyTimeout": "Configuración guardada, pero la protección no ha confirmado que la haya aplicado. Revisa el estado en el Resumen.",
-  "SettingsStillApplying": "La protección sigue actualizando las listas: la nueva configuración se aplicará cuando termine.",
+  "SettingsStillApplying": "La protección sigue descargando algunas listas: el resto de la configuración ya está en vigor y cada lista se aplica en cuanto llega.",
   "SettingsApplyUnknown": "Configuración guardada, pero no se pudo comprobar si la protección la aplicó: {0}",
   "SettingsRequireAdministrator": "No se pudo guardar {0}: se necesitan permisos de administrador.",
   "SettingsChangedOutside": "Otro programa ha sustituido o modificado el archivo de configuración: la configuración se ha vuelto a cargar desde {0}. Repite los cambios y guarda de nuevo.",

@@ -359,7 +359,8 @@ sequenceDiagram
     Prot->>File: Rileva la modifica
     Prot->>Stato: SettingsLoadedAt
     VM->>Stato: Legge ogni secondo (al massimo 2 minuti)
-    Prot->>Prot: Aggiorna elenchi, hosts e filtro DNS
+    Prot->>Prot: Siti e copie degli elenchi subito nel filtro DNS
+    Prot->>Prot: Elenchi nuovi scaricati insieme, ognuno appena arriva, poi hosts
     Prot->>Stato: SettingsAppliedAt
     VM-->>Genitore: Impostazioni applicate alle 10:32
 ```

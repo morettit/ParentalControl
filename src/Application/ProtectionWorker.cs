@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Text.Json;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -20,24 +19,24 @@ public sealed class ProtectionWorker(
     ServiceStatusFile? statusFile = null) : BackgroundService
 {
     private readonly SemaphoreSlim _refreshRequested = new(0, 1);
+    private readonly Lock _roundGate = new();
+    private CancellationTokenSource? _round;
+    private ProtectionOptions? _roundSettings;
     private ServiceStatus _status = new();
 
     public ServiceStatus Status => _status;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var subscription = settings.OnChange((_, _) => RequestRefresh());
-        if (!await TryApplyCachedListsAsync(settings.CurrentValue, stoppingToken))
-        {
-            return;
-        }
+        using var subscription = settings.OnChange((options, _) => OnSettingsChanged(options));
 
         ProtectionOptions? applied = null;
         ProtectionOptions? loaded = null;
-        var lastApplied = DateTimeOffset.MinValue;
+        var lastRefresh = DateTimeOffset.MinValue;
         while (!stoppingToken.IsCancellationRequested)
         {
-            var config = settings.CurrentValue;
+            using var round = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+            var config = StartRound(round);
             var interval = TimeSpan.FromMinutes(Math.Clamp(config.RefreshIntervalMinutes, 5, 1440));
 
             // The monitor publishes a new instance for every changed settings file.
@@ -48,46 +47,59 @@ public sealed class ProtectionWorker(
                 UpdateStatus(status => status with { SettingsLoadedAt = DateTimeOffset.UtcNow });
             }
 
-            // A shorter refresh interval is honoured at once.
-            var sourcesChanged = applied is not null && !HaveSameBlockSources(applied, config);
-            if (applied is null || sourcesChanged || DateTimeOffset.UtcNow - lastApplied >= interval)
+            var reportApplied = settingsChanged;
+            var interrupted = false;
+            try
             {
-                // Saved sites and categories take effect at once with the lists already
-                // downloaded: the downloads below can take minutes on a slow source.
-                if (sourcesChanged && !await TryApplyCachedListsAsync(config, stoppingToken))
+                BlocklistSet? newLists = null;
+                if (applied is null || !HaveSameBlockSources(applied, config))
                 {
-                    break;
+                    newLists = await ApplyNewSourcesAsync(config, round.Token);
+                    applied = config;
+                }
+                if (reportApplied)
+                {
+                    UpdateStatus(status => status with { SettingsAppliedAt = DateTimeOffset.UtcNow });
+                    reportApplied = false;
                 }
 
-                try
+                // A shorter refresh interval is honoured at once.
+                if (DateTimeOffset.UtcNow - lastRefresh >= interval)
                 {
-                    if (await ApplyAsync(config, stoppingToken) is { } blockedDomains)
-                    {
-                        UpdateStatus(status => status with
-                        {
-                            ListsUpdatedAt = DateTimeOffset.UtcNow,
-                            BlockedDomains = blockedDomains
-                        });
-                    }
+                    await RefreshListsAsync(config, newLists, round.Token);
+                    lastRefresh = DateTimeOffset.UtcNow;
                 }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                {
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex, "Failed to apply parental-control protection.");
-                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (OperationCanceledException) when (round.IsCancellationRequested)
+            {
+                // A save changed the sites or the categories: the round it requested applies
+                // them first, and the lists downloaded so far are already copies.
+                logger.LogInformation("Saved settings interrupted the update of the blocks.");
+                interrupted = true;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to apply parental-control protection.");
+                // Tried again at the next refresh, like a list that cannot be downloaded.
                 applied = config;
-                lastApplied = DateTimeOffset.UtcNow;
+                lastRefresh = DateTimeOffset.UtcNow;
+            }
+            finally
+            {
+                EndRound();
             }
 
-            if (settingsChanged)
+            // Also after a failure, logged above: the interface stops waiting for the save.
+            if (reportApplied && !interrupted)
             {
                 UpdateStatus(status => status with { SettingsAppliedAt = DateTimeOffset.UtcNow });
             }
 
-            var delay = lastApplied + interval - DateTimeOffset.UtcNow;
+            var delay = lastRefresh + interval - DateTimeOffset.UtcNow;
             try
             {
                 // Wakes up at the next refresh or as soon as the settings are saved.
@@ -102,39 +114,78 @@ public sealed class ProtectionWorker(
         }
     }
 
-    // At start-up and after a save the DNS filter receives the lists kept by the last downloads,
-    // with the sites added by hand, before anything is downloaded again: with exempt accounts
-    // the hosts file only holds the categories blocked for everyone, so the other blocks would
-    // otherwise wait for the downloads. False when the protection is stopping.
-    private async Task<bool> TryApplyCachedListsAsync(ProtectionOptions config, CancellationToken stoppingToken)
+    // New settings, at start-up and after a save that changes the sites or the categories: the
+    // sites added by hand and the copies kept by the last downloads take effect at once, then
+    // each list never downloaded as soon as it arrives, while the others are still downloading.
+    // The lists with a copy are not downloaded again here: the refresh does it.
+    private async Task<BlocklistSet> ApplyNewSourcesAsync(
+        ProtectionOptions config,
+        CancellationToken cancellationToken)
     {
-        try
+        var lists = await composer.ReadCopiesAsync(config, cancellationToken);
+        if (lists.HasMissingLists)
         {
-            var cached = await composer.ComposeCachedAsync(config, stoppingToken);
-            if (cached.Count > 0)
-            {
-                var previous = tracking.BlockedDomains;
-                tracking.UpdateBlockedDomains(cached);
-                await FlushChangedBlocksAsync(previous, cached, hostsChanged: false);
-            }
+            await ApplyStepAsync(lists.Blocks);
+            await lists.DownloadMissingAsync(ApplyStepAsync, cancellationToken);
         }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+
+        if (await ApplyBlocksAsync(config, lists.Blocks) is { } blockedDomains)
         {
-            return false;
+            UpdateStatus(status => status with { BlockedDomains = blockedDomains });
         }
-        catch (Exception ex)
-        {
-            // The downloads still apply the protection.
-            logger.LogError(ex, "Failed to apply the cached block lists.");
-        }
-        return true;
+        return lists;
     }
 
-    // Returns the number of blocked domains now in effect, or null when the previous blocks
-    // were kept because every configured source is unavailable.
+    // Downloads the lists again: after new settings only those that had a copy, otherwise all.
+    private async Task RefreshListsAsync(
+        ProtectionOptions config,
+        BlocklistSet? newLists,
+        CancellationToken cancellationToken)
+    {
+        int? blockedDomains;
+        if (newLists is null)
+        {
+            blockedDomains = await ApplyAsync(config, cancellationToken);
+        }
+        else
+        {
+            await newLists.DownloadCopiesAgainAsync(cancellationToken);
+            blockedDomains = await ApplyBlocksAsync(config, newLists.Blocks);
+        }
+
+        if (blockedDomains is { } count)
+        {
+            UpdateStatus(status => status with
+            {
+                ListsUpdatedAt = DateTimeOffset.UtcNow,
+                BlockedDomains = count
+            });
+        }
+    }
+
+    // A step of new settings changes only the DNS filter, which takes effect at once for every
+    // account: the hosts file follows with the complete blocks. With exempt accounts the hosts
+    // file only holds the categories blocked for everyone, so the other blocks need the filter.
+    private async Task ApplyStepAsync(BlockedDomainMap blocked)
+    {
+        if (blocked.Count > 0)
+        {
+            var previous = tracking.BlockedDomains;
+            tracking.UpdateBlockedDomains(blocked);
+            await FlushChangedBlocksAsync(previous, blocked, hostsChanged: false);
+        }
+    }
+
+    // Downloads every list and applies the blocks. Returns the number of blocked domains now in
+    // effect, or null when the previous blocks were kept because every configured source is
+    // unavailable.
     public async Task<int?> ApplyAsync(ProtectionOptions config, CancellationToken cancellationToken)
     {
-        var blocked = await composer.ComposeAsync(config, cancellationToken);
+        return await ApplyBlocksAsync(config, await composer.ComposeAsync(config, cancellationToken));
+    }
+
+    private async Task<int?> ApplyBlocksAsync(ProtectionOptions config, BlockedDomainMap blocked)
+    {
         if (blocked.Count == 0 && config.HasBlockSources())
         {
             // Keep the previous hosts entries and DNS map: every configured source is
@@ -199,8 +250,10 @@ public sealed class ProtectionWorker(
         {
             await hostsBlocker.FlushDnsCache();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        catch (Exception ex)
         {
+            // Whatever the reason, the new blocks stay and the next step goes on: the cache
+            // only delays them for the names already looked up.
             logger.LogWarning(ex, "Could not clear the DNS cache after the blocks changed.");
         }
     }
@@ -233,6 +286,42 @@ public sealed class ProtectionWorker(
                     .ToArray()
                 : []
         });
+    }
+
+    // The settings of a new round, read under the same lock as a save: a save either comes
+    // before them or meets the round and, when it changes the sites or the categories,
+    // interrupts it, so that new blocks never wait for the downloads of the previous settings.
+    private ProtectionOptions StartRound(CancellationTokenSource round)
+    {
+        lock (_roundGate)
+        {
+            _round = round;
+            _roundSettings = settings.CurrentValue;
+            return _roundSettings;
+        }
+    }
+
+    private void EndRound()
+    {
+        lock (_roundGate)
+        {
+            _round = null;
+            _roundSettings = null;
+        }
+    }
+
+    private void OnSettingsChanged(ProtectionOptions options)
+    {
+        lock (_roundGate)
+        {
+            if (_round is not null &&
+                _roundSettings is not null &&
+                !HaveSameBlockSources(_roundSettings, options))
+            {
+                _round.Cancel();
+            }
+        }
+        RequestRefresh();
     }
 
     private void RequestRefresh()

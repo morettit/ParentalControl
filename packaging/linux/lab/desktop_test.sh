@@ -209,11 +209,13 @@ with open(edited, "w", encoding="utf-8") as target:
 EOF
 chmod 644 "$OUT/edited.json"
 SAVED_AT="$(date -u +%Y-%m-%dT%H:%M:%S.%N)"
+START="$(date +%s)"
 check save_settings parentalcontrol --save-settings "$OUT/edited.json" --expected-sha256 "$(sha256sum "$SETTINGS" | cut -d' ' -f1)"
 # The site added by hand blocks at once, with the lists already downloaded.
 expect kid_blocked_name_at_once blocked "$KID" "$BLOCKED" dig_as
-# The new category blocks when its lists have arrived: the protection then reports the save as
-# applied, as the interface waits for it. The lists download one after the other.
+# The new category blocks list by list: its lists download side by side and each one takes
+# effect as soon as it arrives. With all of them in, the protection reports the save as applied,
+# as the interface waits for it.
 applied() {
     python3 - "$STATUS" "$SAVED_AT" <<'EOF' 2>/dev/null
 import json, re, sys
@@ -233,13 +235,12 @@ done = moment(status.get("SettingsAppliedAt"))
 sys.exit(0 if loaded and done and loaded > saved and done >= loaded else 1)
 EOF
 }
-START="$(date +%s)"
 for _ in $(seq 600); do
     applied && break
     sleep 1
 done
 if applied; then
-    record settings_applied PASS "after $(($(date +%s) - START)) s, with the lists of the new category"
+    record settings_applied PASS "$(($(date +%s) - START)) s after the save, with the lists of the new category"
 else
     record settings_applied FAIL "status.json does not report the save as applied after 10 minutes"
 fi

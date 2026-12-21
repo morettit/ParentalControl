@@ -110,8 +110,14 @@ Les listes téléchargées sont mises en cache dans :
 C:\ProgramData\ParentalControl\lists
 ```
 
-Au démarrage, la protection bloque aussitôt avec ces copies, jusqu'à la fin des nouveaux
-téléchargements, et les utilise quand le réseau n'est pas disponible.
+Au démarrage et après chaque enregistrement, la protection bloque aussitôt avec ces copies et
+avec les sites ajoutés à la main, et les utilise quand le réseau n'est pas disponible. Les listes
+jamais téléchargées, comme celles d'une catégorie qui vient d'être activée, se téléchargent
+aussitôt et ensemble, et chacune s'applique dès son arrivée ; les autres se téléchargent de
+nouveau au démarrage, puis toutes les `RefreshIntervalMinutes` minutes. Un enregistrement qui
+change les sites ou les catégories n'attend pas la mise à jour en cours : il l'interrompt, et la
+mise à jour reprend avec les nouveaux paramètres. Les téléchargements demandent la compression
+gzip ou Brotli : les listes de GitHub arrivent avec environ un quart des données.
 
 ### Utilisateurs filtrés
 
@@ -362,8 +368,8 @@ flowchart TD
     Start(["Démarrage Windows"])
     Saved(["appsettings.json enregistré"])
     Config["Charge appsettings.json"]
-    Cached["Bloque aussitôt avec les listes en cache\n(filtre DNS)"]
-    Sources["Télécharge les listes"]
+    Cached["Bloque aussitôt avec les copies des listes\net les sites ajoutés à la main (filtre DNS)"]
+    Sources["Télécharge ensemble les nouvelles listes,\nchacune active dès son arrivée,\nles autres à chaque intervalle"]
     Parse["Normalise et déduplique"]
     Hosts["Met à jour hosts\n(avec utilisateurs exemptés : catégories pour tous uniquement)"]
     Mapping["Crée le mapping domaine/catégorie"]
@@ -381,7 +387,7 @@ flowchart TD
     Retention["Agrège après 30 jours\nApplique 90/365 jours"]
     Wait["Attend FlushIntervalSeconds\nou un enregistrement"]
 
-    Start --> Cached --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    Start --> Config --> Cached --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
     Start --> Users
     Start --> Browsers

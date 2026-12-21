@@ -133,7 +133,7 @@
   "SettingsLoadedApplying": "La protection a reçu les paramètres et met à jour les listes…",
   "SettingsApplied": "Paramètres appliqués par la protection à {0}.",
   "SettingsApplyTimeout": "Paramètres enregistrés, mais la protection n'a pas confirmé les avoir appliqués. Vérifiez l'état dans la Vue d'ensemble.",
-  "SettingsStillApplying": "La protection met encore à jour les listes : les nouveaux paramètres s'appliqueront à la fin.",
+  "SettingsStillApplying": "La protection télécharge encore certaines listes : le reste des paramètres est déjà en vigueur, et chaque liste s'applique dès son arrivée.",
   "SettingsApplyUnknown": "Paramètres enregistrés, mais impossible de vérifier si la protection les a appliqués : {0}",
   "SettingsRequireAdministrator": "Impossible d'enregistrer {0} : les droits d'administrateur sont nécessaires.",
   "SettingsChangedOutside": "Le fichier des paramètres a été remplacé ou modifié par un autre programme : les paramètres ont été rechargés depuis {0}. Refaites vos modifications et enregistrez à nouveau.",

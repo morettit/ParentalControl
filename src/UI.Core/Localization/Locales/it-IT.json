@@ -133,7 +133,7 @@
   "SettingsLoadedApplying": "La protezione ha ricevuto le impostazioni e sta aggiornando gli elenchi…",
   "SettingsApplied": "Impostazioni applicate dalla protezione alle {0}.",
   "SettingsApplyTimeout": "Impostazioni salvate, ma la protezione non ha confermato di averle applicate. Controlla lo stato nella Panoramica.",
-  "SettingsStillApplying": "La protezione sta ancora aggiornando gli elenchi: le nuove impostazioni saranno in vigore al termine.",
+  "SettingsStillApplying": "La protezione sta ancora scaricando alcuni elenchi: il resto delle impostazioni è già in vigore e ogni elenco vale appena arriva.",
   "SettingsApplyUnknown": "Impostazioni salvate, ma non è stato possibile verificare se la protezione le ha applicate: {0}",
   "SettingsRequireAdministrator": "Impossibile salvare {0}: servono i permessi di amministratore.",
   "SettingsChangedOutside": "Il file delle impostazioni è stato sostituito o modificato da un altro programma: le impostazioni sono state ricaricate da {0}. Ripeti le modifiche e salva di nuovo.",

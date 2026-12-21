@@ -100,8 +100,14 @@ server DNS delle schede di rete solo sulla porta 53) richiede il riavvio.
 
 La configurazione può scaricare blocklist mantenute da StevenBlack/hosts o da fonti mirror,
 convertirle in domini validi e aggiornare il file `hosts`. La copia scaricata viene salvata in
-`C:\ProgramData\ParentalControl\lists`: all'avvio la protezione blocca subito con queste copie,
-finché i nuovi download non terminano, e le usa quando la rete non è disponibile.
+`C:\ProgramData\ParentalControl\lists`: all'avvio e dopo ogni salvataggio la protezione blocca
+subito con queste copie e con i siti aggiunti a mano, e le usa quando la rete non è disponibile.
+Gli elenchi mai scaricati, come quelli di una categoria appena attivata, si scaricano subito e
+insieme, e ognuno vale appena arriva; gli altri si riscaricano all'avvio e poi ogni
+`RefreshIntervalMinutes` minuti. Un salvataggio che cambia siti o categorie non aspetta
+l'aggiornamento in corso: lo interrompe, e l'aggiornamento riparte con le nuove impostazioni.
+I download chiedono la compressione gzip o Brotli: gli elenchi di GitHub arrivano con circa un
+quarto dei dati.
 Non vengono più create regole firewall basate sugli IP.
 
 Ogni categoria contiene esclusivamente:
@@ -611,8 +617,8 @@ flowchart TD
     Start(["Avvio servizio/task"])
     Saved(["Salvataggio di appsettings.json"])
     Config["Carica appsettings.json"]
-    Cached["Blocca subito con le liste in cache\n(filtro DNS)"]
-    Sources["Scarica liste per categoria"]
+    Cached["Blocca subito con le copie degli elenchi\ne i siti aggiunti a mano (filtro DNS)"]
+    Sources["Scarica insieme gli elenchi nuovi,\nognuno attivo appena arriva,\ngli altri a ogni intervallo"]
     Parse["Normalizza e deduplica domini"]
     Hosts["Aggiorna file hosts\n(con utenti esenti: solo categorie per tutti)"]
     Mapping["Aggiorna dominio -> categoria"]
@@ -630,7 +636,7 @@ flowchart TD
     Retention["Aggrega oltre 30 giorni\nApplica retention 90/365"]
     Wait["Attendi FlushIntervalSeconds\no un salvataggio"]
 
-    Start --> Cached --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    Start --> Config --> Cached --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
     Start --> Users
     Start --> Browsers
