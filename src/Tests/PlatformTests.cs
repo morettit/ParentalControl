@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using ParentalControl.Application;
 using ParentalControl.Configuration;
 using ParentalControl.Linux;
+using ParentalControl.MacOS;
 using ParentalControl.Management;
 using ParentalControl.Platform;
 using ParentalControl.Tests.Emulators;
@@ -230,7 +231,11 @@ public sealed class PlatformTests
         else
         {
             Assert.IsType<MacDnsCacheFlusher>(flusher.ImplementationInstance);
-            Assert.Equal(typeof(NoUserSessions), sessions.ImplementationType);
+            Assert.Equal("MacConsoleSessions", sessions.ImplementationType?.Name);
+            Assert.IsType<NetworkSetupDnsRedirect>(
+                Assert.Single(services, service => service.ServiceType == typeof(ISystemDnsRedirect)).ImplementationInstance);
+            // A protection started from a terminal leaves the DNS of the computer alone.
+            Assert.Empty(hosted);
             Assert.DoesNotContain(services, service => service.ServiceType == typeof(IBrowserPolicyEnforcer));
         }
     }

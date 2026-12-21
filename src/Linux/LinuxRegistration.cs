@@ -18,7 +18,7 @@ public static class LinuxRegistration
         if (Path.GetFileNameWithoutExtension(executable) == "dotnet")
         {
             await Console.Error.WriteLineAsync("Install from the ParentalControl executable of a release.");
-            return LinuxInstaller.FailureExitCode;
+            return UnixInstaller.FailureExitCode;
         }
         return await CreateInstaller().InstallAsync(executable, Environment.IsPrivilegedProcess);
     }
@@ -52,21 +52,23 @@ public static class LinuxRegistration
         }
     }
 
-    private static LinuxInstaller CreateInstaller()
+    private static UnixInstaller CreateInstaller()
     {
         var layout = InstallationLayout.Linux;
-        return new LinuxInstaller
+        return new UnixInstaller
         {
             Layout = layout,
             Registrar = new SystemdServiceRegistrar(SystemCommandRunner.Instance),
             Redirect = new NftablesDnsRedirect(SystemCommandRunner.Instance, layout.StateDirectory),
             Probe = new DnsProbe(TimeSpan.FromSeconds(2)),
+            ServiceDescription = "systemd service",
+            LogCommand = "journalctl -u " + SystemdServiceRegistrar.UnitName,
             OpenDefaultSettings = () => typeof(LinuxRegistration).Assembly
                 .GetManifestResourceStream("ParentalControl.appsettings.json"),
-            RemoveBrowserPolicies = () => new LinuxBrowserPolicies(
+            RemoveBrowserPolicies = () => Task.FromResult(new LinuxBrowserPolicies(
                 "/",
                 Path.Combine(layout.StateDirectory, BrowserPolicyStateFile.FileName),
-                NullLogger<LinuxBrowserPolicies>.Instance).RemoveAll(),
+                NullLogger<LinuxBrowserPolicies>.Instance).RemoveAll()),
             RemoveHostsEntries = () => HostsBlocker.RemoveAsync()
         };
     }

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -8,15 +9,19 @@ using ParentalControl.Platform;
 namespace ParentalControl.Application;
 
 // Sends the DNS of the computer to the filter when the protection starts, and again when the port
-// of the filter changes: on Linux the table of nftables does not survive a restart. The redirect
-// stays when the protection stops: without the filter no name is resolved, as on Windows, which
-// blocks too much rather than too little. A redirect that fails is tried again.
+// of the filter changes: on Linux the table of nftables does not survive a restart. On macOS a
+// new network service starts with the DNS of DHCP, so the redirect is applied again every
+// RecheckInterval, quietly when nothing changed. The redirect stays when the protection stops:
+// without the filter no name is resolved, as on Windows, which blocks too much rather than too
+// little. A redirect that fails is tried again.
 public sealed class DnsRedirectWorker(
     ILogger<DnsRedirectWorker> logger,
     IOptionsMonitor<ProtectionOptions> settings,
     ISystemDnsRedirect redirect) : BackgroundService
 {
     public TimeSpan RetryInterval { get; init; } = TimeSpan.FromSeconds(30);
+
+    public TimeSpan RecheckInterval { get; init; } = Timeout.InfiniteTimeSpan;
 
     // Raised after each attempt with its outcome; the tests wait for it.
     public event EventHandler<bool>? Attempted;
@@ -26,21 +31,35 @@ public sealed class DnsRedirectWorker(
         using var changed = new SemaphoreSlim(0);
         using var subscription = settings.OnChange((_, _) => changed.Release());
         int? appliedPort = null;
+        var recheck = false;
+        // One wait at a time: a wait left behind by a timer would take the next change.
+        Task? waitingForChange = null;
+        // A change of the other settings does not put the next attempt off.
+        var sinceAttempt = Stopwatch.StartNew();
         try
         {
             while (true)
             {
                 var tracking = settings.CurrentValue.Tracking;
-                if (appliedPort != tracking.DnsPort)
+                if (appliedPort != tracking.DnsPort || recheck)
                 {
-                    appliedPort = await ApplyAsync(tracking, stoppingToken) ? tracking.DnsPort : null;
+                    var announce = appliedPort != tracking.DnsPort;
+                    appliedPort = await ApplyAsync(tracking, announce, stoppingToken) ? tracking.DnsPort : null;
+                    sinceAttempt.Restart();
                 }
 
-                var retry = appliedPort is null
-                    ? Task.Delay(RetryInterval, stoppingToken)
-                    : Task.Delay(Timeout.Infinite, stoppingToken);
-                await Task.WhenAny(changed.WaitAsync(stoppingToken), retry);
+                waitingForChange ??= changed.WaitAsync(stoppingToken);
+                using var timer = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+                var interval = appliedPort is null ? RetryInterval : RecheckInterval;
+                var elapsed = Task.Delay(Remaining(interval, sinceAttempt.Elapsed), timer.Token);
+                var woken = await Task.WhenAny(waitingForChange, elapsed);
+                await timer.CancelAsync();
                 stoppingToken.ThrowIfCancellationRequested();
+                recheck = woken == elapsed;
+                if (!recheck)
+                {
+                    waitingForChange = null;
+                }
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -49,13 +68,25 @@ public sealed class DnsRedirectWorker(
         }
     }
 
-    private async Task<bool> ApplyAsync(TrackingOptions tracking, CancellationToken cancellationToken)
+    private static TimeSpan Remaining(TimeSpan interval, TimeSpan elapsed)
+    {
+        if (interval == Timeout.InfiniteTimeSpan)
+        {
+            return interval;
+        }
+        return interval > elapsed ? interval - elapsed : TimeSpan.Zero;
+    }
+
+    private async Task<bool> ApplyAsync(TrackingOptions tracking, bool announce, CancellationToken cancellationToken)
     {
         bool applied;
         try
         {
             await redirect.ApplyAsync(tracking, cancellationToken);
-            logger.LogInformation("DNS of the computer sent to the filter on port {Port}.", tracking.DnsPort);
+            if (announce)
+            {
+                logger.LogInformation("DNS of the computer sent to the filter on port {Port}.", tracking.DnsPort);
+            }
             applied = true;
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or Win32Exception)

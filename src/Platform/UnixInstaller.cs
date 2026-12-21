@@ -1,17 +1,15 @@
 using System.Net;
 using ParentalControl.Application;
 using ParentalControl.Management;
-using ParentalControl.Platform;
 
-namespace ParentalControl.Linux;
+namespace ParentalControl.Platform;
 
-// --install-service and --uninstall-service on Linux. Installing copies the program to
-// /opt/parentalcontrol and its settings to /etc/parentalcontrol, puts the parentalcontrol command
-// on the path, registers the systemd unit, sends the DNS of the computer to the filter and starts
-// the protection, then checks that the filter answers. Removing takes every change back: the
-// unit, the table of nftables, the browser policies and the entries of /etc/hosts. The program
-// stays, as on Windows.
-public sealed class LinuxInstaller
+// --install-service and --uninstall-service on Linux and macOS. Installing copies the program and
+// its settings to their folders, puts the parentalcontrol command on the path, registers the
+// service, sends the DNS of the computer to the filter and starts the protection, then checks that
+// the filter answers. Removing takes every change back: the service, the redirect of the DNS, the
+// browser policies and the entries of /etc/hosts. The program stays, as on Windows.
+public sealed class UnixInstaller
 {
     public const int FailureExitCode = 1;
     public const int AdministratorRequiredExitCode = 5;
@@ -24,6 +22,12 @@ public sealed class LinuxInstaller
 
     public required IDnsProbe Probe { get; init; }
 
+    // What the messages call the service, such as "systemd service" or "launchd daemon".
+    public required string ServiceDescription { get; init; }
+
+    // The command that shows the log of the service, for a protection that does not answer.
+    public required string LogCommand { get; init; }
+
     // The settings built into the program, for a source folder without its own.
     public required Func<Stream?> OpenDefaultSettings { get; init; }
 
@@ -35,9 +39,18 @@ public sealed class LinuxInstaller
     // Puts the command of the help, parentalcontrol, on the path of the installed program.
     public Action<string> LinkCommand { get; init; } = installed => CommandLink.Create(installed);
 
-    public Func<BrowserPolicyCleanup> RemoveBrowserPolicies { get; init; } = () => new BrowserPolicyCleanup(0, []);
+    public Func<Task<BrowserPolicyCleanup>> RemoveBrowserPolicies { get; init; } =
+        () => Task.FromResult(new BrowserPolicyCleanup(0, []));
 
     public Func<Task> RemoveHostsEntries { get; init; } = () => Task.CompletedTask;
+
+    // Anything left for the parents to do after the installation, such as a profile that only
+    // System Settings can install on macOS.
+    public Func<TextWriter, Task> AfterInstall { get; init; } = _ => Task.CompletedTask;
+
+    // Anything left for the parents to do after the removal, such as a profile that only System
+    // Settings can remove on macOS.
+    public Func<TextWriter, Task> AfterRemoval { get; init; } = _ => Task.CompletedTask;
 
     public TextWriter Output { get; init; } = Console.Out;
 
@@ -108,12 +121,13 @@ public sealed class LinuxInstaller
         if (!await WaitForFilterAsync(tracking.DnsPort))
         {
             await Errors.WriteLineAsync(
-                $"The systemd service started, but the DNS filter does not answer on 127.0.0.1:{tracking.DnsPort}. " +
-                $"See its log with: journalctl -u {SystemdServiceRegistrar.UnitName}");
+                $"The {ServiceDescription} started, but the DNS filter does not answer on 127.0.0.1:{tracking.DnsPort}. " +
+                $"See its log with: {LogCommand}");
             return FailureExitCode;
         }
 
-        await Output.WriteLineAsync("systemd service installed and started.");
+        await Output.WriteLineAsync($"{ServiceDescription} installed and started.");
+        await AfterInstall(Output);
         return 0;
     }
 
@@ -121,14 +135,15 @@ public sealed class LinuxInstaller
     {
         await Registrar.UninstallAsync();
         await Redirect.RemoveAsync();
-        var cleanup = RemoveBrowserPolicies();
+        var cleanup = await RemoveBrowserPolicies();
         if (cleanup.Failed.Count > 0)
         {
             await Errors.WriteLineAsync(
                 $"Could not remove these browser policies, which root can delete: {string.Join(", ", cleanup.Failed)}.");
         }
         await RemoveHostsEntries();
-        await Output.WriteLineAsync("systemd service removed.");
+        await Output.WriteLineAsync($"{ServiceDescription} removed.");
+        await AfterRemoval(Output);
         return 0;
     }
 

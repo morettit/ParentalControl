@@ -44,8 +44,9 @@ Misurazione: 2026-12-20.
 Il codice di integrazione escluso, come in SonarCloud e Codecov, è `Program.cs`
 della CLI e del launcher, `App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/UI.WPF/Desktop/` e
 `WindowsRegistration.cs`; per Linux `LinuxRegistration.cs`, `LogindUserSessions.cs` e
-`UnixUserNames.cs`, che collegano i comandi agli strumenti del sistema e chiamano libsystemd e
-la libreria C.
+`UnixUserNames.cs`; per macOS `MacRegistration.cs` e `MacConsoleSessions.cs`. Collegano i
+comandi agli strumenti del sistema e chiamano libsystemd, la libreria C e il framework System
+Configuration.
 SonarCloud riceve anche i rapporti dei test portabili eseguiti su Linux e macOS: il codice
 che gira solo su quei sistemi risulta coperto, come in Codecov, che riceve un rapporto per sistema.
 Gli adattatori dell'interfaccia collegano solo finestre, dialoghi e processi di Windows: la logica

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ParentalControl.Application;
 using ParentalControl.Configuration;
@@ -242,7 +243,8 @@ public sealed class LinuxAdapterTests
                 $"link {installation.Layout.ApplicationDirectory}/ParentalControl",
                 $"register {installation.Layout.ApplicationDirectory}/ParentalControl",
                 "redirect 5300",
-                "start"
+                "start",
+                "after install"
             ],
             installation.Steps);
         Assert.Equal("""{ "ParentalControl": { "Tracking": { "DnsPort": 5300 } } }""", File.ReadAllText(installation.Installer.SettingsPath));
@@ -282,6 +284,7 @@ public sealed class LinuxAdapterTests
 
         Assert.Contains("journalctl -u parentalcontrol.service", installation.Errors.ToString(), StringComparison.Ordinal);
         Assert.Equal(31, installation.Probe.Attempts);
+        Assert.DoesNotContain("after install", installation.Steps);
     }
 
     [Fact]
@@ -305,7 +308,7 @@ public sealed class LinuxAdapterTests
 
         Assert.Equal(0, await installation.Installer.UninstallAsync(privileged: true));
 
-        Assert.Equal(["uninstall", "remove redirect", "remove browser policies", "remove hosts entries"], installation.Steps);
+        Assert.Equal(["uninstall", "remove redirect", "remove browser policies", "remove hosts entries", "after removal"], installation.Steps);
         Assert.Contains("/etc/firefox/policies/policies.json", installation.Errors.ToString(), StringComparison.Ordinal);
         Assert.Equal("systemd service removed.", installation.Output.ToString().Trim());
     }
@@ -414,6 +417,88 @@ public sealed class LinuxAdapterTests
         Assert.Equal([false, true], outcomes.Take(2));
     }
 
+    // On macOS a new network service starts with the DNS of DHCP: the redirect is applied again
+    // and again, and the log says so only the first time.
+    [Fact]
+    public async Task RedirectWorker_AppliesTheRedirectAgainQuietly()
+    {
+        var settings = TestOptionsMonitor.Create(new ProtectionOptions { Tracking = { DnsPort = 53 } });
+        var redirect = new FakeRedirect();
+        var logger = new RecordingLogger<DnsRedirectWorker>();
+        using var worker = new DnsRedirectWorker(logger, settings, redirect)
+        {
+            RecheckInterval = TimeSpan.FromMilliseconds(20)
+        };
+        var attempts = new SemaphoreSlim(0);
+        worker.Attempted += (_, _) => attempts.Release();
+
+        await worker.StartAsync(CancellationToken.None);
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            Assert.True(await attempts.WaitAsync(TimeSpan.FromSeconds(10)));
+        }
+        await worker.StopAsync(CancellationToken.None);
+
+        Assert.True(redirect.Ports.Count >= 3);
+        Assert.All(redirect.Ports, port => Assert.Equal(53, port));
+        Assert.Single(logger.Messages, message => message.Contains("sent to the filter", StringComparison.Ordinal));
+    }
+
+    // Saving other settings again and again does not put the next check off.
+    [Fact]
+    public async Task RedirectWorker_ChecksAgainWhileOtherSettingsChange()
+    {
+        var settings = TestOptionsMonitor.Create(new ProtectionOptions { Tracking = { DnsPort = 53 } });
+        using var worker = new DnsRedirectWorker(NullLogger<DnsRedirectWorker>.Instance, settings, new FakeRedirect())
+        {
+            RecheckInterval = TimeSpan.FromMilliseconds(200)
+        };
+        var attempts = new SemaphoreSlim(0);
+        worker.Attempted += (_, _) => attempts.Release();
+        using var saving = new CancellationTokenSource();
+
+        await worker.StartAsync(CancellationToken.None);
+        Assert.True(await attempts.WaitAsync(TimeSpan.FromSeconds(10)));
+        var saves = Task.Run(async () =>
+        {
+            while (!saving.IsCancellationRequested)
+            {
+                settings.Set(new ProtectionOptions { RefreshIntervalMinutes = 30, Tracking = { DnsPort = 53 } });
+                await Task.Delay(20, CancellationToken.None);
+            }
+        });
+        var rechecked = await attempts.WaitAsync(TimeSpan.FromSeconds(10));
+        await saving.CancelAsync();
+        await saves;
+        await worker.StopAsync(CancellationToken.None);
+
+        Assert.True(rechecked);
+    }
+
+    // A change of the settings that follows a retry is applied: the wait that the retry left
+    // behind used to take it.
+    [Fact]
+    public async Task RedirectWorker_AppliesAChangeThatFollowsARetry()
+    {
+        var settings = TestOptionsMonitor.Create(new ProtectionOptions { Tracking = { DnsPort = 5300 } });
+        var redirect = new FakeRedirect { Failures = 1 };
+        using var worker = new DnsRedirectWorker(NullLogger<DnsRedirectWorker>.Instance, settings, redirect)
+        {
+            RetryInterval = TimeSpan.FromMilliseconds(20)
+        };
+        var attempts = new SemaphoreSlim(0);
+        worker.Attempted += (_, _) => attempts.Release();
+
+        await worker.StartAsync(CancellationToken.None);
+        Assert.True(await attempts.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.True(await attempts.WaitAsync(TimeSpan.FromSeconds(10)));
+        settings.Set(new ProtectionOptions { Tracking = { DnsPort = 5301 } });
+        Assert.True(await attempts.WaitAsync(TimeSpan.FromSeconds(10)));
+        await worker.StopAsync(CancellationToken.None);
+
+        Assert.Equal([5300, 5301], redirect.Ports);
+    }
+
     [Fact]
     public void Help_NamesTheProgramTheServiceAndTheSettingsOfEachSystem()
     {
@@ -462,12 +547,14 @@ public sealed class LinuxAdapterTests
             };
             var registrar = new FakeRegistrar(Steps);
             _redirect = new FakeRedirect(Steps);
-            Installer = new LinuxInstaller
+            Installer = new UnixInstaller
             {
                 Layout = Layout,
                 Registrar = registrar,
                 Redirect = _redirect,
                 Probe = Probe,
+                ServiceDescription = "systemd service",
+                LogCommand = "journalctl -u " + SystemdServiceRegistrar.UnitName,
                 OpenDefaultSettings = () => new MemoryStream(Encoding.UTF8.GetBytes(
                     """{ "ParentalControl": { "Tracking": { "DnsPort": 5300 } } }""")),
                 Deploy = (executable, programs, settings) =>
@@ -480,11 +567,21 @@ public sealed class LinuxAdapterTests
                 RemoveBrowserPolicies = () =>
                 {
                     Steps.Add("remove browser policies");
-                    return new BrowserPolicyCleanup(0, FailedBrowsers);
+                    return Task.FromResult(new BrowserPolicyCleanup(0, FailedBrowsers));
                 },
                 RemoveHostsEntries = () =>
                 {
                     Steps.Add("remove hosts entries");
+                    return Task.CompletedTask;
+                },
+                AfterInstall = _ =>
+                {
+                    Steps.Add("after install");
+                    return Task.CompletedTask;
+                },
+                AfterRemoval = _ =>
+                {
+                    Steps.Add("after removal");
                     return Task.CompletedTask;
                 },
                 Output = Output,
@@ -502,7 +599,7 @@ public sealed class LinuxAdapterTests
         public int RedirectFailures { init => _redirect.Failures = value; }
         public StringWriter Output { get; } = new();
         public StringWriter Errors { get; } = new();
-        public LinuxInstaller Installer { get; }
+        public UnixInstaller Installer { get; }
     }
 
     private sealed class FakeRegistrar(List<string> steps) : IServiceRegistrar
@@ -569,6 +666,46 @@ public sealed class LinuxAdapterTests
             Endpoint = endpoint;
             Attempts++;
             return Task.FromResult(Attempts >= AnswerAfter);
+        }
+    }
+
+    // Keeps the messages written to the log.
+    private sealed class RecordingLogger<T> : ILogger<T>
+    {
+        private readonly List<string> _messages = [];
+
+        public IReadOnlyList<string> Messages
+        {
+            get
+            {
+                lock (_messages)
+                {
+                    return _messages.ToArray();
+                }
+            }
+        }
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
+        {
+            return null;
+        }
+
+        public bool IsEnabled(LogLevel logLevel)
+        {
+            return true;
+        }
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            lock (_messages)
+            {
+                _messages.Add(formatter(state, exception));
+            }
         }
     }
 }

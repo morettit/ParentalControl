@@ -48,6 +48,20 @@ public sealed class BrowserPolicyManager(
         return RemoveAll(openProfileForCleanup ?? profiles.Open);
     }
 
+    // The registry of Windows answers at once.
+    Task<BrowserPolicyStatus> IBrowserPolicyEnforcer.RefreshAsync(
+        UserFilterOptions users,
+        IEnumerable<string?> signedInSids,
+        CancellationToken cancellationToken)
+    {
+        return Task.FromResult(Refresh(users, signedInSids));
+    }
+
+    Task<BrowserPolicyCleanup> IBrowserPolicyEnforcer.RemoveAllAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(RemoveAll());
+    }
+
     // Undoes every change, for example when the protection is removed: the caller opens the
     // profiles, including those of the accounts that are not signed in.
     public BrowserPolicyCleanup RemoveAll(Func<string, IUserProfileRegistry?> openProfile)

@@ -19,6 +19,8 @@ ignore:
   - "src/Linux/LinuxRegistration.cs"
   - "src/Linux/LogindUserSessions.cs"
   - "src/Linux/UnixUserNames.cs"
+  - "src/MacOS/MacRegistration.cs"
+  - "src/MacOS/MacConsoleSessions.cs"
   - "src/Tests/**"
   - "src/Tests.SAST/**"
   - "src/Tests.Windows/**"

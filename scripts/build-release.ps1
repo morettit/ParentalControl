@@ -2,9 +2,9 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$Tag,
     [string]$Output = "release",
-    # The system of the release. Windows has the interface and the CLI; Linux, for now, the CLI
-    # alone, built in a folder of its own under the output folder.
-    [ValidateSet("win-x64", "linux-x64", "linux-arm64")]
+    # The system of the release. Windows has the interface and the CLI; Linux and macOS, for now,
+    # the CLI alone, built in a folder of its own under the output folder.
+    [ValidateSet("win-x64", "linux-x64", "linux-arm64", "osx-arm64", "osx-x64")]
     [string]$Runtime = "win-x64",
     # Builds a single stage, so that a workflow can sign between stages with a signing service:
     # Binaries publishes the interface and the CLI, Package embeds them in the Full executable and
@@ -29,6 +29,9 @@ param(
 # - CLI tar.gz: the executable, the SQLite library, the settings and the license, in a folder;
 # - .deb and .rpm packages, which install the same files with the systemd unit; as on Windows,
 #   the parents turn the protection on afterwards, with sudo parentalcontrol --install-service.
+# On macOS, built on a Mac, in <output>/<runtime>/assets, the CLI alone: the same tar.gz, named
+# macos-arm64 or macos-x64, with the executable and the library signed ad hoc by codesign, as
+# Apple Silicon requires of every program it runs.
 
 $ErrorActionPreference = "Stop"
 if ($Tag -notmatch '^v(\d+\.\d+\.\d+)$') {
@@ -197,18 +200,24 @@ function Invoke-Nfpm([string]$Program, [string]$Packager, [string]$Destination, 
     }
 }
 
-# Linux: the CLI alone, built in <output>/<runtime>.
-if ($Runtime -like "linux-*") {
+# Linux and macOS: the CLI alone, built in <output>/<runtime>.
+if ($Runtime -notlike "win-*") {
+    $mac = $Runtime -like "osx-*"
+    $system = if ($mac) { "macOS" } else { "Linux" }
     if ($Certificate) {
-        throw "Authenticode signs the files of Windows: the release of Linux has no signature to add."
+        throw "Authenticode signs the files of Windows: the release of $system has no signature to add."
     }
     if ($PSVersionTable.PSVersion.Major -lt 7) {
-        throw "The release of Linux needs PowerShell 7 or later (pwsh)."
+        throw "The release of $system needs PowerShell 7 or later (pwsh)."
+    }
+    if ($mac -and -not $IsMacOS) {
+        throw "The release of macOS is built on a Mac: codesign signs its programs, which Apple Silicon runs only signed."
     }
     $base = Join-Path $out $Runtime
     $published = Join-Path $base "cli"
     $package = Join-Path $base "cli-package"
     $executable = "ParentalControl"
+    $libraries = if ($mac) { "lib*.dylib" } else { "lib*.so" }
 
     # One executable with the program and .NET, which extracts nothing when it starts: the service
     # cannot write to the home folder of root. SQLite stays next to it as a library. The archive
@@ -225,27 +234,44 @@ if ($Runtime -like "linux-*") {
     if ($Step -in "All", "Package") {
         Assert-Built (Join-Path $published $executable) "Binaries"
         New-Folder $package | Out-Null
-        Copy-Item (Join-Path $published $executable), (Join-Path $published "lib*.so") $package
-        # The settings and the license with the line endings of Linux, whatever the checkout.
+        Copy-Item (Join-Path $published $executable), (Join-Path $published $libraries) $package
+        # The settings and the license with the line endings of Linux and macOS, whatever the checkout.
         foreach ($file in (Join-Path $published "appsettings.json"), (Join-Path $root "LICENSE")) {
             $text = [IO.File]::ReadAllText($file).ReplaceLineEndings("`n")
             [IO.File]::WriteAllText((Join-Path $package (Split-Path $file -Leaf)), $text)
+        }
+        if ($mac) {
+            # Ad hoc: free and without a certificate, as the project has no Apple Developer ID.
+            $signed = @(Get-ChildItem $package -File | Where-Object { $_.Name -eq $executable -or $_.Name -like $libraries })
+            foreach ($file in $signed) {
+                codesign --force --sign - $file.FullName
+                if ($LASTEXITCODE -ne 0) {
+                    throw "codesign could not sign $($file.Name)."
+                }
+                codesign --verify --strict $file.FullName
+                if ($LASTEXITCODE -ne 0) {
+                    throw "The signature of $($file.Name) does not verify."
+                }
+            }
         }
     }
 
     if ($Step -in "All", "Assets") {
         Assert-Built (Join-Path $package $executable) "Package"
         $assets = New-Folder (Join-Path $base "assets")
-        $name = "ParentalControl-CLI-$Tag-$Runtime"
+        $platform = if ($mac) { $Runtime -replace "^osx-", "macos-" } else { $Runtime }
+        $name = "ParentalControl-CLI-$Tag-$platform"
         New-TarGz $package (Join-Path $assets "$name.tar.gz") $name $executable
-        $nfpmProgram = if ($Nfpm) { $Nfpm } else { Get-Nfpm }
-        $variables = @{
-            PC_VERSION = $version
-            PC_ARCH    = @{ "linux-x64" = "amd64"; "linux-arm64" = "arm64" }[$Runtime]
-            PC_PACKAGE = $package.Replace('\', '/')
-        }
-        foreach ($packager in "deb", "rpm") {
-            Invoke-Nfpm $nfpmProgram $packager $assets $variables
+        if (-not $mac) {
+            $nfpmProgram = if ($Nfpm) { $Nfpm } else { Get-Nfpm }
+            $variables = @{
+                PC_VERSION = $version
+                PC_ARCH    = @{ "linux-x64" = "amd64"; "linux-arm64" = "arm64" }[$Runtime]
+                PC_PACKAGE = $package.Replace('\', '/')
+            }
+            foreach ($packager in "deb", "rpm") {
+                Invoke-Nfpm $nfpmProgram $packager $assets $variables
+            }
         }
         Get-ChildItem $assets -File | Select-Object Name, Length
     }

@@ -3,8 +3,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Systemd;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
+using Microsoft.Extensions.Options;
 using ParentalControl.Application;
+using ParentalControl.Configuration;
 using ParentalControl.Linux;
+using ParentalControl.MacOS;
 using ParentalControl.Management;
 using ParentalControl.Windows;
 
@@ -30,8 +34,7 @@ public static class ProtectionPlatform
         }
         else if (OperatingSystem.IsMacOS())
         {
-            // The users at the computer cannot be read here yet: every block applies to everyone.
-            services.AddSingleton<IUserSessionSource, NoUserSessions>();
+            AddMacServices(services, stateDirectory);
         }
         else
         {
@@ -57,6 +60,40 @@ public static class ProtectionPlatform
             services.AddHostedService<BrowserPolicyMonitor>();
         }
         services.AddSystemd();
+    }
+
+    [SupportedOSPlatform("macos")]
+    private static void AddMacServices(IServiceCollection services, string stateDirectory)
+    {
+        services.AddSingleton<IUserSessionSource, MacConsoleSessions>();
+        services.AddSingleton<ISystemDnsRedirect>(new NetworkSetupDnsRedirect(SystemCommandRunner.Instance, stateDirectory));
+        // As on Linux, a protection started by hand from a terminal leaves the computer alone.
+        if (!LaunchdServiceRegistrar.IsRunningAsDaemon())
+        {
+            return;
+        }
+
+        // A new network service, such as a USB adapter or the iPhone, starts with the DNS of DHCP.
+        services.AddHostedService(provider => new DnsRedirectWorker(
+            provider.GetRequiredService<ILogger<DnsRedirectWorker>>(),
+            provider.GetRequiredService<IOptionsMonitor<ProtectionOptions>>(),
+            provider.GetRequiredService<ISystemDnsRedirect>())
+        {
+            RecheckInterval = TimeSpan.FromMinutes(1)
+        });
+        services.AddSingleton<IBrowserPolicyEnforcer>(provider => new MacBrowserPolicies(
+            SystemCommandRunner.Instance,
+            stateDirectory,
+            MacBrowserPolicies.ApplicationsDirectory,
+            provider.GetRequiredService<ILogger<MacBrowserPolicies>>()));
+        services.AddHostedService<BrowserPolicyMonitor>();
+        // launchd writes the output to a file: one line per message, with its time.
+        services.Configure<SimpleConsoleFormatterOptions>(options =>
+        {
+            options.SingleLine = true;
+            options.TimestampFormat = "yyyy-MM-dd HH:mm:ss ";
+            options.ColorBehavior = LoggerColorBehavior.Disabled;
+        });
     }
 
     [SupportedOSPlatform("windows")]

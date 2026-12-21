@@ -109,6 +109,20 @@ public sealed class LinuxBrowserPolicies(string root, string stateFile, ILogger<
         return new BrowserPolicyCleanup(changes - state.ManagedFiles.Count - state.Firefox.Count, failed);
     }
 
+    // The files of the policies change at once.
+    Task<BrowserPolicyStatus> IBrowserPolicyEnforcer.RefreshAsync(
+        UserFilterOptions users,
+        IEnumerable<string?> signedInSids,
+        CancellationToken cancellationToken)
+    {
+        return Task.FromResult(Refresh(users, signedInSids));
+    }
+
+    Task<BrowserPolicyCleanup> IBrowserPolicyEnforcer.RemoveAllAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(RemoveAll());
+    }
+
     private List<string> Lock(LinuxBrowserPolicyState state)
     {
         var failed = new List<string>();

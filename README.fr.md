@@ -570,6 +570,9 @@ local, dans `release\assets` :
 Avec `-Runtime linux-x64` ou `-Runtime linux-arm64` et PowerShell 7, le même script produit dans
 `release/<runtime>/assets` la CLI pour Linux, en préversion et pas encore publiée dans les
 releases : une archive et des paquets `.deb` et `.rpm` ([Linux](docs/CLI.fr.md#linux-préversion)).
+Sur un Mac, avec `-Runtime osx-arm64` ou `-Runtime osx-x64`, il produit la CLI pour macOS, elle
+aussi en préversion : une archive avec le programme signé ad hoc
+([macOS](docs/CLI.fr.md#macos-préversion)).
 
 S'il existe, `.github/release-notes/<tag>.md` précède les notes générées par GitHub.
 

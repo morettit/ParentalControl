@@ -11,13 +11,14 @@
 - [Database commands](#database-commands)
 - [Saving the settings](#saving-the-settings)
 - [Linux (preview)](#linux-preview)
+- [macOS (preview)](#macos-preview)
 - [Output and exit codes](#output-and-exit-codes)
 - [Examples](#examples)
 
 ## Overview
 
 The CLI uses the same core as the full UI package and exits after completing a command. On
-Linux it is available as a preview ([Linux](#linux-preview)).
+Linux and macOS it is available as a preview ([Linux](#linux-preview), [macOS](#macos-preview)).
 
 ## Commands
 
@@ -198,6 +199,70 @@ protection with the new program.
 The other commands work as on Windows, with `sudo` instead of an administrator terminal: the
 history and the settings belong to root. `--repair-db` and `--reset-db` stop the protection for
 the time of the operation and then start it again.
+
+## macOS (preview)
+
+The CLI for macOS is not published in the releases yet: it is a preview for macOS 15 and later, on
+Apple silicon (arm64) and Intel (x64) Macs. PowerShell 7 builds it on a Mac, because `codesign`
+signs the program and the SQLite library with an ad hoc signature, without a certificate, as Apple
+silicon requires of every program:
+
+```powershell
+./scripts/build-release.ps1 -Tag v2.1.0 -Runtime osx-arm64   # or osx-x64
+```
+
+The script writes the archive `ParentalControl-CLI-<tag>-macos-arm64.tar.gz` to
+`release/osx-arm64/assets` (executable, SQLite library, settings and license; `macos-x64` for
+Intel Macs). Apple has not notarized the program: an archive downloaded with a browser is
+quarantined and macOS can block the program extracted from it, so remove the attribute before
+extracting it (an archive downloaded with `curl` has none):
+
+```bash
+xattr -d com.apple.quarantine ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz
+tar -xzf ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz
+sudo ./ParentalControl-CLI-v2.1.0-macos-arm64/ParentalControl --install-service
+```
+
+`--install-service`, like `--install-task`, which does the same on macOS:
+
+1. copies the program and the SQLite library to `/Library/Application Support/ParentalControl`,
+   where only root can write, and the settings if they are missing, readable by everyone
+   (`0644`); it adds the `parentalcontrol` command to `/usr/local/bin`;
+2. registers and starts the launchd daemon `io.github.morettit.parentalcontrol`, which starts with
+   the computer and again if it stops;
+3. notes the DNS servers of every network service, disabled ones included, and replaces them with
+   `127.0.0.1`: the filter listens on port 53 (`Tracking.DnsPort`), the only one macOS can use;
+   the daemon checks again every minute, for services added later, such as an iPhone or a USB
+   adapter, and for those changed by hand. Unlike on Linux, DNS over TLS is not refused: the
+   `bypass` category blocks the names of the known services;
+4. turns off the secure DNS of Firefox through its system preferences and prepares the
+   `ParentalControl-Browsers.mobileconfig` profile, which turns it off in Chrome, Edge, Chromium,
+   Brave and Vivaldi. macOS does not let a program install a profile: a parent opens it with
+   `open "/Library/Application Support/ParentalControl/ParentalControl-Browsers.mobileconfig"` and
+   approves it once in System Settings > General > Device Management; until then, `status.json`
+   lists these browsers among the unmanaged ones, with Opera;
+5. checks that the filter answers within 30 seconds; otherwise it exits with code `1` and names
+   the log to read.
+
+Only the account in front of the screen counts: with fast user switching the other accounts stay
+signed in, in the background, and do not count, so `AnySession` works as `ActiveSession`.
+
+`--uninstall-service` (or `--uninstall-task`) stops and removes the daemon, gives every network
+service its DNS servers back, or those of DHCP, restores the preferences of Firefox and removes
+the prepared profile and the entries of `/etc/hosts`: the program, the command, the settings and
+the history stay. An approved profile stays until a parent removes it in System Settings >
+General > Device Management, as the command reminds.
+
+| What | Where |
+|---|---|
+| Program, settings and status | `/Library/Application Support/ParentalControl` |
+| History and backups, reserved to root and the admin group | `data` and `backups` in the same folder |
+| Downloaded lists | `lists` in the same folder |
+| Daemon | `/Library/LaunchDaemons/io.github.morettit.parentalcontrol.plist` |
+| Log | `/Library/Logs/ParentalControl/service.log`, rotated by newsyslog |
+
+The other commands work as on Linux, with `sudo`. `--repair-db` and `--reset-db` stop the
+protection for the time of the operation and then start it again.
 
 ## Output and exit codes
 

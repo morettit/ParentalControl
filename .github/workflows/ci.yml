@@ -150,6 +150,54 @@ jobs:
           name: linux-system-test-${{ matrix.flow }}-${{ matrix.os }}
           path: system-test/
 
+  # The protection installed for real on disposable Macs (phase 3 of the Linux and macOS plan),
+  # from the archive that build-release.ps1 builds and signs ad hoc: the launchd daemon, the DNS of
+  # every network service, the account at the console, the browser policies, the repair of the
+  # database and the removal. The runner is thrown away afterwards.
+  macos-system-test:
+    name: macOS system test on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            runtime: osx-arm64
+          - os: macos-26
+            runtime: osx-arm64
+          - os: macos-26-intel
+            runtime: osx-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      RUNTIME: ${{ matrix.runtime }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the archive of the CLI
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -Tag "v0.0.$env:GITHUB_RUN_NUMBER" -Runtime $env:RUNTIME
+
+      # The archive is unpacked as a person would, and installed with sudo by the account at the
+      # console.
+      - name: Install, check and remove the protection
+        run: |
+          mkdir -p cli
+          tar -xzf "release/$RUNTIME/assets"/ParentalControl-CLI-*.tar.gz -C cli
+          bash packaging/macos/lab/system_test.sh "$(echo cli/ParentalControl-CLI-*)" system-test
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-system-test-${{ matrix.os }}
+          path: system-test/
   # The packages on the systems of D2 that the runners lack, in disposable containers with systemd
   # as in the lab: the .deb on Ubuntu 22.04 and 24.04 and on Debian 13, the .rpm on Fedora 43 and 44.
   linux-package-test:

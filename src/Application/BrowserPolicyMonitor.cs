@@ -31,7 +31,7 @@ public sealed class BrowserPolicyMonitor(
         {
             do
             {
-                Refresh();
+                await RefreshAsync(stoppingToken);
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));
         }
@@ -41,14 +41,15 @@ public sealed class BrowserPolicyMonitor(
         }
     }
 
-    public void Refresh()
+    public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
         BrowserPolicyStatus status;
         try
         {
-            status = manager.Refresh(
+            status = await manager.RefreshAsync(
                 settings.CurrentValue.Users,
-                ReadSessions().Select(session => session.UserSid));
+                ReadSessions().Select(session => session.UserSid),
+                cancellationToken);
             _readFailing = false;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -11,13 +11,14 @@
 - [Base de datos](#base-de-datos)
 - [Guardar la configuración](#guardar-la-configuración)
 - [Linux (vista previa)](#linux-vista-previa)
+- [macOS (vista previa)](#macos-vista-previa)
 - [Salida y códigos](#salida-y-códigos)
 - [Ejemplos](#ejemplos)
 
 ## Descripción general
 
-La CLI usa el mismo núcleo que el paquete completo con UI WPF. En Linux está disponible como
-vista previa ([Linux](#linux-vista-previa)).
+La CLI usa el mismo núcleo que el paquete completo con UI WPF. En Linux y macOS está disponible
+como vista previa ([Linux](#linux-vista-previa), [macOS](#macos-vista-previa)).
 
 ## Comandos
 
@@ -201,6 +202,72 @@ reinicia la protección activa con el nuevo programa.
 Los demás comandos funcionan como en Windows, con `sudo` en lugar de un terminal de
 administrador: el historial y la configuración pertenecen a root. `--repair-db` y `--reset-db`
 detienen la protección durante la operación y después la vuelven a iniciar.
+
+## macOS (vista previa)
+
+La CLI para macOS aún no se publica en las releases: es una vista previa para macOS 15 y
+posteriores, en Mac con Apple silicon (arm64) e Intel (x64). La genera PowerShell 7 en un Mac,
+porque `codesign` firma el programa y la biblioteca SQLite con una firma ad hoc, sin certificado,
+como Apple silicon exige a todo programa:
+
+```powershell
+./scripts/build-release.ps1 -Tag v2.1.0 -Runtime osx-arm64   # o osx-x64
+```
+
+El script escribe en `release/osx-arm64/assets` el archivo comprimido
+`ParentalControl-CLI-<tag>-macos-arm64.tar.gz` (ejecutable, biblioteca SQLite, configuración y
+licencia; `macos-x64` para los Mac Intel). Apple no ha notarizado el programa: un archivo
+descargado con un navegador queda en cuarentena y macOS puede bloquear el programa que se extrae
+de él, así que conviene quitar el atributo antes de extraerlo (un archivo descargado con `curl` no
+lo tiene):
+
+```bash
+xattr -d com.apple.quarantine ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz
+tar -xzf ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz
+sudo ./ParentalControl-CLI-v2.1.0-macos-arm64/ParentalControl --install-service
+```
+
+`--install-service`, como `--install-task`, que en macOS hace lo mismo:
+
+1. copia el programa y la biblioteca SQLite en `/Library/Application Support/ParentalControl`,
+   donde solo root puede escribir, y la configuración si falta, legible por todos (`0644`); añade
+   el comando `parentalcontrol` en `/usr/local/bin`;
+2. registra e inicia el daemon de launchd `io.github.morettit.parentalcontrol`, que arranca con el
+   equipo y se reinicia si se detiene;
+3. anota los servidores DNS de cada servicio de red, también de los desactivados, y los sustituye
+   por `127.0.0.1`: el filtro escucha en el puerto 53 (`Tracking.DnsPort`), el único que macOS sabe
+   usar; el daemon vuelve a comprobarlo cada minuto, para los servicios añadidos después, como un
+   iPhone o un adaptador USB, y para los cambiados a mano. A diferencia de Linux, el DNS sobre TLS
+   no se rechaza: la categoría `bypass` bloquea los nombres de los servicios conocidos;
+4. desactiva el DNS seguro de Firefox con sus preferencias del sistema y prepara el perfil
+   `ParentalControl-Browsers.mobileconfig`, que lo desactiva en Chrome, Edge, Chromium, Brave y
+   Vivaldi. macOS no deja que un programa instale un perfil: uno de los padres lo abre con
+   `open "/Library/Application Support/ParentalControl/ParentalControl-Browsers.mobileconfig"` y lo
+   aprueba una vez en Ajustes del Sistema > General > Gestión de dispositivos; mientras falte,
+   `status.json` incluye estos navegadores entre los no gestionados, con Opera;
+5. comprueba que el filtro responda en 30 segundos; si no, termina con el código `1` e indica el
+   registro que se debe consultar.
+
+Solo se tiene en cuenta la cuenta que está frente a la pantalla: con el cambio rápido de usuario,
+las demás cuentas siguen conectadas en segundo plano y no cuentan, así que `AnySession` funciona
+como `ActiveSession`.
+
+`--uninstall-service` (o `--uninstall-task`) detiene y elimina el daemon, devuelve a cada servicio
+de red sus servidores DNS, o los del DHCP, restaura las preferencias de Firefox y quita el perfil
+preparado y las líneas de `/etc/hosts`: el programa, el comando, la configuración y el historial
+se conservan. Un perfil ya aprobado se mantiene hasta que uno de los padres lo elimine en Ajustes
+del Sistema > General > Gestión de dispositivos, como recuerda el comando.
+
+| Qué | Dónde |
+|---|---|
+| Programa, configuración y estado | `/Library/Application Support/ParentalControl` |
+| Historial y copias de seguridad, reservados a root y al grupo admin | `data` y `backups` en la misma carpeta |
+| Listas descargadas | `lists` en la misma carpeta |
+| Daemon | `/Library/LaunchDaemons/io.github.morettit.parentalcontrol.plist` |
+| Registro | `/Library/Logs/ParentalControl/service.log`, rotado por newsyslog |
+
+Los demás comandos funcionan como en Linux, con `sudo`. `--repair-db` y `--reset-db` detienen la
+protección durante la operación y después la vuelven a iniciar.
 
 ## Salida y códigos
 

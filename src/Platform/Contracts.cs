@@ -35,13 +35,16 @@ public interface IServiceRegistrar
 }
 
 // Turns off the secure DNS of the browsers for the filtered accounts and reports where it is in
-// force, for status.json.
+// force, for status.json. Asynchronous because macOS changes the policies with system tools.
 public interface IBrowserPolicyEnforcer
 {
-    BrowserPolicyStatus Refresh(UserFilterOptions users, IEnumerable<string?> signedInSids);
+    Task<BrowserPolicyStatus> RefreshAsync(
+        UserFilterOptions users,
+        IEnumerable<string?> signedInSids,
+        CancellationToken cancellationToken = default);
 
     // Undoes every change, for example when the protection is removed.
-    BrowserPolicyCleanup RemoveAll();
+    Task<BrowserPolicyCleanup> RemoveAllAsync(CancellationToken cancellationToken = default);
 }
 
 // How the undo went: the accounts whose browsers had their policies removed, and those whose

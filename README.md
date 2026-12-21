@@ -247,6 +247,8 @@ locale, in `release\assets`:
 Con `-Runtime linux-x64` o `-Runtime linux-arm64` e PowerShell 7 lo stesso script produce in
 `release/<runtime>/assets` la CLI per Linux, in anteprima e non ancora pubblicata nelle release:
 un archivio e i pacchetti `.deb` e `.rpm` ([Linux](docs/CLI.md#linux-anteprima)).
+Su un Mac, con `-Runtime osx-arm64` o `-Runtime osx-x64`, produce la CLI per macOS, anch'essa in
+anteprima: un archivio con il programma firmato ad hoc ([macOS](docs/CLI.md#macos-anteprima)).
 
 Se presente, `.github/release-notes/<tag>.md` precede le note generate da GitHub.
 

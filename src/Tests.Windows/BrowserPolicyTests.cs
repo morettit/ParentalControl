@@ -467,7 +467,7 @@ public sealed class BrowserPolicyTests
     }
 
     [Fact]
-    public void Monitor_WaitsForWhatItCannotReadOrWrite()
+    public async Task Monitor_WaitsForWhatItCannotReadOrWrite()
     {
         using var directory = new TemporaryDirectory();
         var statePath = directory.Combine(BrowserPolicyStateFile.FileName);
@@ -487,8 +487,8 @@ public sealed class BrowserPolicyTests
         // While the record of the changes is locked nothing is changed or published.
         using (File.Open(statePath, FileMode.Open, FileAccess.Read, FileShare.None))
         {
-            monitor.Refresh();
-            monitor.Refresh();
+            await monitor.RefreshAsync();
+            await monitor.RefreshAsync();
         }
         Assert.False(File.Exists(statusPath));
         Assert.True(child.IsUntouched);
@@ -497,15 +497,15 @@ public sealed class BrowserPolicyTests
         // Without the list of sessions nobody is signed in; the status waits for its file.
         sessions.Failure = new Win32Exception(5);
         Directory.CreateDirectory(statusPath);
-        monitor.Refresh();
-        monitor.Refresh();
+        await monitor.RefreshAsync();
+        await monitor.RefreshAsync();
         Directory.Delete(statusPath);
-        monitor.Refresh();
+        await monitor.RefreshAsync();
         Assert.Empty(new ServiceStatusFile(statusPath).Read()!.BrowserPolicies!.Users);
         Assert.True(child.IsUntouched);
 
         sessions.Failure = null;
-        monitor.Refresh();
+        await monitor.RefreshAsync();
         Assert.Equal([ChildSid], new ServiceStatusFile(statusPath).Read()!.BrowserPolicies!.Users);
         // One warning for the record, one for the status file, one for each reading of the sessions.
         Assert.Equal(5, log.Warnings.Count);
