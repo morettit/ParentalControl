@@ -264,7 +264,7 @@ del Sistema > General > Gestión de dispositivos, como recuerda el comando.
 | Historial y copias de seguridad, reservados a root y al grupo admin | `data` y `backups` en la misma carpeta |
 | Listas descargadas | `lists` en la misma carpeta |
 | Daemon | `/Library/LaunchDaemons/io.github.morettit.parentalcontrol.plist` |
-| Registro | `/Library/Logs/ParentalControl/service.log`, rotado por newsyslog |
+| Registro | `/Library/Logs/ParentalControl/service.log`, que el daemon rota por sí mismo (cinco archivos de 1 MB); `output.log` guarda los errores del arranque |
 
 Los demás comandos funcionan como en Linux, con `sudo`. `--repair-db` y `--reset-db` detienen la
 protección durante la operación y después la vuelven a iniciar.

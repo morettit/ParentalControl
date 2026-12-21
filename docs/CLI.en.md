@@ -259,7 +259,7 @@ General > Device Management, as the command reminds.
 | History and backups, reserved to root and the admin group | `data` and `backups` in the same folder |
 | Downloaded lists | `lists` in the same folder |
 | Daemon | `/Library/LaunchDaemons/io.github.morettit.parentalcontrol.plist` |
-| Log | `/Library/Logs/ParentalControl/service.log`, rotated by newsyslog |
+| Log | `/Library/Logs/ParentalControl/service.log`, which the daemon rotates itself (five files of 1 MB); `output.log` keeps the errors of the start |
 
 The other commands work as on Linux, with `sudo`. `--repair-db` and `--reset-db` stop the
 protection for the time of the operation and then start it again.

@@ -87,13 +87,17 @@ public static class ProtectionPlatform
             MacBrowserPolicies.ApplicationsDirectory,
             provider.GetRequiredService<ILogger<MacBrowserPolicies>>()));
         services.AddHostedService<BrowserPolicyMonitor>();
-        // launchd writes the output to a file: one line per message, with its time.
-        services.Configure<SimpleConsoleFormatterOptions>(options =>
+        // launchd keeps the file it opened for the output: the daemon writes and rotates its own
+        // log instead of the console's.
+        foreach (var console in services
+                     .Where(service => service.ServiceType == typeof(ILoggerProvider) &&
+                                       service.ImplementationType == typeof(ConsoleLoggerProvider))
+                     .ToArray())
         {
-            options.SingleLine = true;
-            options.TimestampFormat = "yyyy-MM-dd HH:mm:ss ";
-            options.ColorBehavior = LoggerColorBehavior.Disabled;
-        });
+            services.Remove(console);
+        }
+        services.AddSingleton<ILoggerProvider>(new RotatingFileLoggerProvider(
+            Path.Combine(LaunchdServiceRegistrar.LogDirectory, LaunchdServiceRegistrar.LogFileName)));
     }
 
     [SupportedOSPlatform("windows")]

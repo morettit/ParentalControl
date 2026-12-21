@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using System.Text.Json;
 using System.Xml;
 using System.Xml.Linq;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ParentalControl.Configuration;
 using ParentalControl.MacOS;
@@ -152,8 +153,8 @@ public sealed class MacAdapterTests
 
         Assert.Equal(ProtectionInstallation.None, await daemon.GetInstallationAsync());
         await daemon.RegisterAsync(Program);
-        Assert.Equal(LaunchdServiceRegistrar.BuildPlist(Program, daemon.LogPath), File.ReadAllText(daemon.PlistPath));
-        Assert.Equal(LaunchdServiceRegistrar.BuildNewsyslog(daemon.LogPath), File.ReadAllText(daemon.NewsyslogPath));
+        Assert.Equal(LaunchdServiceRegistrar.BuildPlist(Program, daemon.OutputPath), File.ReadAllText(daemon.PlistPath));
+        Assert.Equal(LaunchdServiceRegistrar.BuildNewsyslog(daemon.OutputPath), File.ReadAllText(daemon.NewsyslogPath));
         Assert.True(Directory.Exists(Path.GetDirectoryName(daemon.LogPath)));
         Assert.Equal(ProtectionInstallation.Service, await daemon.GetInstallationAsync());
         Assert.False(launchctl.IsLoaded(LaunchdServiceRegistrar.Label));
@@ -208,7 +209,7 @@ public sealed class MacAdapterTests
     public void Launchd_PlistRunsTheProtectionAsTheDaemon()
     {
         const string program = "/Library/Application Support/Parental & Control/ParentalControl";
-        var plist = PlistValues(ParsePlist(LaunchdServiceRegistrar.BuildPlist(program, "/Library/Logs/ParentalControl/service.log")));
+        var plist = PlistValues(ParsePlist(LaunchdServiceRegistrar.BuildPlist(program, "/Library/Logs/ParentalControl/output.log")));
 
         Assert.Equal(LaunchdServiceRegistrar.Label, plist["Label"].Value);
         Assert.Equal([program, "--run"], plist["ProgramArguments"].Elements("string").Select(argument => argument.Value));
@@ -217,7 +218,7 @@ public sealed class MacAdapterTests
         Assert.Equal("true", plist["RunAtLoad"].Name.LocalName);
         Assert.Equal("true", plist["KeepAlive"].Name.LocalName);
         Assert.Equal(Convert.ToInt32("027", 8).ToString(System.Globalization.CultureInfo.InvariantCulture), plist["Umask"].Value);
-        Assert.Equal("/Library/Logs/ParentalControl/service.log", plist["StandardErrorPath"].Value);
+        Assert.Equal("/Library/Logs/ParentalControl/output.log", plist["StandardOutPath"].Value);
     }
 
     // Firefox gets its policies through defaults; the values it had come back with the removal,
@@ -377,7 +378,7 @@ public sealed class MacAdapterTests
         var profile = directory.Combine("ParentalControl-Browsers.mobileconfig");
         var plist = directory.Combine(LaunchdServiceRegistrar.Label + ".plist");
         File.WriteAllText(profile, MacBrowserPolicies.BuildProfile());
-        File.WriteAllText(plist, LaunchdServiceRegistrar.BuildPlist(Program, "/Library/Logs/ParentalControl/service.log"));
+        File.WriteAllText(plist, LaunchdServiceRegistrar.BuildPlist(Program, "/Library/Logs/ParentalControl/output.log"));
 
         var result = await SystemCommandRunner.Instance.RunAsync("/usr/bin/plutil", ["-lint", profile, plist]);
 
@@ -413,6 +414,66 @@ public sealed class MacAdapterTests
         Assert.Equal((UnixFileMode)0b110_100_100, File.GetUnixFileMode(settings));
         Assert.Equal((UnixFileMode)0b111_101_000, File.GetUnixFileMode(data));
         Assert.Equal((UnixFileMode)0b110_100_000, File.GetUnixFileMode(history));
+    }
+
+    // The daemon writes its own log: one line per message, with its time, level and category.
+    [Fact]
+    public void FileLog_WritesOneLineForEachMessage()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = Path.Combine(directory.Path, "Logs", "service.log");
+        using (var provider = new RotatingFileLoggerProvider(path) { Now = () => new DateTimeOffset(2026, 12, 21, 15, 6, 0, TimeSpan.Zero) })
+        {
+            var logger = provider.CreateLogger("ParentalControl.Application.ProtectionWorker");
+            logger.LogInformation("Lists updated: {Count} domains.", 3);
+            logger.LogError(new InvalidOperationException("nft failed"), "Could not apply.");
+            logger.Log(LogLevel.None, "Never written.");
+        }
+
+        var lines = File.ReadAllText(path).Split('\n');
+        Assert.Equal("2026-12-21 15:06:00 info: ParentalControl.Application.ProtectionWorker: Lists updated: 3 domains.", lines[0]);
+        Assert.Equal("2026-12-21 15:06:00 fail: ParentalControl.Application.ProtectionWorker: Could not apply.", lines[1]);
+        Assert.Equal("System.InvalidOperationException: nft failed", lines[2]);
+        Assert.DoesNotContain("Never written", File.ReadAllText(path), StringComparison.Ordinal);
+    }
+
+    // Past its size the log moves to service.log.1, and so on; the oldest file goes away.
+    [Fact]
+    public void FileLog_KeepsTheLastFiles()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = directory.Combine("service.log");
+        using (var provider = new RotatingFileLoggerProvider(path) { MaxBytes = 50, KeptFiles = 3 })
+        {
+            var logger = provider.CreateLogger("Test");
+            for (var message = 1; message <= 6; message++)
+            {
+                logger.LogInformation("Message {Number} of the test, long enough to fill the file.", message);
+            }
+        }
+
+        Assert.Contains("Message 6 ", File.ReadAllText(path), StringComparison.Ordinal);
+        Assert.Contains("Message 5 ", File.ReadAllText(path + ".1"), StringComparison.Ordinal);
+        Assert.Contains("Message 4 ", File.ReadAllText(path + ".2"), StringComparison.Ordinal);
+        Assert.False(File.Exists(path + ".3"));
+    }
+
+    // A log that cannot be written is reported once and never stops the protection.
+    [Fact]
+    public void FileLog_ReportsOnceALogItCannotWrite()
+    {
+        using var directory = new TemporaryDirectory();
+        var blocker = directory.Combine("Logs");
+        File.WriteAllText(blocker, "a file where the folder of the log should be");
+        var errors = new StringWriter();
+        using var provider = new RotatingFileLoggerProvider(Path.Combine(blocker, "service.log")) { Errors = errors };
+        var logger = provider.CreateLogger("Test");
+
+        logger.LogWarning("First.");
+        logger.LogWarning("Second.");
+
+        Assert.Single(errors.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries));
+        Assert.Contains("service.log", errors.ToString(), StringComparison.Ordinal);
     }
 
     private static LaunchdServiceRegistrar CreateDaemon(ICommandRunner commands, TemporaryDirectory directory)

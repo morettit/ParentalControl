@@ -29,6 +29,7 @@ SETTINGS="$ROOT/appsettings.json"
 STATUS="$ROOT/status.json"
 PROFILE="$ROOT/ParentalControl-Browsers.mobileconfig"
 SERVICE_LOG=/Library/Logs/ParentalControl/service.log
+OUTPUT_LOG=/Library/Logs/ParentalControl/output.log
 FIREFOX=/Library/Preferences/org.mozilla.firefox
 FIREFOX_APP=/Applications/Firefox.app/Contents/MacOS/firefox
 CHROME_APP="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -97,6 +98,14 @@ wait_for() {
 is_blocked() { [ "$(resolve "$BLOCKED")" = 0.0.0.0 ]; }
 is_resolved() { local answer; answer="$(resolve "$1")"; [ -n "$answer" ] && [ "$answer" != 0.0.0.0 ] && [ "${answer#error}" = "$answer" ]; }
 asks_filter() { [ "$(dns_of "$1")" = 127.0.0.1 ]; }
+# Matched in a variable: grep -q stops reading at the first match, and the printf of capture then
+# fails with a broken pipe.
+resolver_asks_filter() {
+    case "$(capture scutil --dns)" in
+        *"nameserver[0] : 127.0.0.1"*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
 history_private() { [ "$(stat -f '%OLp' "$ROOT/data" 2>/dev/null)" = 750 ]; }
 daemon_pid() { sudo launchctl print "system/$LABEL" 2>/dev/null | awk '$1 == "pid" { print $3; exit }'; }
 daemon_restarted() { local pid; pid="$(daemon_pid)"; [ -n "$pid" ] && [ "$pid" != "$1" ]; }
@@ -188,11 +197,17 @@ check daemon_loaded sudo launchctl print "system/$LABEL"
 check plist_of_root test "$(stat -f '%Su:%OLp' "$PLIST")" = root:644
 check program_installed test -x "$INSTALLED"
 check program_signed codesign --verify --strict "$INSTALLED"
+# The files of the protection are root's, whoever unpacked the archive: a copy can keep its owner.
+check program_of_root test "$(stat -f '%Su' "$INSTALLED")" = root
+check library_of_root test "$(stat -f '%Su' "$ROOT/libe_sqlite3.dylib")" = root
+check settings_of_root test "$(stat -f '%Su' "$SETTINGS")" = root
 check folder_of_root test "$(stat -f '%Su:%OLp' "$ROOT")" = root:755
 check settings_readable_by_all test "$(stat -f '%OLp' "$SETTINGS")" = 644
 check command_linked test "$(readlink /usr/local/bin/parentalcontrol)" = "$INSTALLED"
 check newsyslog_rotates_the_log test -f "$NEWSYSLOG"
 check log_written wait_for 30 sudo test -s "$SERVICE_LOG"
+# launchd keeps its file for what the runtime writes before the log starts: nothing, normally.
+check_not output_without_log sudo grep -q 'info: ' "$OUTPUT_LOG"
 check filter_answers wait_for 30 dig +short +time=2 +tries=1 @127.0.0.1 "$ALLOWED" A
 # The history is private to root and the group of the folder: the daemon runs with Umask 027.
 check history_private wait_for 30 history_private
@@ -213,7 +228,7 @@ if [ -z "$wrong" ]; then
 else
     record services_ask_filter FAIL "$wrong"
 fi
-if capture scutil --dns | grep -q 'nameserver\[0\] : 127.0.0.1'; then
+if resolver_asks_filter; then
     record system_resolver_uses_filter PASS "scutil --dns lists 127.0.0.1 first"
 else
     record system_resolver_uses_filter FAIL "127.0.0.1 not first in scutil --dns"
@@ -237,7 +252,13 @@ check profile_valid plutil -lint "$PROFILE"
 check profile_readable_by_all test "$(stat -f '%OLp' "$PROFILE")" = 644
 capture python3 -m venv "$VENV" > /dev/null
 capture "$VENV/bin/pip" install --quiet selenium > /dev/null
-BROWSER_CHECK() { "$VENV/bin/python" "$SHARED/browser_policies.py" "$RESULTS" "$@" >> "$TRANSCRIPT" 2>&1; }
+# The browser checks write their results themselves: they are shown here too.
+BROWSER_CHECK() {
+    local before
+    before="$(wc -l < "$RESULTS")"
+    "$VENV/bin/python" "$SHARED/browser_policies.py" "$RESULTS" "$@" >> "$TRANSCRIPT" 2>&1
+    tail -n +"$((before + 1))" "$RESULTS"
+}
 if [ -x "$FIREFOX_APP" ]; then
     BROWSER_CHECK firefox firefox "$FIREFOX_APP"
 else
@@ -348,7 +369,7 @@ case "$(dns_of "$NEW_SERVICE")" in
     "There aren't any DNS Servers set on $NEW_SERVICE.") record new_service_restored PASS "'$NEW_SERVICE' back to DHCP" ;;
     *) record new_service_restored FAIL "'$NEW_SERVICE': $(oneline "$(dns_of "$NEW_SERVICE")")" ;;
 esac
-if capture scutil --dns | grep -q 'nameserver\[0\] : 127.0.0.1'; then
+if resolver_asks_filter; then
     record system_resolver_after FAIL "127.0.0.1 still in scutil --dns"
 else
     record system_resolver_after PASS "the system resolver no longer asks the filter"

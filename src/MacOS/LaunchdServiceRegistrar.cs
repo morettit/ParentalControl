@@ -5,7 +5,10 @@ using ParentalControl.Platform;
 namespace ParentalControl.MacOS;
 
 // The protection of macOS is a launchd daemon of the system domain, which starts with the computer
-// and again when it stops (M16). Its output goes to a log that newsyslog rotates.
+// and again when it stops (M16). The daemon writes its own log, service.log, and rotates it
+// (RotatingFileLoggerProvider): launchd keeps the file it opened for the output of the daemon, so
+// output.log only receives what the runtime writes before the log starts, such as a crash at
+// startup. Each start opens it again, so newsyslog can rotate it.
 public sealed class LaunchdServiceRegistrar(
     ICommandRunner commands,
     string daemonDirectory = LaunchdServiceRegistrar.DaemonDirectory,
@@ -17,6 +20,7 @@ public sealed class LaunchdServiceRegistrar(
     public const string DaemonDirectory = "/Library/LaunchDaemons";
     public const string LogDirectory = "/Library/Logs/ParentalControl";
     public const string LogFileName = "service.log";
+    public const string OutputFileName = "output.log";
     public const string NewsyslogDirectory = "/etc/newsyslog.d";
 
     // Set by the plist: the protection runs as the daemon (ProtectionPlatform).
@@ -33,6 +37,8 @@ public sealed class LaunchdServiceRegistrar(
 
     public string LogPath => Path.Combine(logDirectory, LogFileName);
 
+    public string OutputPath => Path.Combine(logDirectory, OutputFileName);
+
     public string NewsyslogPath => Path.Combine(newsyslogDirectory, "parentalcontrol.conf");
 
     public TimeSpan BootstrapRetryDelay { get; init; } = TimeSpan.FromSeconds(1);
@@ -46,7 +52,7 @@ public sealed class LaunchdServiceRegistrar(
 
     // The history and the lists are readable by root and the group of their folder only: Umask 23
     // is 027, the decimal value that a property list holds.
-    public static string BuildPlist(string executable, string logPath)
+    public static string BuildPlist(string executable, string outputPath)
     {
         var directory = executable[..executable.LastIndexOf('/')];
         return $"""
@@ -77,21 +83,22 @@ public sealed class LaunchdServiceRegistrar(
                 <key>Umask</key>
                 <integer>23</integer>
                 <key>StandardOutPath</key>
-                <string>{SecurityElement.Escape(logPath)}</string>
+                <string>{SecurityElement.Escape(outputPath)}</string>
                 <key>StandardErrorPath</key>
-                <string>{SecurityElement.Escape(logPath)}</string>
+                <string>{SecurityElement.Escape(outputPath)}</string>
             </dict>
             </plist>
 
             """.ReplaceLineEndings("\n");
     }
 
-    // newsyslog keeps five archives of 1 MB, compressed with bzip2.
-    public static string BuildNewsyslog(string logPath)
+    // newsyslog keeps five archives of 1 MB of the output, compressed with bzip2, readable by the
+    // administrators like the log.
+    public static string BuildNewsyslog(string outputPath)
     {
         return $"""
             # logfilename                          [owner:group]  mode count size(KB) when flags
-            {logPath}  root:wheel     644  5     1024     *    J
+            {outputPath}  root:admin     640  5     1024     *    J
 
             """.ReplaceLineEndings("\n");
     }
@@ -104,10 +111,10 @@ public sealed class LaunchdServiceRegistrar(
     public async Task RegisterAsync(string executable, CancellationToken cancellationToken = default)
     {
         Directory.CreateDirectory(daemonDirectory);
-        await WriteReadableAsync(PlistPath, BuildPlist(executable, LogPath), cancellationToken);
+        await WriteReadableAsync(PlistPath, BuildPlist(executable, OutputPath), cancellationToken);
         Directory.CreateDirectory(logDirectory);
         Directory.CreateDirectory(newsyslogDirectory);
-        await WriteReadableAsync(NewsyslogPath, BuildNewsyslog(LogPath), cancellationToken);
+        await WriteReadableAsync(NewsyslogPath, BuildNewsyslog(OutputPath), cancellationToken);
     }
 
     // A daemon that is loaded runs the program of its old plist: it is unloaded first, so that

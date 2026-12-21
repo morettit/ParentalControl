@@ -127,6 +127,7 @@ check unit_enabled systemctl is-enabled --quiet "$UNIT"
 check unit_active systemctl is-active --quiet "$UNIT"
 check table_loaded nft list table inet parentalcontrol
 check program_installed test -x "$INSTALLED"
+check program_of_root test "$(stat -c %U "$INSTALLED")" = root
 check settings_installed test -f "$SETTINGS"
 check settings_readable_by_all test "$(stat -c %a "$SETTINGS")" = 644
 # The command of the help: the package brings it, the installation from the archive links it.

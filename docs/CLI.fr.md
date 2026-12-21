@@ -270,7 +270,7 @@ Général > Gestion des appareils, comme le rappelle la commande.
 | Historique et sauvegardes, réservés à root et au groupe admin | `data` et `backups` dans le même dossier |
 | Listes téléchargées | `lists` dans le même dossier |
 | Daemon | `/Library/LaunchDaemons/io.github.morettit.parentalcontrol.plist` |
-| Journal | `/Library/Logs/ParentalControl/service.log`, avec rotation par newsyslog |
+| Journal | `/Library/Logs/ParentalControl/service.log`, que le daemon fait tourner lui-même (cinq fichiers de 1 Mo) ; `output.log` garde les erreurs du démarrage |
 
 Les autres commandes fonctionnent comme sous Linux, avec `sudo`. `--repair-db` et `--reset-db`
 arrêtent la protection le temps de l'opération puis la redémarrent.

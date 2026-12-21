@@ -66,7 +66,7 @@ public static class MacRegistration
             Redirect = new NetworkSetupDnsRedirect(SystemCommandRunner.Instance, layout.StateDirectory),
             Probe = new DnsProbe(TimeSpan.FromSeconds(2)),
             ServiceDescription = "launchd daemon",
-            LogCommand = "tail -n 50 " + daemon.LogPath,
+            LogCommand = $"tail -n 50 {daemon.LogPath} {daemon.OutputPath}",
             OpenDefaultSettings = () => typeof(MacRegistration).Assembly
                 .GetManifestResourceStream("ParentalControl.appsettings.json"),
             // The history and the lists live in subfolders, private to root and the admin group.

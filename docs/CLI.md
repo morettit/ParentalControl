@@ -266,7 +266,7 @@ Sistema > Generali > Gestione dispositivi, come ricorda il comando.
 | Cronologia e backup, riservati a root e al gruppo admin | `data` e `backups` nella stessa cartella |
 | Elenchi scaricati | `lists` nella stessa cartella |
 | Demone | `/Library/LaunchDaemons/io.github.morettit.parentalcontrol.plist` |
-| Registro | `/Library/Logs/ParentalControl/service.log`, ruotato da newsyslog |
+| Registro | `/Library/Logs/ParentalControl/service.log`, che il demone ruota da sé (cinque file da 1 MB); `output.log` raccoglie gli errori dell'avvio |
 
 Gli altri comandi funzionano come su Linux, con `sudo`. `--repair-db` e `--reset-db` fermano la
 protezione per il tempo dell'operazione e poi la riavviano.

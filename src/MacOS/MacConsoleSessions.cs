@@ -46,7 +46,7 @@ public sealed partial class MacConsoleSessions : IUserSessionSource
 
     [LibraryImport(CoreFoundation)]
     [return: MarshalAs(UnmanagedType.U1)]
-    private static partial bool CFStringGetCString(IntPtr value, byte[] buffer, nint size, uint encoding);
+    private static partial bool CFStringGetCString(IntPtr value, [Out] byte[] buffer, nint size, uint encoding);
 
     [LibraryImport(CoreFoundation)]
     private static partial void CFRelease(IntPtr value);
