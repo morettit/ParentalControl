@@ -28,7 +28,7 @@ internal sealed partial class EmulatedNft(Func<string, string> readFile) : ITool
             delete table inet {{Table}}
             table inet {{Table}} {
                 chain redirect_dns {
-                    type nat hook output priority dstnat; policy accept;
+                    type nat hook output priority -100; policy accept;
                     meta skuid 0 return
                     meta l4proto { tcp, udp } th dport 53 redirect to :{{port}}
                 }
@@ -42,7 +42,8 @@ internal sealed partial class EmulatedNft(Func<string, string> readFile) : ITool
             """;
     }
 
-    // The same table as `nft list table` prints it, with its own spelling of the rules.
+    // The same table as `nft list table` prints it, with its own spelling of the rules: nftables
+    // 1.0.9 and later, which the labs recorded, list the priority -100 as dstnat.
     public static string ListedTable(int port)
     {
         return "table inet parentalcontrol {\n" +

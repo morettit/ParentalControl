@@ -74,7 +74,7 @@ table inet $TABLE
 delete table inet $TABLE
 table inet $TABLE {
     chain redirect_dns {
-        type nat hook output priority dstnat; policy accept;
+        type nat hook output priority -100; policy accept;
         meta skuid 0 return
         meta l4proto { tcp, udp } th dport 53 redirect to :$PORT
     }

@@ -17,7 +17,8 @@ public sealed class NftablesDnsRedirect(ICommandRunner commands, string stateDir
 
     // Declaring, deleting and defining the table in one file replaces it atomically, also when
     // it is not loaded yet. nft refuses the carriage returns that a source file of Windows would
-    // leave in the text.
+    // leave in the text. -100 is the priority dstnat: nftables 1.0.2 of Ubuntu 22.04 refuses that
+    // name in the output hook, while later versions accept it and list -100 with it.
     public static string BuildRuleset(int dnsPort)
     {
         return $$"""
@@ -25,7 +26,7 @@ public sealed class NftablesDnsRedirect(ICommandRunner commands, string stateDir
             delete table inet {{Table}}
             table inet {{Table}} {
                 chain redirect_dns {
-                    type nat hook output priority dstnat; policy accept;
+                    type nat hook output priority -100; policy accept;
                     meta skuid 0 return
                     meta l4proto { tcp, udp } th dport 53 redirect to :{{dnsPort}}
                 }

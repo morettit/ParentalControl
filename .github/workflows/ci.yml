@@ -151,7 +151,7 @@ jobs:
           path: system-test/
 
   # The packages on the systems of D2 that the runners lack, in disposable containers with systemd
-  # as in the lab: the .deb on Ubuntu 24.04 and Debian 13, the .rpm on Fedora 44.
+  # as in the lab: the .deb on Ubuntu 22.04 and 24.04 and on Debian 13, the .rpm on Fedora 43 and 44.
   linux-package-test:
     name: Linux packages in containers
     runs-on: ubuntu-latest
