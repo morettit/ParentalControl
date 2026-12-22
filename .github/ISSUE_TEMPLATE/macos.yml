@@ -1,0 +1,85 @@
+name: macOS test
+description: Tell how the preview of ParentalControl for macOS went on a real Mac.
+title: "[macOS test] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The CLI for macOS is a preview: its automatic tests run on the virtual Macs of GitHub, not yet on real ones. Thank you for trying it.
+        You can write in English, Italiano, Español or Français. Leave out names, the sites you visit and anything else personal.
+        Guide: [CLI for macOS](https://github.com/morettit/ParentalControl/blob/main/docs/CLI.en.md#macos-preview).
+
+  - type: input
+    id: version
+    attributes:
+      label: ParentalControl version
+      placeholder: v2.1.0
+    validations:
+      required: true
+
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      description: Apple menu > About This Mac.
+      placeholder: macOS 26.2
+    validations:
+      required: true
+
+  - type: dropdown
+    id: processor
+    attributes:
+      label: Processor
+      options:
+        - Apple silicon (M1 or later)
+        - Intel
+    validations:
+      required: true
+
+  - type: dropdown
+    id: download
+    attributes:
+      label: How was the archive downloaded?
+      options:
+        - With curl in Terminal
+        - With a browser, then xattr -d com.apple.quarantine
+        - With a browser, without xattr
+    validations:
+      required: true
+
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Everything I checked worked
+        - Some things did not work
+        - The protection did not install or start
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: What worked
+      description: Tick what you checked and found working.
+      options:
+        - label: "sudo ./ParentalControl --install-service ended without errors"
+        - label: A blocked site does not open in Safari
+        - label: A blocked site does not open in Chrome, Edge, Brave or Firefox
+        - label: The browser profile was approved in System Settings > General > Device Management
+        - label: The protection was still on after the Mac restarted
+        - label: "sudo parentalcontrol --uninstall-service gave the network services their DNS servers back"
+
+  - type: textarea
+    id: problems
+    attributes:
+      label: What went wrong
+      description: Messages, unexpected behaviour, steps that were unclear.
+
+  - type: textarea
+    id: log
+    attributes:
+      label: Output of parentalcontrol --status and of the log
+      description: Optional. The log is /Library/Logs/ParentalControl/service.log. Remove what you do not want to share.
+      render: text
