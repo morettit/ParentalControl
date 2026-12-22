@@ -430,19 +430,20 @@ flowchart TD
 ## Download
 
 Each [release](https://github.com/morettit/ParentalControl/releases) publishes these files, which
-do not need .NET to be installed:
+do not need .NET to be installed; the links download those of the latest one,
+[2.1.0](https://github.com/morettit/ParentalControl/releases/tag/v2.1.0):
 
 | System | File | Contents |
 |---|---|---|
-| Windows x64 | `ParentalControl-Full-<tag>-win-x64.exe` | Interface and CLI in a single file |
-| Windows x64 | `ParentalControl-Full-<tag>-win-x64.zip` | Interface, CLI, settings and texts, to extract into a folder and start with `ParentalControl.UI.WPF.exe` |
-| Windows x64 | `ParentalControl-CLI-<tag>-win-x64.exe` | The [CLI](docs/CLI.en.md) alone, in a single file |
-| Windows x64 | `ParentalControl-CLI-<tag>-win-x64.zip` | The CLI with `appsettings.json` |
-| Ubuntu 22.04 and later, Debian 13 | `parentalcontrol-cli_<version>-1_amd64.deb` | The [CLI for Linux](docs/CLI.en.md#linux) as a package; `arm64` for ARM processors |
-| Fedora 43 and later | `parentalcontrol-cli-<version>-1.x86_64.rpm` | The CLI for Linux as a package; `aarch64` for ARM processors |
-| The same Linux versions | `ParentalControl-CLI-<tag>-linux-x64.tar.gz` | The CLI for Linux in an archive; `linux-arm64` for ARM processors |
-| macOS 15 and later, preview | `ParentalControl-CLI-<tag>-macos-arm64.tar.gz` | The [CLI for macOS](docs/CLI.en.md#macos-preview) for Apple silicon Macs; `macos-x64` for Intel Macs |
-| All | `SHA256SUMS-<tag>.txt` | The SHA-256 of each file |
+| Windows x64 | [`ParentalControl-Full-v2.1.0-win-x64.exe`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-Full-v2.1.0-win-x64.exe) | Interface and CLI in a single file |
+| Windows x64 | [`ParentalControl-Full-v2.1.0-win-x64.zip`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-Full-v2.1.0-win-x64.zip) | Interface, CLI, settings and texts, to extract into a folder and start with `ParentalControl.UI.WPF.exe` |
+| Windows x64 | [`ParentalControl-CLI-v2.1.0-win-x64.exe`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-win-x64.exe) | The [CLI](docs/CLI.en.md) alone, in a single file |
+| Windows x64 | [`ParentalControl-CLI-v2.1.0-win-x64.zip`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-win-x64.zip) | The CLI with `appsettings.json` |
+| Ubuntu 22.04 and later, Debian 13 | [`parentalcontrol-cli_2.1.0-1_amd64.deb`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli_2.1.0-1_amd64.deb), [`parentalcontrol-cli_2.1.0-1_arm64.deb`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli_2.1.0-1_arm64.deb) | The [CLI for Linux](docs/CLI.en.md#linux) as a package, for x64 and for arm64 |
+| Fedora 43 and later | [`parentalcontrol-cli-2.1.0-1.x86_64.rpm`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli-2.1.0-1.x86_64.rpm), [`parentalcontrol-cli-2.1.0-1.aarch64.rpm`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli-2.1.0-1.aarch64.rpm) | The CLI for Linux as a package, for x64 and for arm64 |
+| The same Linux versions | [`ParentalControl-CLI-v2.1.0-linux-x64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-linux-x64.tar.gz), [`ParentalControl-CLI-v2.1.0-linux-arm64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-linux-arm64.tar.gz) | The CLI for Linux in an archive, for x64 and for arm64 |
+| macOS 15 and later, preview | [`ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz), [`ParentalControl-CLI-v2.1.0-macos-x64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-macos-x64.tar.gz) | The [CLI for macOS](docs/CLI.en.md#macos-preview), for Apple silicon and for Intel Macs |
+| All | [`SHA256SUMS-v2.1.0.txt`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/SHA256SUMS-v2.1.0.txt) | The SHA-256 of each file |
 
 The Full executable unpacks its files into `%LOCALAPPDATA%\ParentalControl\Package\<build>` and
 opens the interface from there: later starts reuse the folder, restoring files that are missing or
@@ -451,9 +452,11 @@ are no longer in use. Turning the protection on copies the application
 into `C:\Program Files\ParentalControl`
 ([task and service commands](docs/CLI.en.md#task-and-service-commands)).
 
-To check a downloaded file, compare its hash with its line in `SHA256SUMS`: on Windows with
-`Get-FileHash <file> -Algorithm SHA256`, on Linux with
-`sha256sum --check --ignore-missing SHA256SUMS-<tag>.txt` in the folder of the downloaded files,
+To check a downloaded file, compare its hash with its line in the `SHA256SUMS` file of the same
+release, for 2.1.0
+[`SHA256SUMS-v2.1.0.txt`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/SHA256SUMS-v2.1.0.txt):
+on Windows with `Get-FileHash <file> -Algorithm SHA256`, on Linux with
+`sha256sum --check --ignore-missing SHA256SUMS-v2.1.0.txt` in the folder of the downloaded files,
 on macOS with `shasum -a 256 <file>`. Since 2.1.0 every file also has a provenance attestation,
 which [GitHub CLI](https://cli.github.com/) checks with
 `gh attestation verify <file> --repo morettit/ParentalControl`
@@ -478,7 +481,10 @@ creates the attestations and publishes the release. A push to a `port/**` branch
 the release is built rehearses it with the version `0.0.<run number>`, without attestations and
 without publishing anything.
 
-When present, `.github/release-notes/<tag>.md` precedes the notes generated by GitHub.
+When present, `.github/release-notes/<tag>.md`, written in the four languages like the
+documentation, precedes the notes generated by GitHub. With a new version the links to the files
+in the READMEs and guides move to it: a test checks that they point to the version of the newest
+notes.
 
 ## Build
 
@@ -522,7 +528,8 @@ dotnet test ParentalControl.slnx -c Release
 The tests are split into three projects:
 
 - `ParentalControl.Tests` runs on Windows, Linux and macOS: blocklists, DNS proxy, SQLite,
-  settings, view model, CLI commands and emulators of the system tools;
+  settings, view model, CLI commands, emulators of the system tools and the links of the
+  documentation to the files of the release;
 - `ParentalControl.Tests.Windows` covers what only Windows has: the WPF interface, the launcher,
   the registry, Windows sessions and tools;
 - `ParentalControl.Tests.SAST` checks the production source code.

@@ -541,19 +541,20 @@ Les dépendances NuGet directes/transitives et les project references sont décr
 ## Téléchargement
 
 Chaque [release](https://github.com/morettit/ParentalControl/releases) publie ces fichiers, qui ne
-nécessitent pas l'installation de .NET :
+nécessitent pas l'installation de .NET ; les liens téléchargent ceux de la dernière, la
+[2.1.0](https://github.com/morettit/ParentalControl/releases/tag/v2.1.0) :
 
 | Système | Fichier | Contenu |
 |---|---|---|
-| Windows x64 | `ParentalControl-Full-<tag>-win-x64.exe` | Interface et CLI dans un seul fichier |
-| Windows x64 | `ParentalControl-Full-<tag>-win-x64.zip` | Interface, CLI, paramètres et textes, à extraire dans un dossier et à lancer avec `ParentalControl.UI.WPF.exe` |
-| Windows x64 | `ParentalControl-CLI-<tag>-win-x64.exe` | La [CLI](docs/CLI.fr.md) seule, dans un seul fichier |
-| Windows x64 | `ParentalControl-CLI-<tag>-win-x64.zip` | La CLI avec `appsettings.json` |
-| Ubuntu 22.04 et suivantes, Debian 13 | `parentalcontrol-cli_<version>-1_amd64.deb` | La [CLI pour Linux](docs/CLI.fr.md#linux) dans un paquet ; `arm64` pour les processeurs ARM |
-| Fedora 43 et suivantes | `parentalcontrol-cli-<version>-1.x86_64.rpm` | La CLI pour Linux dans un paquet ; `aarch64` pour les processeurs ARM |
-| Les mêmes versions de Linux | `ParentalControl-CLI-<tag>-linux-x64.tar.gz` | La CLI pour Linux dans une archive ; `linux-arm64` pour les processeurs ARM |
-| macOS 15 et suivants, en préversion | `ParentalControl-CLI-<tag>-macos-arm64.tar.gz` | La [CLI pour macOS](docs/CLI.fr.md#macos-préversion) pour les Mac Apple silicon ; `macos-x64` pour les Mac Intel |
-| Tous | `SHA256SUMS-<tag>.txt` | Le SHA-256 de chaque fichier |
+| Windows x64 | [`ParentalControl-Full-v2.1.0-win-x64.exe`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-Full-v2.1.0-win-x64.exe) | Interface et CLI dans un seul fichier |
+| Windows x64 | [`ParentalControl-Full-v2.1.0-win-x64.zip`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-Full-v2.1.0-win-x64.zip) | Interface, CLI, paramètres et textes, à extraire dans un dossier et à lancer avec `ParentalControl.UI.WPF.exe` |
+| Windows x64 | [`ParentalControl-CLI-v2.1.0-win-x64.exe`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-win-x64.exe) | La [CLI](docs/CLI.fr.md) seule, dans un seul fichier |
+| Windows x64 | [`ParentalControl-CLI-v2.1.0-win-x64.zip`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-win-x64.zip) | La CLI avec `appsettings.json` |
+| Ubuntu 22.04 et suivantes, Debian 13 | [`parentalcontrol-cli_2.1.0-1_amd64.deb`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli_2.1.0-1_amd64.deb), [`parentalcontrol-cli_2.1.0-1_arm64.deb`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli_2.1.0-1_arm64.deb) | La [CLI pour Linux](docs/CLI.fr.md#linux) dans un paquet, pour x64 et pour arm64 |
+| Fedora 43 et suivantes | [`parentalcontrol-cli-2.1.0-1.x86_64.rpm`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli-2.1.0-1.x86_64.rpm), [`parentalcontrol-cli-2.1.0-1.aarch64.rpm`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli-2.1.0-1.aarch64.rpm) | La CLI pour Linux dans un paquet, pour x64 et pour arm64 |
+| Les mêmes versions de Linux | [`ParentalControl-CLI-v2.1.0-linux-x64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-linux-x64.tar.gz), [`ParentalControl-CLI-v2.1.0-linux-arm64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-linux-arm64.tar.gz) | La CLI pour Linux dans une archive, pour x64 et pour arm64 |
+| macOS 15 et suivants, en préversion | [`ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz), [`ParentalControl-CLI-v2.1.0-macos-x64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-macos-x64.tar.gz) | La [CLI pour macOS](docs/CLI.fr.md#macos-préversion), pour les Mac Apple silicon et pour les Mac Intel |
+| Tous | [`SHA256SUMS-v2.1.0.txt`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/SHA256SUMS-v2.1.0.txt) | Le SHA-256 de chaque fichier |
 
 L'exécutable Full extrait ses fichiers dans `%LOCALAPPDATA%\ParentalControl\Package\<build>` et
 ouvre l'interface depuis ce dossier : les démarrages suivants le réutilisent en rétablissant les
@@ -562,9 +563,11 @@ dossiers des précédentes qui ne sont plus utilisés. L'activation de la
 protection copie l'application dans `C:\Program Files\ParentalControl`
 ([tâche et service](docs/CLI.fr.md#tâche-et-service)).
 
-Pour vérifier un fichier téléchargé, on compare son empreinte avec sa ligne dans `SHA256SUMS` :
+Pour vérifier un fichier téléchargé, on compare son empreinte avec sa ligne dans le fichier
+`SHA256SUMS` de la même release, pour la 2.1.0
+[`SHA256SUMS-v2.1.0.txt`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/SHA256SUMS-v2.1.0.txt) :
 sous Windows avec `Get-FileHash <fichier> -Algorithm SHA256`, sous Linux avec
-`sha256sum --check --ignore-missing SHA256SUMS-<tag>.txt` dans le dossier des fichiers
+`sha256sum --check --ignore-missing SHA256SUMS-v2.1.0.txt` dans le dossier des fichiers
 téléchargés, sous macOS avec `shasum -a 256 <fichier>`. Depuis la 2.1.0, chaque fichier a aussi
 une attestation de provenance, que [GitHub CLI](https://cli.github.com/) vérifie avec
 `gh attestation verify <fichier> --repo morettit/ParentalControl`
@@ -590,7 +593,10 @@ puis il crée les attestations et publie la release. Un push sur une branche `po
 façon de produire la release la répète avec la version `0.0.<numéro d'exécution>`, sans
 attestations et sans rien publier.
 
-S'il existe, `.github/release-notes/<tag>.md` précède les notes générées par GitHub.
+S'il existe, `.github/release-notes/<tag>.md`, écrit dans les quatre langues comme la
+documentation, précède les notes générées par GitHub. Avec une nouvelle version, les liens vers
+les fichiers des README et des guides passent à celle-ci : un test vérifie qu'ils pointent vers la
+version des notes les plus récentes.
 
 ## Compilation
 

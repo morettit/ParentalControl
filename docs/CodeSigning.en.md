@@ -35,10 +35,14 @@ as soon as a certificate is available.
 
 ## Until the executables are signed
 
-1. Compare the hash of the downloaded file with its line in `SHA256SUMS-<tag>.txt`:
+1. Compare the hash of the downloaded file with its line in the `SHA256SUMS` file of the release,
+   for example that of
+   [`ParentalControl-Full-v2.1.0-win-x64.exe`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-Full-v2.1.0-win-x64.exe)
+   in
+   [`SHA256SUMS-v2.1.0.txt`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/SHA256SUMS-v2.1.0.txt):
 
    ```powershell
-   Get-FileHash .\ParentalControl-Full-v2.0.0-win-x64.exe -Algorithm SHA256
+   Get-FileHash .\ParentalControl-Full-v2.1.0-win-x64.exe -Algorithm SHA256
    ```
 
    Since 2.1.0 the [provenance attestation](#provenance-attestations) can be checked as well.
@@ -126,7 +130,8 @@ Since 2.1.0 the `publish` job of the `Release` workflow creates a provenance att
 file of the release, `SHA256SUMS` included, with
 [`actions/attest`](https://github.com/actions/attest). The attestation is signed with a short-lived
 [Sigstore](https://www.sigstore.dev/) certificate tied to the workflow, so it needs no keys or
-secrets, and it is recorded in the public Sigstore log. With [GitHub CLI](https://cli.github.com/):
+secrets, and it is recorded in the public Sigstore log. With [GitHub CLI](https://cli.github.com/), for example for
+[`ParentalControl-CLI-v2.1.0-linux-x64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-linux-x64.tar.gz):
 
 ```bash
 gh attestation verify ParentalControl-CLI-v2.1.0-linux-x64.tar.gz --repo morettit/ParentalControl

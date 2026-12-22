@@ -141,11 +141,13 @@ cours d'exécution applique les nouveaux paramètres en quelques secondes.
 ## Linux
 
 Depuis la version 2.1.0, chaque [release](../README.fr.md#téléchargement) publie la CLI pour
-Ubuntu 22.04 et suivantes, Debian 13 et Fedora 43 et suivantes, en x64 et arm64 : l'archive
-`ParentalControl-CLI-<tag>-linux-x64.tar.gz` (l'exécutable, la bibliothèque SQLite, les
-paramètres et la licence), le paquet `parentalcontrol-cli_<version>-1_amd64.deb` pour Ubuntu et
-Debian et le paquet `parentalcontrol-cli-<version>-1.x86_64.rpm` pour Fedora (`linux-arm64`,
-`arm64` et `aarch64` en arm64).
+Ubuntu 22.04 et suivantes, Debian 13 et Fedora 43 et suivantes, en x64 et arm64. Les fichiers de la 2.1.0 :
+
+| Contenu | x64 | arm64 |
+|---|---|---|
+| Archive avec l'exécutable, la bibliothèque SQLite, les paramètres et la licence | [`ParentalControl-CLI-v2.1.0-linux-x64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-linux-x64.tar.gz) | [`ParentalControl-CLI-v2.1.0-linux-arm64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-linux-arm64.tar.gz) |
+| Paquet pour Ubuntu et Debian | [`parentalcontrol-cli_2.1.0-1_amd64.deb`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli_2.1.0-1_amd64.deb) | [`parentalcontrol-cli_2.1.0-1_arm64.deb`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli_2.1.0-1_arm64.deb) |
+| Paquet pour Fedora | [`parentalcontrol-cli-2.1.0-1.x86_64.rpm`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli-2.1.0-1.x86_64.rpm) | [`parentalcontrol-cli-2.1.0-1.aarch64.rpm`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli-2.1.0-1.aarch64.rpm) |
 
 Le paquet installe le programme dans `/opt/parentalcontrol`, la commande `parentalcontrol`,
 l'unité systemd et les paramètres dans `/etc/parentalcontrol/appsettings.json`, mais n'active pas
@@ -157,8 +159,9 @@ sudo dnf install ./parentalcontrol-cli-2.1.0-1.x86_64.rpm   # Fedora
 sudo parentalcontrol --install-service
 ```
 
-Les paquets ne sont pas signés : on les vérifie avec `SHA256SUMS` et avec les attestations de la
-release ([Téléchargement](../README.fr.md#téléchargement)). Fedora 45, qui contrôle les signatures
+Les paquets ne sont pas signés : on les vérifie avec
+[`SHA256SUMS-v2.1.0.txt`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/SHA256SUMS-v2.1.0.txt)
+et avec les attestations de la release ([Téléchargement](../README.fr.md#téléchargement)). Fedora 45, qui contrôle les signatures
 des paquets RPM, les installe avec `dnf` en avertissant qu'il a sauté les contrôles OpenPGP, alors
 que `rpm -i` les refuse.
 
@@ -216,9 +219,12 @@ et les écrit dans `release/linux-x64/assets`.
 ## macOS (préversion)
 
 Depuis la version 2.1.0, chaque [release](../README.fr.md#téléchargement) publie en préversion la
-CLI pour macOS 15 et suivants, sur les Mac Apple silicon (arm64) et Intel (x64) : l'archive
-`ParentalControl-CLI-<tag>-macos-arm64.tar.gz` (exécutable, bibliothèque SQLite, paramètres et
-licence ; `macos-x64` pour les Mac Intel). Le programme et la bibliothèque ont une signature ad
+CLI pour macOS 15 et suivants, sur les Mac Apple silicon (arm64) et Intel (x64) : l'archive avec
+l'exécutable, la bibliothèque SQLite, les paramètres et la licence, pour la 2.1.0
+[`ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz)
+pour les Mac Apple silicon et
+[`ParentalControl-CLI-v2.1.0-macos-x64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-macos-x64.tar.gz)
+pour les Mac Intel. Le programme et la bibliothèque ont une signature ad
 hoc, sans certificat, comme Apple silicon l'exige de tout programme, mais Apple ne les a pas
 notariés : une archive téléchargée avec un navigateur est mise en quarantaine et macOS peut bloquer
 le programme qui en est extrait. Une archive téléchargée avec `curl` n'est pas en quarantaine :
