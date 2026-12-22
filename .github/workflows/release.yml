@@ -91,6 +91,9 @@ jobs:
   linux:
     name: Linux assets, ${{ matrix.runtime }}
     strategy:
+      # A system that fails, such as a Mac that never gets a runner, does not cancel the others:
+      # re-running the failed jobs then completes the release.
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
@@ -134,6 +137,7 @@ jobs:
   macos:
     name: macOS assets, ${{ matrix.runtime }}
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: macos-26
