@@ -9,6 +9,8 @@
 - [Cómo obtener un certificado](#cómo-obtener-un-certificado)
 - [Firmar en local](#firmar-en-local)
 - [Firmar en el workflow de release](#firmar-en-el-workflow-de-release)
+- [Atestaciones de procedencia](#atestaciones-de-procedencia)
+- [Linux y macOS](#linux-y-macos)
 
 ## Por qué Windows muestra un aviso
 
@@ -38,6 +40,9 @@ hay un certificado disponible.
    ```powershell
    Get-FileHash .\ParentalControl-Full-v2.0.0-win-x64.exe -Algorithm SHA256
    ```
+
+   Desde la 2.1.0 también se puede verificar la
+   [atestación de procedencia](#atestaciones-de-procedencia).
 
 2. Si coincide, en la ventana de SmartScreen elegir **Más información** y luego **Ejecutar de todas
    formas**.
@@ -75,29 +80,77 @@ través de SimplySign Desktop o eSigner CKA:
 ```powershell
 $certificate = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Select-Object -First 1
 .\scripts\build-release.ps1 -Tag v2.1.0 -Certificate $certificate
-gh release upload v2.1.0 (Get-ChildItem release\assets -File).FullName --clobber
 ```
 
 El script firma la interfaz y la CLI antes de incluirlas en el zip y en el ejecutable Full, luego el
 ejecutable Full, con SHA-256 y una marca de tiempo que mantiene válida la firma después de que
 caduque el certificado (`-TimestampServer`, `http://timestamp.digicert.com` por defecto). Se detiene
 si un archivo no queda firmado con ese certificado y calcula `SHA256SUMS` sobre los archivos
-firmados. La subida con `--clobber` sustituye los archivos de la release que el workflow creó para
-la etiqueta.
+firmados, que son solo los de Windows. La release que el workflow crea para la etiqueta tiene en
+cambio un único `SHA256SUMS-<tag>.txt` para todos los sistemas: para sustituir en ella los
+archivos de Windows hay que actualizar también sus líneas en ese archivo.
+
+```powershell
+$tag = "v2.1.0"
+gh release download $tag --pattern "SHA256SUMS-$tag.txt" --dir release\published --clobber
+$others = Get-Content "release\published\SHA256SUMS-$tag.txt" | Where-Object { $_ -notlike "*-win-x64.*" }
+$sums = @($others) + @(Get-Content "release\assets\SHA256SUMS-$tag.txt")
+[IO.File]::WriteAllText("$PWD\release\published\SHA256SUMS-$tag.txt", ($sums -join "`n") + "`n")
+$windows = Get-ChildItem release\assets -File | Where-Object Name -notlike "SHA256SUMS*"
+gh release upload $tag $windows.FullName "release\published\SHA256SUMS-$tag.txt" --clobber
+```
+
+Las atestaciones de procedencia creadas por el workflow siguen siendo las de los archivos sin
+firmar: para los archivos firmados en local y para el nuevo `SHA256SUMS`, `gh attestation verify`
+no encuentra ninguna, y en Windows vale la firma. Firmar en el workflow evita ambas cosas.
 
 ## Firmar en el workflow de release
 
-El workflow `Release` genera los archivos en tres pasos, entre los cuales un servicio de firma puede
-firmar los ejecutables:
+El job `windows` del workflow `Release` genera los archivos en tres pasos, entre los cuales un
+servicio de firma puede firmar los ejecutables:
 
 | Después del paso | Archivos que firmar |
 |---|---|
 | `Build the interface and the CLI` (`-Step Binaries`) | `release/ui/ParentalControl.UI.WPF.exe` y `release/cli/ParentalControl.exe` |
 | `Build the Full executable` (`-Step Package`) | `release/launcher/ParentalControl.Launcher.exe` |
 
-El último paso, `Build release assets` (`-Step Assets`), crea los zip, copia los ejecutables y
-calcula `SHA256SUMS`. Cada servicio ofrece una acción de GitHub que añadir después de los dos pasos:
+El último paso, `Build release assets` (`-Step Assets`), crea los zip y copia los ejecutables; el
+job `checksums` calcula luego un único `SHA256SUMS` con los archivos de todos los sistemas y el job
+`publish` crea las atestaciones, de modo que los hashes y las atestaciones corresponden a los
+archivos firmados. Cada servicio ofrece una acción de GitHub que añadir después de los dos pasos:
 `signpath/github-action-submit-signing-request`, que recibe los archivos subidos con
 `actions/upload-artifact`, `SSLcom/esigner-codesign` o `Azure/artifact-signing-action`. Las
 credenciales van en los secretos del repositorio, y los archivos firmados deben sustituir a los
 originales en la misma ruta, también cuando la acción los escribe en otra carpeta.
+
+## Atestaciones de procedencia
+
+Desde la 2.1.0 el job `publish` del workflow `Release` crea una atestación de procedencia para cada
+archivo de la release, incluido `SHA256SUMS`, con
+[`actions/attest`](https://github.com/actions/attest). La atestación se firma con un certificado
+temporal de [Sigstore](https://www.sigstore.dev/) ligado al workflow, así que no necesita claves
+ni secretos, y queda inscrita en el registro público de Sigstore. Con
+[GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify ParentalControl-CLI-v2.1.0-linux-x64.tar.gz --repo morettit/ParentalControl
+```
+
+El comando confirma que el archivo lo generó el workflow de este repositorio y muestra el workflow
+y la etiqueta de los que procede. A diferencia de una firma de código, la atestación no cambia el
+archivo y el sistema operativo no la comprueba: hay que verificarla a mano, como `SHA256SUMS`. Los
+ensayos de la release en las ramas `port/**` no crean atestaciones.
+
+## Linux y macOS
+
+- **Linux.** Los paquetes `.deb` y `.rpm` no están firmados: para los assets de una release bastan
+  `SHA256SUMS` y las atestaciones. Una firma GPG hace falta para un repositorio APT o RPM, previsto
+  más adelante. Fedora 45 comprueba las firmas de los paquetes RPM: `dnf` instala el paquete
+  avisando de que ha omitido las comprobaciones OpenPGP, mientras que `rpm -i` lo rechaza.
+- **macOS.** Sin el Apple Developer Program no hay Developer ID ni notarización: el script firma
+  el programa y la biblioteca SQLite con una firma ad hoc (`codesign --sign -`), gratuita y sin
+  certificado, que Apple silicon exige a todo programa pero en la que Gatekeeper no confía. Un
+  archivo descargado con un navegador queda en cuarentena: se descarga con `curl` o se quita la
+  cuarentena con `xattr -d com.apple.quarantine <archivo>` antes de extraerlo
+  ([macOS](CLI.es.md#macos-vista-previa)). No hace falta, ni conviene, desactivar Gatekeeper por
+  completo con `spctl --master-disable`.

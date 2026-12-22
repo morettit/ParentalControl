@@ -10,15 +10,15 @@
 - [Task and service commands](#task-and-service-commands)
 - [Database commands](#database-commands)
 - [Saving the settings](#saving-the-settings)
-- [Linux (preview)](#linux-preview)
+- [Linux](#linux)
 - [macOS (preview)](#macos-preview)
 - [Output and exit codes](#output-and-exit-codes)
 - [Examples](#examples)
 
 ## Overview
 
-The CLI uses the same core as the full UI package and exits after completing a command. On
-Linux and macOS it is available as a preview ([Linux](#linux-preview), [macOS](#macos-preview)).
+The CLI uses the same core as the full UI package and exits after completing a command. It
+also runs on [Linux](#linux) and, as a preview, on [macOS](#macos-preview).
 
 ## Commands
 
@@ -131,20 +131,14 @@ kept) and an atomic replacement of the file, readable by every user (`0644`) on 
 The messages never quote the content of the received file. The running protection applies the new
 settings within a few seconds.
 
-## Linux (preview)
+## Linux
 
-The CLI for Linux is not published in the releases yet: it is a preview for Ubuntu 22.04 and
-later, Debian 13 and Fedora 43 and later, on x64 and arm64. PowerShell 7 builds it:
-
-```powershell
-./scripts/build-release.ps1 -Tag v2.1.0 -Runtime linux-x64   # or linux-arm64
-```
-
-The script downloads nfpm, checks its SHA-256 and writes to `release/linux-x64/assets` the archive
+Since version 2.1.0 every [release](../README.en.md#download) publishes the CLI for Ubuntu 22.04
+and later, Debian 13 and Fedora 43 and later, on x64 and arm64: the archive
 `ParentalControl-CLI-<tag>-linux-x64.tar.gz` (the executable, the SQLite library, the settings and
 the license), the package `parentalcontrol-cli_<version>-1_amd64.deb` for Ubuntu and Debian and
-the package `parentalcontrol-cli-<version>-1.x86_64.rpm` for Fedora (`arm64` and `aarch64` on
-arm64).
+the package `parentalcontrol-cli-<version>-1.x86_64.rpm` for Fedora (`linux-arm64`, `arm64` and
+`aarch64` on arm64).
 
 The package installs the program in `/opt/parentalcontrol`, the `parentalcontrol` command, the
 systemd unit and the settings in `/etc/parentalcontrol/appsettings.json`, but it does not turn the
@@ -155,6 +149,11 @@ sudo apt install ./parentalcontrol-cli_2.1.0-1_amd64.deb    # Ubuntu and Debian
 sudo dnf install ./parentalcontrol-cli-2.1.0-1.x86_64.rpm   # Fedora
 sudo parentalcontrol --install-service
 ```
+
+The packages are not signed: check them with `SHA256SUMS` and with the attestations of the release
+([Download](../README.en.md#download)). Fedora 45, which checks the signatures of RPM packages,
+installs them with `dnf` with a warning that it skipped the OpenPGP checks, while `rpm -i` refuses
+them.
 
 From the archive, unpacked without privileges:
 
@@ -200,28 +199,34 @@ The other commands work as on Windows, with `sudo` instead of an administrator t
 history and the settings belong to root. `--repair-db` and `--reset-db` stop the protection for
 the time of the operation and then start it again.
 
-## macOS (preview)
-
-The CLI for macOS is not published in the releases yet: it is a preview for macOS 15 and later, on
-Apple silicon (arm64) and Intel (x64) Macs. PowerShell 7 builds it on a Mac, because `codesign`
-signs the program and the SQLite library with an ad hoc signature, without a certificate, as Apple
-silicon requires of every program:
+PowerShell 7 builds the same files locally: the script downloads nfpm, checks its SHA-256 and
+writes them to `release/linux-x64/assets`.
 
 ```powershell
-./scripts/build-release.ps1 -Tag v2.1.0 -Runtime osx-arm64   # or osx-x64
+./scripts/build-release.ps1 -Tag v2.1.0 -Runtime linux-x64   # or linux-arm64
 ```
 
-The script writes the archive `ParentalControl-CLI-<tag>-macos-arm64.tar.gz` to
-`release/osx-arm64/assets` (executable, SQLite library, settings and license; `macos-x64` for
-Intel Macs). Apple has not notarized the program: an archive downloaded with a browser is
-quarantined and macOS can block the program extracted from it, so remove the attribute before
-extracting it (an archive downloaded with `curl` has none):
+## macOS (preview)
+
+Since version 2.1.0 every [release](../README.en.md#download) publishes a preview of the CLI for
+macOS 15 and later, on Apple silicon (arm64) and Intel (x64) Macs: the archive
+`ParentalControl-CLI-<tag>-macos-arm64.tar.gz` (executable, SQLite library, settings and license;
+`macos-x64` for Intel Macs). The program and the library have an ad hoc signature, without a
+certificate, as Apple silicon requires of every program, but Apple has not notarized them: an
+archive downloaded with a browser is quarantined and macOS can block the program extracted from
+it. An archive downloaded with `curl` is not quarantined:
 
 ```bash
-xattr -d com.apple.quarantine ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz
+curl -LO https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz
 tar -xzf ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz
 sudo ./ParentalControl-CLI-v2.1.0-macos-arm64/ParentalControl --install-service
 ```
+
+Downloaded with a browser, the archive must leave the quarantine first:
+`xattr -d com.apple.quarantine ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz`. This is a preview:
+the automatic tests run on the virtual Macs of GitHub (macOS 15 and 26, Apple silicon and Intel),
+not yet on a real Mac; if you try it, tell us how it went with the
+[macOS test](https://github.com/morettit/ParentalControl/issues/new?template=macos.yml) form.
 
 `--install-service`, like `--install-task`, which does the same on macOS:
 
@@ -263,6 +268,13 @@ General > Device Management, as the command reminds.
 
 The other commands work as on Linux, with `sudo`. `--repair-db` and `--reset-db` stop the
 protection for the time of the operation and then start it again.
+
+PowerShell 7 builds the same archive locally on a Mac, because `codesign` signs the program and the
+library: the script writes it to `release/osx-arm64/assets`.
+
+```powershell
+./scripts/build-release.ps1 -Tag v2.1.0 -Runtime osx-arm64   # or osx-x64
+```
 
 ## Output and exit codes
 

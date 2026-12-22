@@ -24,7 +24,8 @@ param(
 # - Full zip: the interface, the CLI it runs to turn the protection on, the settings and texts;
 # - Full exe: the same files in one executable, which unpacks them and opens the interface;
 # - CLI zip and CLI exe: the command line alone;
-# - SHA256SUMS: the SHA-256 of each asset, in the format of sha256sum.
+# - SHA256SUMS: the SHA-256 of each asset, in the format of sha256sum; the Release workflow
+#   publishes instead one SHA256SUMS for the assets of every system.
 # On Linux, in <output>/<runtime>/assets, the CLI alone:
 # - CLI tar.gz: the executable, the SQLite library, the settings and the license, in a folder;
 # - .deb and .rpm packages, which install the same files with the systemd unit; as on Windows,

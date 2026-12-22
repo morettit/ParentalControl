@@ -438,10 +438,11 @@ public sealed class BlocklistComposerTests
         await worker.StartAsync(CancellationToken.None);
         try
         {
-            Assert.True(await WaitUntilAsync(() => statusFile.Read()?.HasApplied(startedAt) == true));
-            var initial = statusFile.Read()!;
-            Assert.Equal(1, initial.BlockedDomains);
-            Assert.NotNull(initial.ListsUpdatedAt);
+            // At start-up the settings are reported as applied before the first refresh of the
+            // lists has ended.
+            Assert.True(await WaitUntilAsync(() => statusFile.Read() is { } status
+                && status.HasApplied(startedAt) && status.ListsUpdatedAt is not null));
+            Assert.Equal(1, statusFile.Read()!.BlockedDomains);
 
             var savedAt = DateTimeOffset.UtcNow;
             options.Set(new ProtectionOptions

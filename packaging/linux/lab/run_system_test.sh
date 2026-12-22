@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Runs the system test of the protection (system_test.sh) in disposable containers with systemd as
-# PID 1: Ubuntu 22.04 and 24.04, Debian 13, Fedora 43 and 44, the oldest and the newest versions of
-# D2, each with a network of its own, so that the table of nftables never reaches the computer that
-# runs them. Each flow gets a new container: the archive, unpacked and installed with
-# --install-service, and the package of the system, the .deb on Ubuntu and Debian and the .rpm on
-# Fedora.
+# PID 1: Ubuntu 22.04, 24.04 and 26.04, Debian 13, Fedora 43, 44 and 45, every version of D2 from
+# the oldest to the newest, each with a network of its own, so that the table of nftables never
+# reaches the computer that runs them. Each flow gets a new container: the archive, unpacked and
+# installed with --install-service, and the package of the system, the .deb on Ubuntu and Debian
+# and the .rpm on Fedora.
 # Usage, as root inside the lab distribution or on a CI runner:
 #   run_system_test.sh <repository> <assets of build-release.ps1 -Runtime linux-x64> <results directory> [flows]
 # flows is "archive package" by default. PODMAN_NETWORK chooses the network of the containers:
@@ -19,7 +19,7 @@ read -r -a FLOWS <<< "${4:-archive package}"
 LAB="$REPO/packaging/linux/lab"
 NETWORK=()
 [ -n "${PODMAN_NETWORK-slirp4netns}" ] && NETWORK=(--network "${PODMAN_NETWORK-slirp4netns}")
-read -r -a IMAGES <<< "${SYSTEM_TEST_IMAGES:-docker.io/library/ubuntu:22.04 docker.io/library/ubuntu:24.04 docker.io/library/debian:13 registry.fedoraproject.org/fedora:43 registry.fedoraproject.org/fedora:44}"
+read -r -a IMAGES <<< "${SYSTEM_TEST_IMAGES:-docker.io/library/ubuntu:22.04 docker.io/library/ubuntu:24.04 docker.io/library/ubuntu:26.04 docker.io/library/debian:13 registry.fedoraproject.org/fedora:43 registry.fedoraproject.org/fedora:44 registry.fedoraproject.org/fedora:45}"
 FAILED=0
 
 # Containers cannot load kernel modules: the host loads those the table needs beforehand.
