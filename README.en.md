@@ -476,8 +476,12 @@ With PowerShell 7 and `-Runtime linux-x64` or `-Runtime linux-arm64`, the same s
 `release/<runtime>/assets` the archive and the `.deb` and `.rpm` packages of the CLI for Linux; on
 a Mac, with `-Runtime osx-arm64` or `-Runtime osx-x64`, the archive of the CLI for macOS, with the
 program signed ad hoc. The workflow builds them on the runners of each system, each after the
-portable tests, checks that every expected file is there and writes a single `SHA256SUMS`; then it
-creates the attestations and publishes the release. A push to a `port/**` branch that changes how
+portable tests, and starts the program of every archive of the CLI for Linux and macOS on the
+processor it is for; it checks that every expected file is there and writes a single `SHA256SUMS`;
+then it creates the attestations and publishes the release, if the last nightly tests on Apple
+silicon Macs found no fault. The Apple silicon runners of GitHub are often busy for hours: every
+push tests macOS on Intel Macs, and the `macos-arm64.yml` workflow repeats the portable tests and
+the system test on Apple silicon Macs every night. A push to a `port/**` branch that changes how
 the release is built rehearses it with the version `0.0.<run number>`, without attestations and
 without publishing anything.
 

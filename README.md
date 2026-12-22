@@ -264,9 +264,13 @@ Con PowerShell 7 e `-Runtime linux-x64` o `-Runtime linux-arm64` lo stesso scrip
 `release/<runtime>/assets` l'archivio e i pacchetti `.deb` e `.rpm` della CLI per Linux; su un
 Mac, con `-Runtime osx-arm64` o `-Runtime osx-x64`, l'archivio della CLI per macOS, con il
 programma firmato ad hoc. Il workflow li produce sui runner di ogni sistema, ciascuno dopo i test
-portabili, controlla che ci siano tutti i file attesi e scrive un unico `SHA256SUMS`; poi crea le
-attestazioni e pubblica la release. Un push su un branch `port/**` che cambia il modo di produrre
-la release la prova con la versione `0.0.<numero dell'esecuzione>`, senza attestazioni e senza
+portabili, e avvia il programma di ogni archivio della CLI per Linux e macOS sul processore a cui è
+destinato; controlla che ci siano tutti i file attesi e scrive un unico `SHA256SUMS`; poi crea le
+attestazioni e pubblica la release, se l'ultima verifica notturna sui Mac Apple Silicon non ha
+trovato errori. I runner Apple Silicon di GitHub sono spesso occupati per ore: ogni push prova
+macOS sui Mac Intel, e il workflow `macos-arm64.yml` ripete ogni notte i test portabili e il test di
+sistema sui Mac Apple Silicon. Un push su un branch `port/**` che cambia il modo di produrre la
+release la prova con la versione `0.0.<numero dell'esecuzione>`, senza attestazioni e senza
 pubblicare nulla.
 
 Se presente, `.github/release-notes/<tag>.md`, scritto nelle quattro lingue come la documentazione,
