@@ -35,10 +35,14 @@ stesso certificato. Lo script di release firma già l'interfaccia, la CLI e l'es
 
 ## Finché gli eseguibili non sono firmati
 
-1. Confrontare l'impronta del file scaricato con la sua riga in `SHA256SUMS-<tag>.txt`:
+1. Confrontare l'impronta del file scaricato con la sua riga nel file `SHA256SUMS` della release,
+   per esempio quella di
+   [`ParentalControl-Full-v2.1.0-win-x64.exe`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-Full-v2.1.0-win-x64.exe)
+   in
+   [`SHA256SUMS-v2.1.0.txt`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/SHA256SUMS-v2.1.0.txt):
 
    ```powershell
-   Get-FileHash .\ParentalControl-Full-v2.0.0-win-x64.exe -Algorithm SHA256
+   Get-FileHash .\ParentalControl-Full-v2.1.0-win-x64.exe -Algorithm SHA256
    ```
 
    Dalla 2.1.0 si può verificare anche
@@ -129,7 +133,8 @@ file della release, compreso `SHA256SUMS`, con
 [`actions/attest`](https://github.com/actions/attest). L'attestazione è firmata con un certificato
 temporaneo di [Sigstore](https://www.sigstore.dev/) legato al workflow, quindi non servono chiavi
 né segreti, ed è registrata nel registro pubblico di Sigstore. Con
-[GitHub CLI](https://cli.github.com/):
+[GitHub CLI](https://cli.github.com/), per esempio per
+[`ParentalControl-CLI-v2.1.0-linux-x64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-linux-x64.tar.gz):
 
 ```bash
 gh attestation verify ParentalControl-CLI-v2.1.0-linux-x64.tar.gz --repo morettit/ParentalControl

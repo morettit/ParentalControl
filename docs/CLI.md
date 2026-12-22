@@ -141,11 +141,13 @@ nuove impostazioni entro pochi secondi.
 ## Linux
 
 Dalla versione 2.1.0 ogni [release](../README.md#download) pubblica la CLI per Ubuntu 22.04 e
-successive, Debian 13 e Fedora 43 e successive, su x64 e arm64: l'archivio
-`ParentalControl-CLI-<tag>-linux-x64.tar.gz` (eseguibile, libreria SQLite, impostazioni e
-licenza), il pacchetto `parentalcontrol-cli_<versione>-1_amd64.deb` per Ubuntu e Debian e il
-pacchetto `parentalcontrol-cli-<versione>-1.x86_64.rpm` per Fedora (`linux-arm64`, `arm64` e
-`aarch64` su arm64).
+successive, Debian 13 e Fedora 43 e successive, su x64 e arm64. I file della 2.1.0:
+
+| Contenuto | x64 | arm64 |
+|---|---|---|
+| Archivio con eseguibile, libreria SQLite, impostazioni e licenza | [`ParentalControl-CLI-v2.1.0-linux-x64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-linux-x64.tar.gz) | [`ParentalControl-CLI-v2.1.0-linux-arm64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-linux-arm64.tar.gz) |
+| Pacchetto per Ubuntu e Debian | [`parentalcontrol-cli_2.1.0-1_amd64.deb`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli_2.1.0-1_amd64.deb) | [`parentalcontrol-cli_2.1.0-1_arm64.deb`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli_2.1.0-1_arm64.deb) |
+| Pacchetto per Fedora | [`parentalcontrol-cli-2.1.0-1.x86_64.rpm`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli-2.1.0-1.x86_64.rpm) | [`parentalcontrol-cli-2.1.0-1.aarch64.rpm`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/parentalcontrol-cli-2.1.0-1.aarch64.rpm) |
 
 Il pacchetto installa il programma in `/opt/parentalcontrol`, il comando `parentalcontrol`,
 l'unità systemd e le impostazioni in `/etc/parentalcontrol/appsettings.json`, ma non attiva la
@@ -157,7 +159,9 @@ sudo dnf install ./parentalcontrol-cli-2.1.0-1.x86_64.rpm   # Fedora
 sudo parentalcontrol --install-service
 ```
 
-I pacchetti non sono firmati: si verificano con `SHA256SUMS` e con le attestazioni della release
+I pacchetti non sono firmati: si verificano con
+[`SHA256SUMS-v2.1.0.txt`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/SHA256SUMS-v2.1.0.txt)
+e con le attestazioni della release
 ([Download](../README.md#download)). Fedora 45, che controlla le firme dei pacchetti RPM, li
 installa con `dnf` avvisando che ha saltato i controlli OpenPGP, mentre `rpm -i` li rifiuta.
 
@@ -215,9 +219,12 @@ SHA-256 e li scrive in `release/linux-x64/assets`.
 ## macOS (anteprima)
 
 Dalla versione 2.1.0 ogni [release](../README.md#download) pubblica in anteprima la CLI per macOS
-15 e successivi, sui Mac Apple Silicon (arm64) e Intel (x64): l'archivio
-`ParentalControl-CLI-<tag>-macos-arm64.tar.gz` (eseguibile, libreria SQLite, impostazioni e
-licenza; `macos-x64` per i Mac Intel). Il programma e la libreria hanno una firma ad hoc, senza
+15 e successivi, sui Mac Apple Silicon (arm64) e Intel (x64): l'archivio con
+eseguibile, libreria SQLite, impostazioni e licenza, per la 2.1.0
+[`ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz)
+per i Mac Apple Silicon e
+[`ParentalControl-CLI-v2.1.0-macos-x64.tar.gz`](https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-macos-x64.tar.gz)
+per quelli Intel. Il programma e la libreria hanno una firma ad hoc, senza
 certificato, come Apple Silicon richiede a ogni programma, ma non sono notarizzati da Apple: un
 archivio scaricato con un browser è in quarantena e macOS può bloccare il programma che se ne
 estrae. Un archivio scaricato con `curl` non è in quarantena:
