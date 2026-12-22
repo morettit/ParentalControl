@@ -7,7 +7,7 @@
 [![Build](https://github.com/morettit/ParentalControl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/morettit/ParentalControl/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/morettit/ParentalControl?display_name=tag&sort=semver)](https://github.com/morettit/ParentalControl/releases)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
-[![Platform](https://img.shields.io/badge/platform-Windows-0078D4)](https://www.microsoft.com/windows)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4)](#download)
 [![Codecov](https://codecov.io/gh/morettit/ParentalControl/graph/badge.svg?branch=main)](https://codecov.io/gh/morettit/ParentalControl)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=morettit_ParentalControl&metric=alert_status)](https://sonarcloud.io/dashboard?id=morettit_ParentalControl)
@@ -45,6 +45,10 @@ Applicazione C# per Windows che combina:
 - blocco del DNS crittografato dei browser negli account filtrati e categoria per i servizi che
   aggirano il filtro (DNS crittografato, VPN, proxy e Tor);
 - esecuzione continua come servizio Windows o task schedulato all'avvio.
+
+La [CLI](docs/CLI.md) funziona anche su [Linux](docs/CLI.md#linux), come servizio systemd, e in
+anteprima su [macOS](docs/CLI.md#macos-anteprima), come demone launchd; l'interfaccia grafica è
+per ora solo per Windows.
 
 Questa soluzione blocca domini tramite `hosts` e non è un filtro professionale a categorie.
 VPN, DNS crittografati o altre configurazioni possono limitarne l'efficacia: la sezione
@@ -213,16 +217,20 @@ l'interfaccia lo segnala.
 
 ## Download
 
-Ogni [release](https://github.com/morettit/ParentalControl/releases) pubblica cinque file per
-Windows x64, che non richiedono .NET installato:
+Ogni [release](https://github.com/morettit/ParentalControl/releases) pubblica questi file, che non
+richiedono .NET installato:
 
-| File | Contenuto |
-|---|---|
-| `ParentalControl-Full-<tag>-win-x64.exe` | Interfaccia e CLI in un unico file |
-| `ParentalControl-Full-<tag>-win-x64.zip` | Interfaccia, CLI, impostazioni e testi, da estrarre in una cartella e avviare con `ParentalControl.UI.WPF.exe` |
-| `ParentalControl-CLI-<tag>-win-x64.exe` | Solo la [CLI](docs/CLI.md), in un unico file |
-| `ParentalControl-CLI-<tag>-win-x64.zip` | La CLI con `appsettings.json` |
-| `SHA256SUMS-<tag>.txt` | L'impronta SHA-256 di ogni file |
+| Sistema | File | Contenuto |
+|---|---|---|
+| Windows x64 | `ParentalControl-Full-<tag>-win-x64.exe` | Interfaccia e CLI in un unico file |
+| Windows x64 | `ParentalControl-Full-<tag>-win-x64.zip` | Interfaccia, CLI, impostazioni e testi, da estrarre in una cartella e avviare con `ParentalControl.UI.WPF.exe` |
+| Windows x64 | `ParentalControl-CLI-<tag>-win-x64.exe` | Solo la [CLI](docs/CLI.md), in un unico file |
+| Windows x64 | `ParentalControl-CLI-<tag>-win-x64.zip` | La CLI con `appsettings.json` |
+| Ubuntu 22.04 e successive, Debian 13 | `parentalcontrol-cli_<versione>-1_amd64.deb` | La [CLI per Linux](docs/CLI.md#linux) in un pacchetto; `arm64` per i processori ARM |
+| Fedora 43 e successive | `parentalcontrol-cli-<versione>-1.x86_64.rpm` | La CLI per Linux in un pacchetto; `aarch64` per i processori ARM |
+| Le stesse versioni di Linux | `ParentalControl-CLI-<tag>-linux-x64.tar.gz` | La CLI per Linux in un archivio; `linux-arm64` per i processori ARM |
+| macOS 15 e successivi, in anteprima | `ParentalControl-CLI-<tag>-macos-arm64.tar.gz` | La [CLI per macOS](docs/CLI.md#macos-anteprima) per i Mac Apple Silicon; `macos-x64` per i Mac Intel |
+| Tutti | `SHA256SUMS-<tag>.txt` | L'impronta SHA-256 di ogni file |
 
 L'eseguibile Full estrae i suoi file in `%LOCALAPPDATA%\ParentalControl\Package\<build>` e apre
 l'interfaccia da lì: gli avvii successivi riusano la cartella ripristinando i file mancanti o
@@ -231,24 +239,32 @@ non più in uso. Attivando la protezione, l'applicazione si copia in
 `C:\Program Files\ParentalControl`
 ([comandi del task e del servizio](docs/CLI.md#comandi-del-task-e-del-servizio)).
 
-Per verificare un file scaricato, confrontare `Get-FileHash <file> -Algorithm SHA256` con la sua
-riga in `SHA256SUMS`. Gli eseguibili non sono ancora firmati: al primo avvio Windows SmartScreen
-può chiedere una conferma. Cause, rimedi e firma delle release sono descritti in
-[Firma del codice e SmartScreen](docs/CodeSigning.md).
+Per verificare un file scaricato, se ne confronta l'impronta con la sua riga in `SHA256SUMS`: su
+Windows con `Get-FileHash <file> -Algorithm SHA256`, su Linux con
+`sha256sum --check --ignore-missing SHA256SUMS-<tag>.txt` nella cartella dei file scaricati, su
+macOS con `shasum -a 256 <file>`. Dalla 2.1.0 ogni file ha anche un'attestazione di provenienza,
+che [GitHub CLI](https://cli.github.com/) verifica con
+`gh attestation verify <file> --repo morettit/ParentalControl`
+([attestazioni](docs/CodeSigning.md#attestazioni-di-provenienza)). Gli eseguibili di Windows non
+sono ancora firmati: al primo avvio Windows SmartScreen può chiedere una conferma. Cause, rimedi e
+firma delle release sono descritti in [Firma del codice e SmartScreen](docs/CodeSigning.md).
 
 Le release si pubblicano con un tag `v<major>.<minor>.<patch>`: il workflow `Release` compila e
 testa la soluzione, poi esegue `scripts/build-release.ps1`, che produce gli stessi file anche in
 locale, in `release\assets`:
 
 ```powershell
-.\scripts\build-release.ps1 -Tag v2.0.0
+.\scripts\build-release.ps1 -Tag v2.1.0
 ```
 
-Con `-Runtime linux-x64` o `-Runtime linux-arm64` e PowerShell 7 lo stesso script produce in
-`release/<runtime>/assets` la CLI per Linux, in anteprima e non ancora pubblicata nelle release:
-un archivio e i pacchetti `.deb` e `.rpm` ([Linux](docs/CLI.md#linux-anteprima)).
-Su un Mac, con `-Runtime osx-arm64` o `-Runtime osx-x64`, produce la CLI per macOS, anch'essa in
-anteprima: un archivio con il programma firmato ad hoc ([macOS](docs/CLI.md#macos-anteprima)).
+Con PowerShell 7 e `-Runtime linux-x64` o `-Runtime linux-arm64` lo stesso script produce in
+`release/<runtime>/assets` l'archivio e i pacchetti `.deb` e `.rpm` della CLI per Linux; su un
+Mac, con `-Runtime osx-arm64` o `-Runtime osx-x64`, l'archivio della CLI per macOS, con il
+programma firmato ad hoc. Il workflow li produce sui runner di ogni sistema, ciascuno dopo i test
+portabili, controlla che ci siano tutti i file attesi e scrive un unico `SHA256SUMS`; poi crea le
+attestazioni e pubblica la release. Un push su un branch `port/**` che cambia il modo di produrre
+la release la prova con la versione `0.0.<numero dell'esecuzione>`, senza attestazioni e senza
+pubblicare nulla.
 
 Se presente, `.github/release-notes/<tag>.md` precede le note generate da GitHub.
 

@@ -9,6 +9,8 @@
 - [Getting a certificate](#getting-a-certificate)
 - [Signing locally](#signing-locally)
 - [Signing in the release workflow](#signing-in-the-release-workflow)
+- [Provenance attestations](#provenance-attestations)
+- [Linux and macOS](#linux-and-macos)
 
 ## Why Windows shows a warning
 
@@ -38,6 +40,8 @@ as soon as a certificate is available.
    ```powershell
    Get-FileHash .\ParentalControl-Full-v2.0.0-win-x64.exe -Algorithm SHA256
    ```
+
+   Since 2.1.0 the [provenance attestation](#provenance-attestations) can be checked as well.
 
 2. If it matches, choose **More info** and then **Run anyway** in the SmartScreen window.
 
@@ -73,29 +77,76 @@ SimplySign Desktop or eSigner CKA:
 ```powershell
 $certificate = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Select-Object -First 1
 .\scripts\build-release.ps1 -Tag v2.1.0 -Certificate $certificate
-gh release upload v2.1.0 (Get-ChildItem release\assets -File).FullName --clobber
 ```
 
 The script signs the interface and the CLI before putting them in the zip and in the Full
 executable, then the Full executable, with SHA-256 and a timestamp that keeps the signature valid
 after the certificate expires (`-TimestampServer`, `http://timestamp.digicert.com` by default). It
 stops if a file does not turn out signed with that certificate, and it computes `SHA256SUMS` on the
-signed files. Uploading with `--clobber` replaces the files of the release that the workflow created
-for the tag.
+signed files, which are only the Windows ones. The release that the workflow creates for the tag
+has a single `SHA256SUMS-<tag>.txt` for every system instead: to put the Windows files there,
+update their lines in that file too.
+
+```powershell
+$tag = "v2.1.0"
+gh release download $tag --pattern "SHA256SUMS-$tag.txt" --dir release\published --clobber
+$others = Get-Content "release\published\SHA256SUMS-$tag.txt" | Where-Object { $_ -notlike "*-win-x64.*" }
+$sums = @($others) + @(Get-Content "release\assets\SHA256SUMS-$tag.txt")
+[IO.File]::WriteAllText("$PWD\release\published\SHA256SUMS-$tag.txt", ($sums -join "`n") + "`n")
+$windows = Get-ChildItem release\assets -File | Where-Object Name -notlike "SHA256SUMS*"
+gh release upload $tag $windows.FullName "release\published\SHA256SUMS-$tag.txt" --clobber
+```
+
+The provenance attestations created by the workflow remain those of the unsigned files: for the
+files signed locally and for the new `SHA256SUMS`, `gh attestation verify` finds none, and on
+Windows the signature takes over. Signing in the workflow avoids both.
 
 ## Signing in the release workflow
 
-The `Release` workflow builds the files in three steps, between which a signing service can sign the
-executables:
+The `windows` job of the `Release` workflow builds the files in three steps, between which a
+signing service can sign the executables:
 
 | After the step | Files to sign |
 |---|---|
 | `Build the interface and the CLI` (`-Step Binaries`) | `release/ui/ParentalControl.UI.WPF.exe` and `release/cli/ParentalControl.exe` |
 | `Build the Full executable` (`-Step Package`) | `release/launcher/ParentalControl.Launcher.exe` |
 
-The last step, `Build release assets` (`-Step Assets`), creates the zips, copies the executables and
-computes `SHA256SUMS`. Each service offers a GitHub action to add after the two steps:
+The last step, `Build release assets` (`-Step Assets`), creates the zips and copies the executables;
+the `checksums` job then computes a single `SHA256SUMS` with the files of every system and the
+`publish` job creates the attestations, so the hashes and the attestations cover the signed files.
+Each service offers a GitHub action to add after the two steps:
 `signpath/github-action-submit-signing-request`, which takes the files uploaded with
 `actions/upload-artifact`, `SSLcom/esigner-codesign` or `Azure/artifact-signing-action`. The
 credentials go in the repository secrets, and the signed files must replace the originals at the
 same path, also when the action writes them to another folder.
+
+## Provenance attestations
+
+Since 2.1.0 the `publish` job of the `Release` workflow creates a provenance attestation for every
+file of the release, `SHA256SUMS` included, with
+[`actions/attest`](https://github.com/actions/attest). The attestation is signed with a short-lived
+[Sigstore](https://www.sigstore.dev/) certificate tied to the workflow, so it needs no keys or
+secrets, and it is recorded in the public Sigstore log. With [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify ParentalControl-CLI-v2.1.0-linux-x64.tar.gz --repo morettit/ParentalControl
+```
+
+The command confirms that the file was built by the workflow of this repository and shows the
+workflow and the tag it comes from. Unlike a code signature, the attestation does not change the
+file and the operating system does not check it: it must be checked by hand, like `SHA256SUMS`.
+The rehearsals of the release on the `port/**` branches create no attestations.
+
+## Linux and macOS
+
+- **Linux.** The `.deb` and `.rpm` packages are not signed: `SHA256SUMS` and the attestations are
+  enough for the assets of a release. A GPG signature is needed for an APT or RPM repository,
+  planned for later. Fedora 45 checks the signatures of RPM packages: `dnf` installs the package
+  with a warning that it skipped the OpenPGP checks, while `rpm -i` refuses it.
+- **macOS.** Without the Apple Developer Program there is no Developer ID and no notarization: the
+  script signs the program and the SQLite library with an ad hoc signature (`codesign --sign -`),
+  free and without a certificate, which Apple silicon requires of every program but which
+  Gatekeeper does not trust. An archive downloaded with a browser is quarantined: download it with
+  `curl`, or remove the quarantine with `xattr -d com.apple.quarantine <archive>` before extracting
+  it ([macOS](CLI.en.md#macos-preview)). There is no need to turn Gatekeeper off altogether with
+  `spctl --master-disable`, and it should not be done.

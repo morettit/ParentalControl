@@ -10,7 +10,7 @@
 - [Comandi del task e del servizio](#comandi-del-task-e-del-servizio)
 - [Comandi del database](#comandi-del-database)
 - [Salvare le impostazioni](#salvare-le-impostazioni)
-- [Linux (anteprima)](#linux-anteprima)
+- [Linux](#linux)
 - [macOS (anteprima)](#macos-anteprima)
 - [Output, codici e privilegi](#output-codici-e-privilegi)
 - [Esempi](#esempi)
@@ -18,8 +18,8 @@
 ## Panoramica
 
 Il pacchetto CLI usa lo stesso core del pacchetto full con UI WPF. Non apre una finestra desktop:
-ogni operazione viene eseguita dal terminale e termina con un codice di uscita. Su Linux e macOS è
-disponibile in anteprima ([Linux](#linux-anteprima), [macOS](#macos-anteprima)).
+ogni operazione viene eseguita dal terminale e termina con un codice di uscita. Funziona anche su
+[Linux](#linux) e, in anteprima, su [macOS](#macos-anteprima).
 
 ## Comandi
 
@@ -138,19 +138,14 @@ la sostituzione atomica del file, leggibile da tutti gli utenti (`0644`) su Linu
 messaggi non riportano mai il contenuto del file ricevuto. La protezione in esecuzione applica le
 nuove impostazioni entro pochi secondi.
 
-## Linux (anteprima)
+## Linux
 
-La CLI per Linux non è ancora pubblicata nelle release: è in anteprima per Ubuntu 22.04 e
-successive, Debian 13 e Fedora 43 e successive, su x64 e arm64. La produce PowerShell 7:
-
-```powershell
-./scripts/build-release.ps1 -Tag v2.1.0 -Runtime linux-x64   # oppure linux-arm64
-```
-
-Lo script scarica nfpm, ne verifica lo SHA-256 e scrive in `release/linux-x64/assets` l'archivio
+Dalla versione 2.1.0 ogni [release](../README.md#download) pubblica la CLI per Ubuntu 22.04 e
+successive, Debian 13 e Fedora 43 e successive, su x64 e arm64: l'archivio
 `ParentalControl-CLI-<tag>-linux-x64.tar.gz` (eseguibile, libreria SQLite, impostazioni e
 licenza), il pacchetto `parentalcontrol-cli_<versione>-1_amd64.deb` per Ubuntu e Debian e il
-pacchetto `parentalcontrol-cli-<versione>-1.x86_64.rpm` per Fedora (`arm64` e `aarch64` su arm64).
+pacchetto `parentalcontrol-cli-<versione>-1.x86_64.rpm` per Fedora (`linux-arm64`, `arm64` e
+`aarch64` su arm64).
 
 Il pacchetto installa il programma in `/opt/parentalcontrol`, il comando `parentalcontrol`,
 l'unità systemd e le impostazioni in `/etc/parentalcontrol/appsettings.json`, ma non attiva la
@@ -161,6 +156,10 @@ sudo apt install ./parentalcontrol-cli_2.1.0-1_amd64.deb    # Ubuntu e Debian
 sudo dnf install ./parentalcontrol-cli-2.1.0-1.x86_64.rpm   # Fedora
 sudo parentalcontrol --install-service
 ```
+
+I pacchetti non sono firmati: si verificano con `SHA256SUMS` e con le attestazioni della release
+([Download](../README.md#download)). Fedora 45, che controlla le firme dei pacchetti RPM, li
+installa con `dnf` avvisando che ha saltato i controlli OpenPGP, mentre `rpm -i` li rifiuta.
 
 Dall'archivio, estratto senza privilegi:
 
@@ -206,29 +205,34 @@ Gli altri comandi funzionano come su Windows, con `sudo` al posto di un terminal
 amministratore: cronologia e impostazioni appartengono a root. `--repair-db` e `--reset-db`
 fermano la protezione per il tempo dell'operazione e poi la riavviano.
 
-## macOS (anteprima)
-
-La CLI per macOS non è ancora pubblicata nelle release: è in anteprima per macOS 15 e successivi,
-sui Mac Apple Silicon (arm64) e Intel (x64). La produce PowerShell 7 su un Mac, perché `codesign`
-firma il programma e la libreria SQLite con una firma ad hoc, senza certificato, come Apple
-Silicon richiede a ogni programma:
+Gli stessi file si producono in locale con PowerShell 7: lo script scarica nfpm, ne verifica lo
+SHA-256 e li scrive in `release/linux-x64/assets`.
 
 ```powershell
-./scripts/build-release.ps1 -Tag v2.1.0 -Runtime osx-arm64   # oppure osx-x64
+./scripts/build-release.ps1 -Tag v2.1.0 -Runtime linux-x64   # oppure linux-arm64
 ```
 
-Lo script scrive in `release/osx-arm64/assets` l'archivio
+## macOS (anteprima)
+
+Dalla versione 2.1.0 ogni [release](../README.md#download) pubblica in anteprima la CLI per macOS
+15 e successivi, sui Mac Apple Silicon (arm64) e Intel (x64): l'archivio
 `ParentalControl-CLI-<tag>-macos-arm64.tar.gz` (eseguibile, libreria SQLite, impostazioni e
-licenza; `macos-x64` per i Mac Intel). Il programma non è notarizzato da Apple: un archivio
-scaricato con un browser è in quarantena e macOS può bloccare il programma che se ne estrae,
-quindi conviene togliere l'attributo prima di estrarlo (un archivio scaricato con `curl` non ce
-l'ha):
+licenza; `macos-x64` per i Mac Intel). Il programma e la libreria hanno una firma ad hoc, senza
+certificato, come Apple Silicon richiede a ogni programma, ma non sono notarizzati da Apple: un
+archivio scaricato con un browser è in quarantena e macOS può bloccare il programma che se ne
+estrae. Un archivio scaricato con `curl` non è in quarantena:
 
 ```bash
-xattr -d com.apple.quarantine ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz
+curl -LO https://github.com/morettit/ParentalControl/releases/download/v2.1.0/ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz
 tar -xzf ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz
 sudo ./ParentalControl-CLI-v2.1.0-macos-arm64/ParentalControl --install-service
 ```
+
+Scaricato con un browser, l'archivio va prima tolto dalla quarantena:
+`xattr -d com.apple.quarantine ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz`. È un'anteprima: le
+prove automatiche girano sui Mac virtuali di GitHub (macOS 15 e 26, Apple Silicon e Intel), non
+ancora su un Mac reale; chi la prova può raccontare com'è andata con il modulo
+[Prova su macOS](https://github.com/morettit/ParentalControl/issues/new?template=macos.yml).
 
 `--install-service`, come `--install-task`, che su macOS fa lo stesso:
 
@@ -270,6 +274,13 @@ Sistema > Generali > Gestione dispositivi, come ricorda il comando.
 
 Gli altri comandi funzionano come su Linux, con `sudo`. `--repair-db` e `--reset-db` fermano la
 protezione per il tempo dell'operazione e poi la riavviano.
+
+Lo stesso archivio si produce in locale con PowerShell 7 su un Mac, perché `codesign` firma il
+programma e la libreria: lo script lo scrive in `release/osx-arm64/assets`.
+
+```powershell
+./scripts/build-release.ps1 -Tag v2.1.0 -Runtime osx-arm64   # oppure osx-x64
+```
 
 ## Output, codici e privilegi
 
