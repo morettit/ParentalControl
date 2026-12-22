@@ -1,0 +1,70 @@
+# Apple silicon every night (D12 of the Linux and macOS plan). Every push and pull request tests
+# macOS on the Intel runners, which are always available; the Apple silicon runners, often busy for
+# hours, run the same tests here without holding anything up: the portable tests, then the
+# protection installed for real from the archive that build-release.ps1 builds and signs ad hoc.
+# Only Apple silicon refuses a program or a library whose signature is missing or broken. A Mac
+# that never gets a runner tries again the next night; a release checks the last run on main.
+# Every night, by hand, and on pushes to port/** branches that change this workflow.
+name: macOS on Apple silicon
+
+on:
+  schedule:
+    - cron: "47 2 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - "port/**"
+    paths:
+      - ".github/workflows/macos-arm64.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Portable tests
+        run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release --verbosity normal
+
+      # The system test runs even when a portable test fails: one runner gives both results.
+      - name: Build the archive of the CLI
+        id: archive
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -Tag "v0.0.$env:GITHUB_RUN_NUMBER" -Runtime osx-arm64
+
+      # As in the CI: the archive is unpacked as a person would, and installed with sudo by the
+      # account at the console.
+      - name: Install, check and remove the protection
+        if: ${{ !cancelled() && steps.archive.outcome == 'success' }}
+        run: |
+          mkdir -p cli
+          tar -xzf release/osx-arm64/assets/ParentalControl-CLI-*.tar.gz -C cli
+          bash packaging/macos/lab/system_test.sh "$(echo cli/ParentalControl-CLI-*)" system-test
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-arm64-system-test-${{ matrix.os }}
+          path: system-test/
