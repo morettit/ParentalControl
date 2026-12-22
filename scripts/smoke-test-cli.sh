@@ -14,16 +14,16 @@ trap 'rm -rf "$work"' EXIT
 tar -xzf "$archive" -C "$work"
 cli="$(echo "$work"/ParentalControl-CLI-*)"
 program="$cli/ParentalControl"
-if [ ! -x "$program" ]; then
+if [[ ! -x "$program" ]]; then
   echo "$(basename "$archive") has no program ParentalControl in a folder ParentalControl-CLI-*." >&2
   exit 1
 fi
 
-if [ "$(uname -s)" = Darwin ]; then
+if [[ "$(uname -s)" == Darwin ]]; then
   for file in "$program" "$cli"/lib*.dylib; do
     codesign --verify --strict "$file"
     built_for="$(lipo -archs "$file")"
-    if [ "$built_for" != "$(uname -m)" ]; then
+    if [[ "$built_for" != "$(uname -m)" ]]; then
       echo "$(basename "$file") is built for $built_for, not for $(uname -m)." >&2
       exit 1
     fi
@@ -31,7 +31,7 @@ if [ "$(uname -s)" = Darwin ]; then
 fi
 
 help="$("$program" --help)"
-if [ -z "$help" ]; then
+if [[ -z "$help" ]]; then
   echo "ParentalControl --help printed nothing." >&2
   exit 1
 fi
@@ -41,7 +41,7 @@ fi
 database="$work/data/tracking.db"
 printf '{"ParentalControl": {"Tracking": {"DatabasePath": "%s"}}}\n' "$database" > "$cli/appsettings.json"
 "$program" --integrity-check
-if [ ! -s "$database" ]; then
+if [[ ! -s "$database" ]]; then
   echo "ParentalControl --integrity-check did not create $database." >&2
   exit 1
 fi
