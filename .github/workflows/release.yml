@@ -1,20 +1,36 @@
 name: Release
 
+# A tag such as v2.1.0 builds the assets of every system and publishes the release. A push to a
+# port branch that changes how the release is built, or a run started by hand from a branch,
+# rehearses it: the same jobs build and check every asset, with the version 0.0.<run number>, and
+# nothing is published.
 on:
   push:
     tags:
       - "v*"
+    branches:
+      - "port/**"
+    # GitHub does not evaluate them for tags.
+    paths:
+      - .github/workflows/release.yml
+      - scripts/build-release.ps1
+      - packaging/linux/*
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('v0.0.{0}', github.run_number) }}
 
 jobs:
-  release:
-    name: Build and publish release
+  # Full and CLI packages, each as a zip and as a single executable, built in three stages: a
+  # signing service signs release/ui/ParentalControl.UI.WPF.exe and release/cli/ParentalControl.exe
+  # after the first one, release/launcher/ParentalControl.Launcher.exe after the second
+  # (docs/CodeSigning.md).
+  windows:
+    name: Windows assets
     runs-on: windows-latest
-    env:
-      TAG: ${{ github.ref_name }}
 
     steps:
       - name: Checkout
@@ -40,11 +56,6 @@ jobs:
       - name: SAST tests
         run: dotnet test src/Tests.SAST/ParentalControl.Tests.SAST.csproj --configuration Release --no-build
 
-      # Full and CLI packages, each as a zip and as a single executable, and their SHA-256, built in
-      # three stages: a signing service signs release/ui/ParentalControl.UI.WPF.exe and
-      # release/cli/ParentalControl.exe after the first one, release/launcher/
-      # ParentalControl.Launcher.exe after the second (docs/CodeSigning.md).
-      # A run started by hand must use a tag, such as v2.0.0, as its reference.
       - name: Build the interface and the CLI
         shell: pwsh
         run: ./scripts/build-release.ps1 -Tag $env:TAG -Output release -Step Binaries
@@ -57,13 +68,209 @@ jobs:
         shell: pwsh
         run: ./scripts/build-release.ps1 -Tag $env:TAG -Output release -Step Assets
 
-      # The notes in .github/release-notes/<tag>.md, when present, precede the generated ones.
+      # The publish job writes one SHA256SUMS for the assets of every system.
+      - name: Keep the assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-win-x64
+          path: |
+            release/assets/
+            !release/assets/SHA256SUMS-*.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Cleanup build and release files
+        if: always()
+        shell: pwsh
+        run: |
+          & "./scripts/cleanup-release.ps1"
+
+  # The CLI of Linux: the archive and the .deb and .rpm packages, built on the processor they are
+  # for after the portable tests have passed there.
+  linux:
+    name: Linux assets, ${{ matrix.runtime }}
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            runtime: linux-x64
+          - os: ubuntu-24.04-arm
+            runtime: linux-arm64
+    runs-on: ${{ matrix.os }}
+    env:
+      RUNTIME: ${{ matrix.runtime }}
+      # As in the CI: on the arm64 Ubuntu image the test platform refuses /run/user as a place for
+      # its session files and fails the run after every test has passed.
+      VSTEST_DISABLE_ARTIFACTS_DIRECTORY_VERIFICATION: ${{ matrix.os == 'ubuntu-24.04-arm' && '1' || '' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Functional tests
+        run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release
+
+      - name: Build the archive and the packages of the CLI
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -Tag $env:TAG -Runtime $env:RUNTIME
+
+      - name: Keep the assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.runtime }}
+          path: release/${{ matrix.runtime }}/assets/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  # The CLI of macOS, in preview (D8): the archive with the program and the SQLite library signed
+  # ad hoc, for Apple Silicon and for Intel, each built on its own Mac after the portable tests.
+  macos:
+    name: macOS assets, ${{ matrix.runtime }}
+    strategy:
+      matrix:
+        include:
+          - os: macos-26
+            runtime: osx-arm64
+          - os: macos-26-intel
+            runtime: osx-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      RUNTIME: ${{ matrix.runtime }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Functional tests
+        run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release
+
+      - name: Build the archive of the CLI
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -Tag $env:TAG -Runtime $env:RUNTIME
+
+      - name: Keep the assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.runtime }}
+          path: release/${{ matrix.runtime }}/assets/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  # One SHA256SUMS for the assets of every system: a missing or unexpected file stops the release
+  # before anything is published. A rehearsal ends here.
+  checksums:
+    name: Check the assets
+    needs: [windows, linux, macos]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Gather the assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: assets
+          merge-multiple: true
+
+      - name: Check the assets and write their SHA-256
+        working-directory: assets
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          printf '%s\n' \
+            "ParentalControl-Full-$TAG-win-x64.exe" \
+            "ParentalControl-Full-$TAG-win-x64.zip" \
+            "ParentalControl-CLI-$TAG-win-x64.exe" \
+            "ParentalControl-CLI-$TAG-win-x64.zip" \
+            "ParentalControl-CLI-$TAG-linux-x64.tar.gz" \
+            "parentalcontrol-cli_$version-1_amd64.deb" \
+            "parentalcontrol-cli-$version-1.x86_64.rpm" \
+            "ParentalControl-CLI-$TAG-linux-arm64.tar.gz" \
+            "parentalcontrol-cli_$version-1_arm64.deb" \
+            "parentalcontrol-cli-$version-1.aarch64.rpm" \
+            "ParentalControl-CLI-$TAG-macos-arm64.tar.gz" \
+            "ParentalControl-CLI-$TAG-macos-x64.tar.gz" \
+            | LC_ALL=C sort > "$RUNNER_TEMP/expected.txt"
+          if ! find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort | diff -u "$RUNNER_TEMP/expected.txt" -; then
+            echo "::error::The assets are not the expected ones: lines with - are missing, lines with + are extra."
+            exit 1
+          fi
+          sums="SHA256SUMS-$TAG.txt"
+          xargs -a "$RUNNER_TEMP/expected.txt" sha256sum -- > "$sums"
+          {
+            echo "### Assets of $TAG"
+            echo
+            echo "| File | Size | SHA-256 |"
+            echo "| --- | ---: | --- |"
+            while read -r hash name; do
+              size="$(numfmt --to=iec-i --suffix=B --format=%.1f "$(stat -c %s "$name")")"
+              echo "| \`$name\` | $size | \`$hash\` |"
+            done < "$sums"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the checksums
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-sha256sums
+          path: assets/SHA256SUMS-*.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only for a tag, and the only job that can write: an attestation of the provenance of every
+  # asset, which gh attestation verify checks, and the release, with the notes in
+  # .github/release-notes/<tag>.md, when present, before the generated ones.
+  publish:
+    name: Publish the release
+    if: github.ref_type == 'tag'
+    needs: checksums
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/release-notes
+
+      - name: Gather the assets and their checksums
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: assets
+          merge-multiple: true
+
+      - name: Check the checksums
+        working-directory: assets
+        run: sha256sum --check --strict "SHA256SUMS-$TAG.txt"
+
+      - name: Attest the provenance of the assets
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: assets/*
+
       - name: Create GitHub release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          $assets = Get-ChildItem "release/assets" -File | ForEach-Object { $_.FullName }
+          $assets = Get-ChildItem "assets" -File | Sort-Object Name | ForEach-Object { $_.FullName }
           $notes = @()
           $notesFile = ".github/release-notes/$env:TAG.md"
           if (Test-Path $notesFile) {
@@ -71,9 +278,3 @@ jobs:
           }
           gh release create $env:TAG @assets --verify-tag --generate-notes @notes `
             --title "ParentalControl $($env:TAG.Substring(1))"
-
-      - name: Cleanup build and release files
-        if: always()
-        shell: pwsh
-        run: |
-          & "./scripts/cleanup-release.ps1"
