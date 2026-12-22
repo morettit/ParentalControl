@@ -198,8 +198,8 @@ jobs:
         with:
           name: macos-system-test-${{ matrix.os }}
           path: system-test/
-  # The packages on the systems of D2 that the runners lack, in disposable containers with systemd
-  # as in the lab: the .deb on Ubuntu 22.04 and 24.04 and on Debian 13, the .rpm on Fedora 43 and 44.
+  # The packages on every version of D2, in disposable containers with systemd as in the lab: the
+  # .deb on Ubuntu 22.04, 24.04 and 26.04 and on Debian 13, the .rpm on Fedora 43, 44 and 45.
   linux-package-test:
     name: Linux packages in containers
     runs-on: ubuntu-latest
