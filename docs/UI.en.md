@@ -238,7 +238,7 @@ preference, in `--ui-language` and in `ParentalControl.Ui.Language` or
 
 Languages are listed in `ParentalControl.Ui.Languages`; each entry contains the culture code, the
 display name and the PNG flag name. Texts are loaded from
-`src/UI.WPF/Localization/Locales/<culture>.json`: adding a language only needs the configuration
+`src/UI.Core/Localization/Locales/<culture>.json`: adding a language only needs the configuration
 entry and its JSON file, without recompiling. Missing files or keys fall back to Italian. Each
 locale file can also define:
 
@@ -299,9 +299,12 @@ and borders, icons and focus indicators at least 3:1.
 flowchart LR
     subgraph UI["ParentalControl.UI.WPF"]
         Window["MainWindow (glue only)"]
+        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>WindowsThemeService · WindowTitleBar<br/>DesktopComposition"]
+    end
+
+    subgraph Core["ParentalControl.UI.Core"]
         ViewModel["MainViewModel<br/>Settings · Protection · History · Theme"]
         Services["MainViewModelServices"]
-        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>WindowsThemeService · WindowTitleBar<br/>DesktopComposition"]
         Preferences["UserPreferences"]
     end
 
@@ -347,7 +350,8 @@ sequenceDiagram
     Prot->>File: Detect the change
     Prot->>State: SettingsLoadedAt
     VM->>State: Read every second (2 minutes at most)
-    Prot->>Prot: Update lists, hosts and DNS filter
+    Prot->>Prot: Sites and copies of the lists at once in the DNS filter
+    Prot->>Prot: New lists downloaded side by side, each as it arrives, then hosts
     Prot->>State: SettingsAppliedAt
     VM-->>Parent: Settings applied at 10:32
 ```
@@ -392,7 +396,7 @@ classDiagram
 ## Tests
 
 All interface logic lives in the view model and its helper classes, verified by
-`MainViewModelTests` and `UiHelperTests` with fake services: no test opens windows, starts elevated
+`MainViewModelTests`, `UiCoreTests` and `UiHelperTests` with fake services: no test opens windows, starts elevated
 processes, uses the network or the user profile, and files are created in temporary folders. One
 test checks that every text used by the XAML and the view model exists in all four languages and
 that no text has accented letters damaged by a wrong encoding.

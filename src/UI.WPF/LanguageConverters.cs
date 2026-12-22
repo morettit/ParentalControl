@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.Windows.Data;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI.Localization;
 
 namespace ParentalControl.UI.WPF;
 

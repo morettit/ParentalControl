@@ -1,0 +1,23 @@
+# A disposable Linux with systemd as PID 1, for the scenarios that need units and the system
+# tests of the protection (M24, M29). The base image is chosen when building:
+#   podman build --build-arg BASE=docker.io/library/debian:13 -t pclab-systemd-debian-13 -f Containerfile .
+#   podman run -d --systemd=always --cap-add NET_ADMIN --cap-add NET_RAW pclab-systemd-debian-13
+ARG BASE=docker.io/library/ubuntu:24.04
+FROM ${BASE}
+RUN set -eu; \
+    . /etc/os-release; \
+    case "$ID" in \
+        ubuntu|debian) \
+            export DEBIAN_FRONTEND=noninteractive; \
+            apt-get update -q; \
+            apt-get install -y -q --no-install-recommends systemd systemd-sysv dbus nftables bind9-dnsutils \
+                python3 iproute2 procps util-linux passwd ca-certificates; \
+            rm -rf /var/lib/apt/lists/* ;; \
+        fedora) \
+            dnf install -y -q systemd nftables bind-utils python3 iproute procps-ng util-linux shadow-utils; \
+            dnf clean all ;; \
+        *) echo "unsupported system: $ID"; exit 2 ;; \
+    esac; \
+    systemctl mask getty.target console-getty.service 2>/dev/null || true
+STOPSIGNAL SIGRTMIN+3
+CMD ["/sbin/init"]

@@ -3,6 +3,7 @@ using System.Security;
 using Microsoft.Extensions.Logging;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
+using ParentalControl.Platform;
 using ParentalControl.Windows;
 
 namespace ParentalControl.Application;
@@ -12,10 +13,13 @@ namespace ParentalControl.Application;
 // back what someone removes, and undoes its own changes for the accounts that become exempt or
 // when the setting is turned off. An account counts as locked only once every policy has been
 // read back in place; each policy is handled on its own, so one that fails stops no other.
+// The undo also opens the profiles of the accounts that are not signed in, through
+// openProfileForCleanup; without it, only the signed-in accounts can be cleaned.
 public sealed class BrowserPolicyManager(
     IUserProfiles profiles,
     BrowserPolicyStateFile stateFile,
-    ILogger<BrowserPolicyManager> logger)
+    ILogger<BrowserPolicyManager> logger,
+    Func<string, IUserProfileRegistry?>? openProfileForCleanup = null) : IBrowserPolicyEnforcer
 {
     private static readonly string[] PolicyKeys = BrowserPolicies.All
         .Select(policy => policy.KeyPath)
@@ -37,6 +41,25 @@ public sealed class BrowserPolicyManager(
         }
         Save(state);
         return Describe(state, users);
+    }
+
+    public BrowserPolicyCleanup RemoveAll()
+    {
+        return RemoveAll(openProfileForCleanup ?? profiles.Open);
+    }
+
+    // The registry of Windows answers at once.
+    Task<BrowserPolicyStatus> IBrowserPolicyEnforcer.RefreshAsync(
+        UserFilterOptions users,
+        IEnumerable<string?> signedInSids,
+        CancellationToken cancellationToken)
+    {
+        return Task.FromResult(Refresh(users, signedInSids));
+    }
+
+    Task<BrowserPolicyCleanup> IBrowserPolicyEnforcer.RemoveAllAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(RemoveAll());
     }
 
     // Undoes every change, for example when the protection is removed: the caller opens the
@@ -368,6 +391,3 @@ public sealed class BrowserPolicyManager(
     }
 }
 
-// How the undo went: the accounts whose browsers had their policies removed, and those whose
-// profile could not be changed, which keep the policies.
-public sealed record BrowserPolicyCleanup(int Cleaned, IReadOnlyList<string> Failed);

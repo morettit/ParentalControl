@@ -13,7 +13,7 @@
 ## Périmètre
 
 La couverture mesure uniquement le code source de production. Les fichiers sous
-`src/Tests/` sont exclus du SAST et de l'évaluation de couverture.
+`src/Tests/`, `src/Tests.Windows/` et `src/Tests.SAST/` sont exclus du SAST et de l'évaluation de couverture.
 
 ## Résultat minimum acceptable
 
@@ -28,47 +28,57 @@ La cible de 80 % concerne le code de production, pas le nombre de tests.
 
 ## Base actuelle
 
-Mesure du 2026-12-15.
+Mesure du 2026-12-20.
 
 | Métrique | Résultat |
 |---|---:|
-| Couverture de lignes | 85,4 % |
+| Couverture de lignes | 86,0 % |
 | Couverture de branches | 77,5 % |
-| Lignes couvertes | 5151 sur 6025 |
-| Branches couvertes | 1841 sur 2374 |
-| Méthodes couvertes | 913 sur 997 (91,5 %) |
-| Couverture de lignes sans code d'intégration | 93,6 % |
-| Couverture de branches sans code d'intégration | 84,2 % |
-| Tests | 386 fonctionnels + 11 SAST |
+| Lignes couvertes | 5493 sur 6386 |
+| Branches couvertes | 1972 sur 2544 |
+| Méthodes couvertes | 1004 sur 1098 (91,4 %) |
+| Couverture de lignes sans code d'intégration | 93,5 % |
+| Couverture de branches sans code d'intégration | 84,6 % |
+| Tests | 379 portables (3 pour Linux et macOS seulement) + 84 Windows + 12 SAST |
 
 Le code d'intégration exclu, comme dans SonarCloud et Codecov, est `Program.cs` de la CLI et du
 launcher, `App.xaml.cs`, `MainWindow.xaml.cs`, le dossier `src/UI.WPF/Desktop/` et
-`WindowsRegistration.cs`. Les
+`WindowsRegistration.cs` ; pour Linux, `LinuxRegistration.cs`, `LogindUserSessions.cs` et
+`UnixUserNames.cs` ; pour macOS, `MacRegistration.cs` et `MacConsoleSessions.cs`. Ils relient
+les commandes aux outils du système et appellent libsystemd, la bibliothèque C et le framework
+System Configuration. SonarCloud reçoit aussi les rapports des tests portables exécutés sous
+Linux et macOS : le code qui ne s'exécute que sur ces systèmes compte comme couvert, comme dans
+Codecov, qui reçoit un rapport par système. Les
 adaptateurs de l'interface ne font que relier fenêtres, dialogues et processus Windows : la logique
 se trouve dans `MainViewModel` et ses classes d'aide, vérifiées par les tests. Avec les seules
 exclusions précédentes (`Program.cs`, `App.xaml.cs`, `WindowsRegistration.cs`), la couverture est
-de 89,9 % des lignes et 80,2 % des branches. Sans son `Program.cs`, le launcher de la release
+de 89,8 % des lignes et 80,5 % des branches. Sans son `Program.cs`, le launcher de la release
 Full est couvert à 93,4 %.
 
 | Assembly | Couverture de lignes |
 |---|---:|
-| ParentalControl | 79,6 % |
+| ParentalControl | 81,6 % |
 | ParentalControl.Configuration | 100,0 % |
 | ParentalControl.Launcher | 60,0 % |
-| ParentalControl.Management | 99,0 % |
-| ParentalControl.Tracking | 92,4 % |
-| ParentalControl.UI.WPF | 85,9 % |
+| ParentalControl.Management | 94,4 % |
+| ParentalControl.Tracking | 92,7 % |
+| ParentalControl.UI.Core | 96,9 % |
+| ParentalControl.UI.WPF | 16,0 % |
+
+`ParentalControl.UI.WPF` ne contient plus que le lien avec WPF (fenêtres, dialogues,
+convertisseurs), en grande partie exclu de la couverture : le view model et la logique de
+l'interface se trouvent dans `ParentalControl.UI.Core`.
 
 | Composant | Couverture de lignes |
 |---|---:|
-| MainViewModel | 98,7 % |
-| SQLiteTrackingStore | 98,7 % |
-| SQLiteRecoveryService | 95,3 % |
+| MainViewModel | 98,8 % |
+| SQLiteTrackingStore | 98,8 % |
+| SQLiteRecoveryService | 95,4 % |
 | BlocklistComposer | 100,0 % |
 | CategoryListDownloader | 99,1 % |
 | HostsBlocker | 98,5 % |
-| DnsMessage | 93,3 % |
-| TrackingWorker | 82,6 % |
+| DnsMessage | 93,4 % |
+| TrackingWorker | 84,2 % |
 
 Le seuil de 80 % est atteint pour les lignes sur tout le code de production et, en excluant le
 code d'intégration, aussi pour les branches ; sur tout le code, les branches sont à 77,5 %.

@@ -1,10 +1,13 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <!-- These tests run on every system: a call to an API of one operating system fails the build.
+         The tests of what only Windows has are in src/Tests.Windows. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CA1416</WarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>
@@ -25,18 +28,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Commands recorded by the labs, which the emulators of the tests must reproduce. -->
+    <None Update="Transcripts\**\*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\ParentalControl.csproj" />
     <ProjectReference Include="..\Configuration\ParentalControl.Configuration.csproj" />
     <ProjectReference Include="..\Tracking\ParentalControl.Tracking.csproj" />
     <ProjectReference Include="..\Management\ParentalControl.Management.csproj" />
-    <ProjectReference Include="..\UI.WPF\ParentalControl.UI.WPF.csproj" />
-    <ProjectReference Include="..\Launcher\ParentalControl.Launcher.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- Resources named like the package that the release embeds in the launcher. -->
-    <EmbeddedResource Include="PackageFixture\**\*"
-                      LogicalName="Package/%(RecursiveDir)%(Filename)%(Extension)" />
+    <ProjectReference Include="..\UI.Core\ParentalControl.UI.Core.csproj" />
   </ItemGroup>
 
 </Project>

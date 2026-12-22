@@ -1,0 +1,61 @@
+$ sudo dseditgroup -o create labadmins
+
+[exit 0]
+
+$ sudo sysadminctl -addUser labparent***
+2026-12-19 22:11:35.836 sysadminctl[2382:9603] ----------------------------
+2026-12-19 22:11:35.836 sysadminctl[2382:9603] No clear text password or interactive option was specified (adduser, change/reset password will not allow user to use FDE) !
+2026-12-19 22:11:35.836 sysadminctl[2382:9603] ----------------------------
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+2026-12-19 22:11:36.200 sysadminctl[2382:9603] Creating user record…
+2026-12-19 22:11:37.015 sysadminctl[2382:9603] Assigning UID: 502 GID: 20
+2026-12-19 22:11:37.870 sysadminctl[2382:9603] Creating home directory at /Users/labparent
+[exit 0]
+
+$ sudo sysadminctl -addUser labkid***
+2026-12-19 22:11:38.510 sysadminctl[2403:9726] ----------------------------
+2026-12-19 22:11:38.511 sysadminctl[2403:9726] No clear text password or interactive option was specified (adduser, change/reset password will not allow user to use FDE) !
+2026-12-19 22:11:38.511 sysadminctl[2403:9726] ----------------------------
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+2026-12-19 22:11:38.679 sysadminctl[2403:9726] Creating user record…
+2026-12-19 22:11:39.354 sysadminctl[2403:9726] Assigning UID: 503 GID: 20
+2026-12-19 22:11:40.217 sysadminctl[2403:9726] Creating home directory at /Users/labkid
+[exit 0]
+
+$ sudo dseditgroup -o edit -a labparent -t user labadmins
+
+[exit 0]
+
+$ sudo ls -le /Library/Application Support/PC-Lab-WAL/data
+total 128
+-rw-r-----  1 root  labadmins   4096 Dec 19 22:11 tracking.db
+-rw-r-----  1 root  labadmins  32768 Dec 19 22:11 tracking.db-shm
+-rw-r-----  1 root  labadmins  24752 Dec 19 22:11 tracking.db-wal
+[exit 0]
+
+$ sudo -u labparent /opt/homebrew/bin/python3 /Library/Application Support/PC-Lab-WAL/wal_check.py reader /Library/Application Support/PC-Lab-WAL/data/tracking.db 
+rows=5 uid=502 sqlite=3.54.1
+[exit 0]
+
+$ sudo -u labkid /opt/homebrew/bin/python3 /Library/Application Support/PC-Lab-WAL/wal_check.py reader /Library/Application Support/PC-Lab-WAL/data/tracking.db 
+error=unable to open database file uid=503
+[exit 0]
+
+$ sudo stat -f %Lp %Su:%Sg %N /Library/Application Support/PC-Lab-WAL/data/tracking.db /Library/Application Support/PC-Lab-WAL/data/tracking.db-wal /Library/Application Support/PC-Lab-WAL/data/tracking.db-shm
+640 root:labadmins /Library/Application Support/PC-Lab-WAL/data/tracking.db
+640 root:labadmins /Library/Application Support/PC-Lab-WAL/data/tracking.db-wal
+640 root:labadmins /Library/Application Support/PC-Lab-WAL/data/tracking.db-shm
+[exit 0]
+
+$ sudo ls -le /Library/Application Support/PC-Lab-WAL/data
+total 16
+-rw-r-----  1 root  labadmins  8192 Dec 19 22:11 tracking.db
+[exit 0]
+
+$ sudo -u labparent /opt/homebrew/bin/python3 /Library/Application Support/PC-Lab-WAL/wal_check.py reader /Library/Application Support/PC-Lab-WAL/data/tracking.db 
+error=attempt to write a readonly database uid=502
+[exit 0]
+
+$ sudo -u labparent /opt/homebrew/bin/python3 /Library/Application Support/PC-Lab-WAL/wal_check.py reader /Library/Application Support/PC-Lab-WAL/data/tracking.db immutable
+rows=24 uid=502 sqlite=3.54.1
+[exit 0]

@@ -5,8 +5,8 @@ using System.Text.Json.Nodes;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
 using ParentalControl.Tracking;
-using ParentalControl.UI.WPF;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI;
+using ParentalControl.UI.Localization;
 
 namespace ParentalControl.Tests;
 
@@ -216,14 +216,14 @@ public sealed class MainViewModelTests
         Assert.Equal(content, File.ReadAllText(harness.SettingsPath));
     }
 
-    [Fact]
+    [UnprivilegedFact]
     public async Task Save_ExplainsThatTheFileRequiresAdministratorRights()
     {
         using var harness = new ViewModelHarness();
         var original = File.ReadAllText(harness.SettingsPath);
         var viewModel = harness.Create();
         viewModel.RefreshIntervalText = "30";
-        File.SetAttributes(harness.SettingsPath, FileAttributes.ReadOnly);
+        using var readOnly = new ReadOnlyFile(harness.SettingsPath);
 
         await viewModel.SaveSettingsCommand.ExecuteAsync();
 
@@ -481,28 +481,28 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
-    public void ConfirmPendingChanges_FollowsTheUserChoice()
+    public async Task ConfirmPendingChanges_FollowsTheUserChoice()
     {
         using var harness = new ViewModelHarness();
         var viewModel = harness.Create();
-        Assert.True(viewModel.ConfirmPendingChanges());
+        Assert.True(await viewModel.ConfirmPendingChangesAsync());
         Assert.Equal(0, harness.Dialogs.SaveQuestions);
 
         viewModel.RefreshIntervalText = "30";
-        Assert.False(viewModel.ConfirmPendingChanges());
+        Assert.False(await viewModel.ConfirmPendingChangesAsync());
         Assert.True(viewModel.HasUnsavedChanges);
 
         harness.Dialogs.SaveChoice = SaveChangesChoice.Discard;
-        Assert.True(viewModel.ConfirmPendingChanges());
+        Assert.True(await viewModel.ConfirmPendingChangesAsync());
         Assert.Equal("60", viewModel.RefreshIntervalText);
 
         // Invalid values are never saved: the window stays open to fix them.
         harness.Dialogs.SaveChoice = SaveChangesChoice.Save;
         viewModel.RefreshIntervalText = "abc";
-        Assert.False(viewModel.ConfirmPendingChanges());
+        Assert.False(await viewModel.ConfirmPendingChangesAsync());
 
         viewModel.RefreshIntervalText = "30";
-        Assert.True(viewModel.ConfirmPendingChanges());
+        Assert.True(await viewModel.ConfirmPendingChangesAsync());
         Assert.Equal(30, harness.ReadSettings()["ParentalControl"]!["RefreshIntervalMinutes"]!.GetValue<int>());
         Assert.Equal(4, harness.Dialogs.SaveQuestions);
     }
@@ -666,7 +666,7 @@ public sealed class MainViewModelTests
         changed["ParentalControl"]!["RefreshIntervalMinutes"] = 90;
         File.WriteAllText(installedPath, changed.ToJsonString());
         harness.Dialogs.SaveChoice = SaveChangesChoice.Save;
-        Assert.False(viewModel.ConfirmPendingChanges());
+        Assert.False(await viewModel.ConfirmPendingChangesAsync());
         Assert.Equal("90", viewModel.RefreshIntervalText);
         Assert.Equal(changed.ToJsonString(), File.ReadAllText(installedPath));
 
@@ -1646,14 +1646,14 @@ public sealed class MainViewModelTests
         Assert.Equal("Tutti gli utenti, Giulia, Marco", string.Join(", ", viewModel.HistoryUserOptions.Select(option => option.DisplayName)));
         Assert.Equal("Marco", viewModel.History[0].UserText);
         Assert.Equal(original, File.ReadAllText(harness.SettingsPath));
-        Assert.Equal(Path.Combine(InstallationPaths.ProtectedDirectory, "appsettings.json"), viewModel.SettingsPath);
-        Assert.StartsWith(@"C:\ProgramData\ParentalControl\data\tracking.db · 2,3 MB · ", viewModel.DatabaseInfoText);
+        Assert.Equal(Path.Combine(InstallationLayout.Current.SettingsDirectory, "appsettings.json"), viewModel.SettingsPath);
+        Assert.StartsWith(new TrackingOptions().DatabasePath + " · 2,3 MB · ", viewModel.DatabaseInfoText);
 
         var protection = harness.Create();
         protection.EnterCaptureMode((int)AppPage.Protection, expandAdvanced: false, withPendingChange: true);
         Assert.Equal("1 modifica non salvata: Social network", protection.UnsavedChangesText);
         // Closing the capture window must neither save nor wait for an answer.
-        Assert.True(protection.ConfirmPendingChanges());
+        Assert.True(await protection.ConfirmPendingChangesAsync());
         Assert.Equal(0, harness.Dialogs.SaveQuestions);
         Assert.Equal(original, File.ReadAllText(harness.SettingsPath));
     }

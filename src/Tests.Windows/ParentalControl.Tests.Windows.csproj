@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests of what only Windows has: the WPF interface, the launcher, the registry, the Windows
+       sessions and the classes marked as Windows only. The other tests are in src/Tests and run
+       on every system. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.1.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Temporary folders, settings that change during a test and the other shared helpers. -->
+    <Compile Include="..\Tests\TestSupport.cs" Link="TestSupport.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ParentalControl.csproj" />
+    <ProjectReference Include="..\Configuration\ParentalControl.Configuration.csproj" />
+    <ProjectReference Include="..\Tracking\ParentalControl.Tracking.csproj" />
+    <ProjectReference Include="..\Management\ParentalControl.Management.csproj" />
+    <ProjectReference Include="..\UI.Core\ParentalControl.UI.Core.csproj" />
+    <ProjectReference Include="..\UI.WPF\ParentalControl.UI.WPF.csproj" />
+    <ProjectReference Include="..\Launcher\ParentalControl.Launcher.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Resources named like the package that the release embeds in the launcher. -->
+    <EmbeddedResource Include="PackageFixture\**\*"
+                      LogicalName="Package/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

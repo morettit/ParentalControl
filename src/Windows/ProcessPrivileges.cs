@@ -1,10 +1,12 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 
 namespace ParentalControl.Windows;
 
 // Privileges of the process. SYSTEM and elevated administrators hold the backup, restore and
 // take-ownership privileges, but each process has to turn them on before using them.
+[SupportedOSPlatform("windows")]
 public static class ProcessPrivileges
 {
     public const string Backup = "SeBackupPrivilege";

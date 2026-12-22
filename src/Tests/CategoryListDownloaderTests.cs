@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -118,6 +119,31 @@ public sealed class CategoryListDownloaderTests
         Assert.Contains("www.other.example", domains);
         Assert.Equal(domains.Order(), cached.Order());
         Assert.Single(Directory.GetFiles(cache.Path, "adult-*.txt"));
+    }
+
+    // The list servers send a compressed list when asked: a quarter of the bytes for GitHub.
+    [Fact]
+    public async Task DownloadAsync_AsksForCompressedLists()
+    {
+        using var cache = new TemporaryDirectory();
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var url = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/list.txt";
+        using var compressed = new MemoryStream();
+        await using (var gzip = new GZipStream(compressed, CompressionLevel.SmallestSize, leaveOpen: true))
+        {
+            await gzip.WriteAsync(Encoding.UTF8.GetBytes("0.0.0.0 compressed.example\n"));
+        }
+
+        var server = TestNetwork.ServeHttpOnceAsync(listener, compressed.ToArray(), "Content-Encoding: gzip\r\n");
+        var domains = await new CategoryListDownloader(NullLogger<CategoryListDownloader>.Instance, cache.Path)
+            .DownloadAsync("adult", url, CancellationToken.None);
+        var request = await server;
+        listener.Stop();
+
+        Assert.Equal(["compressed.example"], domains);
+        Assert.Contains("gzip", request.Split("\r\n")
+            .Single(line => line.StartsWith("Accept-Encoding:", StringComparison.OrdinalIgnoreCase)));
     }
 
     [Fact]

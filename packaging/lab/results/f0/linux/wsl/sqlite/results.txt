@@ -1,0 +1,5 @@
+parent_reads_while_open      PASS  rows=4 uid=1001 sqlite=3.45.1
+kid_cannot_read              PASS  error=unable to open database file uid=1000
+file_modes                   PASS  640 root:labadmins /var/lib/pc-lab-wal/data/tracking.db;640 root:labadmins /var/lib/pc-lab-wal/data/tracking.db-wal;640 root:labadmins /var/lib/pc-lab-wal/data/tracking.db-shm;
+parent_reads_after_close     INFO  error=attempt to write a readonly database uid=1001
+parent_immutable_after       PASS  rows=25 uid=1001 sqlite=3.45.1

@@ -11,6 +11,7 @@ namespace ParentalControl.UI.WPF;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
+    private bool _closeConfirmed;
 
     public MainWindow(MainViewModel viewModel)
     {
@@ -22,6 +23,7 @@ public partial class MainWindow : Window
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.FocusRequested += OnFocusRequested;
         Loaded += OnLoaded;
+        Closing += OnClosing;
     }
 
     public void ScrollToMaintenance()
@@ -36,13 +38,28 @@ public partial class MainWindow : Window
             new Size(BrowserLockSection.ActualWidth, BrowserLockSection.ActualHeight + 24)));
     }
 
-    protected override void OnClosing(CancelEventArgs e)
+    // Unsaved changes are saved or discarded first. Windows saves them at once, so the answer is
+    // ready before the window closes; a save that is still running keeps it open until done.
+    private async void OnClosing(object? sender, CancelEventArgs e)
     {
-        if (!_viewModel.ConfirmPendingChanges())
+        if (_closeConfirmed)
         {
-            e.Cancel = true;
+            return;
         }
-        base.OnClosing(e);
+
+        var confirmation = _viewModel.ConfirmPendingChangesAsync();
+        if (confirmation.IsCompleted)
+        {
+            e.Cancel = !await confirmation;
+            return;
+        }
+
+        e.Cancel = true;
+        if (await confirmation)
+        {
+            _closeConfirmed = true;
+            Close();
+        }
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)

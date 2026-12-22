@@ -1,20 +1,24 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Security.Principal;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Win32;
 using ParentalControl.Application;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
+using ParentalControl.Platform;
 
 namespace ParentalControl.Windows;
 
+[SupportedOSPlatform("windows")]
 public static class WindowsRegistration
 {
     public const string ServiceName = InstallationPaths.ServiceName;
     private const string TaskName = InstallationPaths.TaskName;
-    private static readonly string[] DnsFirewallRuleNames =
+
+    public static IReadOnlyList<string> DnsFirewallRuleNames { get; } =
     [
         "ParentalControl-DNS-Inbound-UDP",
         "ParentalControl-DNS-Inbound-TCP",
@@ -28,7 +32,29 @@ public static class WindowsRegistration
         string Protocol,
         string Endpoints);
 
-    public static async Task<int> InstallServiceAsync()
+    public static Task<int> InstallServiceAsync()
+    {
+        return InstallAsync(new WindowsServiceRegistrar(), "Windows service installed and started.");
+    }
+
+    public static Task<int> UninstallServiceAsync()
+    {
+        return UninstallAsync(new WindowsServiceRegistrar(), "Windows service removed.");
+    }
+
+    public static Task<int> InstallTaskAsync()
+    {
+        return InstallAsync(new WindowsStartupTaskRegistrar(), "Startup task installed.");
+    }
+
+    public static Task<int> UninstallTaskAsync()
+    {
+        return UninstallAsync(new WindowsStartupTaskRegistrar(), "Startup task removed.");
+    }
+
+    // The application goes to the protected directory, the protection is registered, the adapters
+    // are sent to the filter, and only then the protection starts and is checked.
+    private static async Task<int> InstallAsync(IServiceRegistrar registrar, string done)
     {
         if (!IsAdministrator())
         {
@@ -40,24 +66,15 @@ public static class WindowsRegistration
         var executable = Environment.ProcessPath
             ?? throw new InvalidOperationException("Cannot determine executable path.");
         executable = await DeployToProtectedDirectoryAsync(executable);
-        await ProcessRunner.RunAsync("sc.exe",
-            BuildServiceCreateArguments(executable));
-        await ProcessRunner.RunAsync("sc.exe",
-            BuildServiceDescriptionArguments());
-        await ProcessRunner.RunAsync("sc.exe",
-            BuildServiceConfigArguments());
-        await ProcessRunner.RunAsync("sc.exe",
-            BuildServiceFailureArguments());
-        await ConfigureLocalDnsFirewallAsync(LoadTrackingOptions(executable));
-        await ConfigureLoopbackDnsAsync();
-        await ProcessRunner.RunAsync("sc.exe", $"start \"{ServiceName}\"");
+        await registrar.RegisterAsync(executable);
+        await new WindowsDnsRedirect().ApplyAsync(LoadTrackingOptions(executable));
+        await registrar.StartAsync();
         await VerifyDnsProxyAsync();
-        await Console.Out.WriteLineAsync(
-            "Windows service installed and started.");
+        await Console.Out.WriteLineAsync(done);
         return 0;
     }
 
-    public static async Task<int> UninstallServiceAsync()
+    private static async Task<int> UninstallAsync(IServiceRegistrar registrar, string done)
     {
         if (!IsAdministrator())
         {
@@ -66,56 +83,11 @@ public static class WindowsRegistration
             return 5;
         }
 
-        await ProcessRunner.TryRunAsync("sc.exe", $"stop \"{ServiceName}\"");
-        await ProcessRunner.TryRunAsync("sc.exe", $"delete \"{ServiceName}\"");
-        await ProcessRunner.TryRunAsync("schtasks.exe", $"/End /TN \"{TaskName}\"");
-        await ProcessRunner.TryRunAsync("schtasks.exe", $"/Delete /TN \"{TaskName}\" /F");
+        await registrar.UninstallAsync();
         WaitForProtectionToExit();
-        await ResetLoopbackDnsAsync();
-        await RemoveLocalDnsFirewallAsync();
+        await new WindowsDnsRedirect().RemoveAsync();
         await RemoveBrowserPoliciesAsync();
-        await Console.Out.WriteLineAsync("Windows service removed.");
-        return 0;
-    }
-
-    public static async Task<int> InstallTaskAsync()
-    {
-        if (!IsAdministrator())
-        {
-            await Console.Error.WriteLineAsync(
-                "Run this command in an elevated terminal.");
-            return 5;
-        }
-
-        var executable = Environment.ProcessPath
-            ?? throw new InvalidOperationException("Cannot determine executable path.");
-        executable = await DeployToProtectedDirectoryAsync(executable);
-        await ProcessRunner.RunAsync("schtasks.exe",
-            BuildTaskCreateArguments(executable));
-        await ConfigureLocalDnsFirewallAsync(LoadTrackingOptions(executable));
-        await ConfigureLoopbackDnsAsync();
-        await ProcessRunner.TryRunAsync("schtasks.exe", $"/Run /TN \"{TaskName}\"");
-        await VerifyDnsProxyAsync();
-        await Console.Out.WriteLineAsync("Startup task installed.");
-        return 0;
-    }
-
-    public static async Task<int> UninstallTaskAsync()
-    {
-        if (!IsAdministrator())
-        {
-            await Console.Error.WriteLineAsync(
-                "Run this command in an elevated terminal.");
-            return 5;
-        }
-
-        await ProcessRunner.TryRunAsync("schtasks.exe", $"/End /TN \"{TaskName}\"");
-        await ProcessRunner.TryRunAsync("schtasks.exe", $"/Delete /TN \"{TaskName}\" /F");
-        WaitForProtectionToExit();
-        await ResetLoopbackDnsAsync();
-        await RemoveLocalDnsFirewallAsync();
-        await RemoveBrowserPoliciesAsync();
-        await Console.Out.WriteLineAsync("Startup task removed.");
+        await Console.Out.WriteLineAsync(done);
         return 0;
     }
 
@@ -223,29 +195,6 @@ public static class WindowsRegistration
             Path.GetDirectoryName(executable) ?? AppContext.BaseDirectory).Tracking;
     }
 
-    private static async Task ConfigureLocalDnsFirewallAsync(TrackingOptions tracking)
-    {
-        await RemoveLocalDnsFirewallAsync();
-        foreach (var rule in BuildDnsFirewallRules(tracking))
-        {
-            await ProcessRunner.RunAsync("netsh.exe",
-                BuildDnsFirewallRuleArguments(
-                    rule.Name,
-                    rule.Direction,
-                    rule.Protocol,
-                    rule.Endpoints));
-        }
-    }
-
-    private static async Task RemoveLocalDnsFirewallAsync()
-    {
-        foreach (var name in DnsFirewallRuleNames)
-        {
-            await ProcessRunner.TryRunAsync("netsh.exe",
-                $"advfirewall firewall delete rule name=\"{name}\"");
-        }
-    }
-
     public static IReadOnlyList<DnsFirewallRule> BuildDnsFirewallRules(
         TrackingOptions tracking)
     {
@@ -265,29 +214,12 @@ public static class WindowsRegistration
         return rules;
     }
 
-    private static async Task ConfigureLoopbackDnsAsync()
-    {
-        await RunPowerShellAsync(BuildConfigureLoopbackDnsScript());
-    }
-
-    private static async Task ResetLoopbackDnsAsync()
-    {
-        await RunPowerShellAsync(BuildResetLoopbackDnsScript());
-    }
-
     private static async Task VerifyDnsProxyAsync()
     {
         await Task.Delay(TimeSpan.FromSeconds(2));
-        await RunPowerShellAsync(BuildVerifyDnsProxyScript());
-    }
-
-    private static async Task RunPowerShellAsync(string script)
-    {
-        var bytes = System.Text.Encoding.Unicode.GetBytes(script);
-        var encoded = Convert.ToBase64String(bytes);
         await ProcessRunner.RunAsync(
             "powershell.exe",
-            $"-NoProfile -NonInteractive -EncodedCommand {encoded}");
+            WindowsCommandLine.PowerShellArguments(BuildVerifyDnsProxyScript()));
     }
 
     public static async Task<string> DeployToProtectedDirectoryAsync(

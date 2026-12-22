@@ -1,0 +1,309 @@
+# transcript format 2
+$ dscl . -list /Users UniqueID
+_accessoryupdater        278
+_amavisd                 83
+_analyticsd              263
+_aonsensed               300
+_appinstalld             273
+_appleevents             55
+_applepay                260
+_appowner                87
+_appserver               79
+_appstore                33
+_ard                     67
+_assetcache              235
+_astris                  245
+_atsserver               97
+_audiomxd                294
+_avbdeviced              229
+_avphidbridge            288
+_backgroundassets        291
+_biome                   289
+_calendar                93
+_captiveagent            258
+_ces                     32
+_clamav                  82
+_cmiodalassistants       262
+_coreaudiod              202
+_coremediaiod            236
+_coreml                  280
+_corespeechd             306
+_ctkd                    259
+_cvmsroot                212
+_cvs                     72
+_cyrus                   77
+_darwindaemon            284
+_datadetectors           257
+_demod                   275
+_devdocs                 59
+_devicemgr               220
+_diagnosticservicesd     307
+_diskimagesiod           271
+_displaypolicyd          244
+_distnote                241
+_dovecot                 214
+_dovenull                227
+_dpaudio                 215
+_driverkit               270
+_eligibilityd            297
+_eppc                    71
+_findmydevice            254
+_fpsd                    265
+_ftp                     98
+_gamecontrollerd         247
+_geod                    56
+_hidd                    261
+_iconservices            240
+_installassistant        25
+_installcoordinationd    274
+_installer               96
+_jabber                  84
+_kadmin_admin            218
+_kadmin_changepw         219
+_knowledgegraphd         279
+_krb_anonymous           234
+_krb_changepw            232
+_krb_kadmin              231
+_krb_kerberos            233
+_krb_krbtgt              230
+_krbfast                 246
+_krbtgt                  217
+_launchservicesd         239
+_lda                     211
+_locationd               205
+_logd                    272
+_lp                      26
+_mailman                 78
+_mbsetupuser             248
+_mcxalr                  54
+_mdnsresponder           65
+_mds_stores              308
+_mmaintenanced           283
+_mobileasset             253
+_mobilegestalthelper     293
+_modelmanagerd           301
+_mysql                   74
+_naturallanguaged        304
+_nearbyd                 268
+_netbios                 222
+_netstatistics           228
+_networkd                24
+_neuralengine            296
+_notification_proxy      285
+_nsurlsessiond           242
+_oahd                    441
+_ondemand                249
+_postfix                 27
+_postgres                216
+_qtss                    76
+_reportmemoryexception   269
+_reportsystemmemory      302
+_rmd                     277
+_sandbox                 60
+_screensaver             203
+_scsd                    31
+_securityagent           92
+_sntpd                   281
+_softwareupdate          200
+_spinandd                305
+_spotlight               89
+_sshd                    75
+_svn                     73
+_swtransparencyd         303
+_systemstatusd           298
+_taskgated               13
+_teamsserver             94
+_terminusd               295
+_timed                   266
+_timezone                210
+_tokend                  91
+_trustd                  282
+_trustevaluationagent    208
+_unknown                 99
+_update_sharing          95
+_usbmuxd                 213
+_uucp                    4
+_warmd                   224
+_webauthserver           221
+_windowserver            88
+_www                     70
+_wwwproxy                252
+_xserverdocs             251
+daemon                   1
+nobody                   -2
+root                     0
+runner                   501
+[exit 0]
+
+$ dscl . -read /Users/runner RealName
+RealName: Anka
+[exit 0]
+
+$ dscl . -read /Users/pc-nobody-here RealName
+
+[stderr]
+<dscl_cmd> DS Error: -14136 (eDSRecordNotFound)
+[exit 56]
+
+$ defaults read /Library/Preferences/io.github.morettit.parentalcontrol.lab
+
+[stderr]
+2026-12-21 13:58:56.995 defaults[2852:12342] 
+Domain /Library/Preferences/io.github.morettit.parentalcontrol.lab does not exist
+[exit 1]
+
+$ sudo defaults write /Library/Preferences/io.github.morettit.parentalcontrol.lab LabEnabled -bool TRUE
+
+[exit 0]
+
+$ sudo defaults write /Library/Preferences/io.github.morettit.parentalcontrol.lab LabMode -string off
+
+[exit 0]
+
+$ defaults read /Library/Preferences/io.github.morettit.parentalcontrol.lab
+{
+    LabEnabled = 1;
+    LabMode = off;
+}
+[exit 0]
+
+$ sudo defaults delete /Library/Preferences/io.github.morettit.parentalcontrol.lab LabEnabled
+
+[exit 0]
+
+$ defaults read /Library/Preferences/io.github.morettit.parentalcontrol.lab
+{
+    LabMode = off;
+}
+[exit 0]
+
+$ sudo defaults delete /Library/Preferences/io.github.morettit.parentalcontrol.lab LabMode
+
+[exit 0]
+
+$ defaults read /Library/Preferences/io.github.morettit.parentalcontrol.lab
+
+[stderr]
+2026-12-21 13:58:57.274 defaults[2900:12435] 
+Domain /Library/Preferences/io.github.morettit.parentalcontrol.lab does not exist
+[exit 1]
+
+$ sudo launchctl print system/io.github.morettit.parentalcontrol
+
+[stderr]
+Bad request.
+Could not find service "io.github.morettit.parentalcontrol" in domain for system
+[exit 113]
+
+$ sudo install -m 0644 -o root -g wheel /Users/runner/work/ParentalControl/ParentalControl/lab-output/tools/stand-in.plist /Library/LaunchDaemons/io.github.morettit.parentalcontrol.plist
+
+[exit 0]
+
+$ sudo launchctl bootstrap system /Library/LaunchDaemons/io.github.morettit.parentalcontrol.plist
+
+[exit 0]
+
+$ sudo launchctl print system/io.github.morettit.parentalcontrol
+system/io.github.morettit.parentalcontrol = {
+	active count = 1
+	path = /Library/LaunchDaemons/io.github.morettit.parentalcontrol.plist
+	type = LaunchDaemon
+	state = running
+
+	program = /bin/sleep
+	arguments = {
+		/bin/sleep
+		86400
+	}
+
+	default environment = {
+		PATH => /usr/bin:/bin:/usr/sbin:/sbin
+	}
+
+	environment = {
+		OSLogRateLimit => 64
+		XPC_SERVICE_NAME => io.github.morettit.parentalcontrol
+	}
+
+	domain = system
+	minimum runtime = 10
+	exit timeout = 5
+	runs = 1
+	pid = 2935
+	immediate reason = speculative
+	forks = 0
+	execs = 1
+	initialized = 1
+	trampolined = 1
+	started suspended = 0
+	proxy started suspended = 0
+	checked allocations = 0 (queried = 1)
+	checked allocations reason = no host
+	checked allocations flags = 0x0
+	last exit code = (never exited)
+
+	resource coalition = {
+		ID = 919
+		type = resource
+		state = active
+		active count = 1
+		name = io.github.morettit.parentalcontrol
+	}
+
+	jetsam coalition = {
+		ID = 920
+		type = jetsam
+		state = active
+		active count = 1
+		name = io.github.morettit.parentalcontrol
+	}
+
+	spawn type = daemon (3)
+	jetsam priority = 40
+	jetsam memory limit (active) = (unlimited)
+	jetsam memory limit (inactive) = (unlimited)
+	jetsamproperties category = daemon
+	jetsam thread limit = 32
+	cpumon = default
+
+	properties = keepalive | runatload | inferred program | system service | tle system
+}
+[exit 0]
+
+$ sudo launchctl bootstrap system /Library/LaunchDaemons/io.github.morettit.parentalcontrol.plist
+
+[stderr]
+Bootstrap failed: 5: Input/output error
+[exit 5]
+
+$ sudo launchctl kickstart -k system/io.github.morettit.parentalcontrol
+
+[exit 0]
+
+$ sudo launchctl bootout system/io.github.morettit.parentalcontrol
+
+[exit 0]
+
+$ sudo launchctl print system/io.github.morettit.parentalcontrol
+
+[stderr]
+Bad request.
+Could not find service "io.github.morettit.parentalcontrol" in domain for system
+[exit 113]
+
+$ sudo launchctl bootout system/io.github.morettit.parentalcontrol
+
+[stderr]
+Boot-out failed: 3: No such process
+[exit 3]
+
+$ sudo launchctl kickstart -k system/io.github.morettit.parentalcontrol
+
+[stderr]
+Could not find service "io.github.morettit.parentalcontrol" in domain for system
+[exit 113]
+
+$ sudo rm -f /Library/LaunchDaemons/io.github.morettit.parentalcontrol.plist
+
+[exit 0]
+

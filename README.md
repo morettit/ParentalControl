@@ -100,8 +100,14 @@ server DNS delle schede di rete solo sulla porta 53) richiede il riavvio.
 
 La configurazione può scaricare blocklist mantenute da StevenBlack/hosts o da fonti mirror,
 convertirle in domini validi e aggiornare il file `hosts`. La copia scaricata viene salvata in
-`C:\ProgramData\ParentalControl\lists`: all'avvio la protezione blocca subito con queste copie,
-finché i nuovi download non terminano, e le usa quando la rete non è disponibile.
+`C:\ProgramData\ParentalControl\lists`: all'avvio e dopo ogni salvataggio la protezione blocca
+subito con queste copie e con i siti aggiunti a mano, e le usa quando la rete non è disponibile.
+Gli elenchi mai scaricati, come quelli di una categoria appena attivata, si scaricano subito e
+insieme, e ognuno vale appena arriva; gli altri si riscaricano all'avvio e poi ogni
+`RefreshIntervalMinutes` minuti. Un salvataggio che cambia siti o categorie non aspetta
+l'aggiornamento in corso: lo interrompe, e l'aggiornamento riparte con le nuove impostazioni.
+I download chiedono la compressione gzip o Brotli: gli elenchi di GitHub arrivano con circa un
+quarto dei dati.
 Non vengono più create regole firewall basate sugli IP.
 
 Ogni categoria contiene esclusivamente:
@@ -238,6 +244,12 @@ locale, in `release\assets`:
 .\scripts\build-release.ps1 -Tag v2.0.0
 ```
 
+Con `-Runtime linux-x64` o `-Runtime linux-arm64` e PowerShell 7 lo stesso script produce in
+`release/<runtime>/assets` la CLI per Linux, in anteprima e non ancora pubblicata nelle release:
+un archivio e i pacchetti `.deb` e `.rpm` ([Linux](docs/CLI.md#linux-anteprima)).
+Su un Mac, con `-Runtime osx-arm64` o `-Runtime osx-x64`, produce la CLI per macOS, anch'essa in
+anteprima: un archivio con il programma firmato ad hoc ([macOS](docs/CLI.md#macos-anteprima)).
+
 Se presente, `.github/release-notes/<tag>.md` precede le note generate da GitHub.
 
 ## Compilazione
@@ -279,8 +291,19 @@ dotnet build ParentalControl.slnx -c Release
 dotnet test ParentalControl.slnx -c Release
 ```
 
-Il progetto `ParentalControl.Tests` contiene test xUnit per parsing delle blocklist, formati
-hosts/Adblock/wildcard, normalizzazione dei domini e deduplicazione delle righe `hosts`.
+I test sono divisi in tre progetti:
+
+- `ParentalControl.Tests` gira su Windows, Linux e macOS: blocklist, proxy DNS, SQLite,
+  configurazione, view model, comandi della CLI ed emulatori degli strumenti di sistema;
+- `ParentalControl.Tests.Windows` copre ciò che esiste solo su Windows: interfaccia WPF, launcher,
+  registro, sessioni e strumenti di Windows;
+- `ParentalControl.Tests.SAST` controlla il sorgente di produzione.
+
+Su Linux e macOS si eseguono i test portabili:
+
+```bash
+dotnet test src/Tests/ParentalControl.Tests.csproj -c Release
+```
 
 ## CLI
 
@@ -333,19 +356,20 @@ Protezione le categorie bloccate anche per gli esenti, e la cronologia indica l'
 
 La soluzione usa Coverlet/XPlat Cobertura e ReportGenerator. La misurazione aggiornata registra:
 
-- 386 test funzionali superati;
-- 11 test SAST superati;
-- 85,4% line coverage e 77,5% branch coverage su tutto il codice di produzione;
-- 93,6% line coverage e 84,2% branch coverage escludendo il codice di integrazione non
+- 435 test funzionali superati su Windows: 360 portabili e 75 solo di Windows (altri 3 test
+  portabili riguardano solo Linux o macOS);
+- 12 test SAST superati;
+- 85,3% line coverage e 77,3% branch coverage su tutto il codice di produzione;
+- 93,7% line coverage e 84,5% branch coverage escludendo il codice di integrazione non
   testabile (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/UI.WPF/Desktop/`
   e `WindowsRegistration.cs`), come in SonarCloud e Codecov;
 - `MainViewModel`: 98,7%;
 - `SQLiteTrackingStore`: 98,7%;
 - `SQLiteRecoveryService`: 95,3%;
 - `CategoryListDownloader`: 99,1%;
-- `HostsBlocker`: 98,5%;
+- `HostsBlocker`: 98,4%;
 - `DnsMessage`: 93,3%;
-- `TrackingWorker`: 82,6%.
+- `TrackingWorker`: 84,6%.
 
 Il report completo e i comandi ripetibili sono descritti in
 [docs/README.coverage.md](docs/README.coverage.md).
@@ -355,7 +379,7 @@ La verifica SAST e le relative correzioni sono documentate in
 La soluzione è considerata efficacemente coperta solo a partire da almeno l'80% delle linee
 e dell'80% dei rami del codice di produzione. Sul codice testabile entrambi i target sono
 raggiunti; sull'intero codice di produzione le linee superano l'80% mentre i rami restano al
-77,5%: il residuo richiede test di integrazione Windows per installer, firewall, servizio e
+77,3%: il residuo richiede test di integrazione Windows per installer, firewall, servizio e
 finestre WPF.
 
 Report coverage tradotti:
@@ -364,16 +388,20 @@ Report coverage tradotti:
 [Français](docs/README.coverage.fr.md) |
 Italiano
 
-La soluzione è organizzata in otto progetti .NET 10:
+La soluzione è organizzata in dieci progetti .NET 10:
 
-- `ParentalControl`: servizio/task Windows, CLI, hosting e integrazione con Windows;
+- `ParentalControl`: servizio/task, CLI e hosting; il codice proprio di Windows è in `src/Windows`
+  e il resto compila anche per Linux e macOS;
 - `ParentalControl.Configuration`: modello tipizzato delle opzioni e validazione del DNS upstream;
 - `ParentalControl.Tracking`: proxy DNS locale, database SQLite embedded, migrazioni e retention;
-- `ParentalControl.Management`: servizi usati dalla UI (manutenzione, cronologia in sola lettura, task);
+- `ParentalControl.Management`: servizi usati dall'interfaccia e dalla CLI (manutenzione, cronologia
+  in sola lettura, task, salvataggio delle impostazioni, cartelle di ogni sistema);
+- `ParentalControl.UI.Core`: view model e testi dell'interfaccia, senza WPF;
 - `ParentalControl.UI.WPF`: interfaccia grafica WPF;
 - `ParentalControl.Launcher`: eseguibile unico della release Full, che estrae interfaccia e CLI
   e apre l'interfaccia;
-- `ParentalControl.Tests`: suite xUnit che non modifica il sistema reale;
+- `ParentalControl.Tests`: suite xUnit portabile che non modifica il sistema reale;
+- `ParentalControl.Tests.Windows`: test di WPF, launcher, registro e sessioni di Windows;
 - `ParentalControl.Tests.SAST`: controlli statici sul sorgente di produzione.
 
 ## Dipendenze
@@ -396,42 +424,56 @@ src/
     CliCommandDispatcher.cs
     Program.cs
     ProtectionRunner.cs
+    ProtectionSettingsMonitor.cs
+    ProtectionStatusSnapshot.cs
     ProtectionWorker.cs
+    SettingsCommand.cs
     UserFilterMonitor.cs
     UserFilterPolicy.cs
   Blocklists/
     BlocklistComposer.cs
     CategoryListDownloader.cs
-  Windows/
+  Platform/
     ApplicationFiles.cs
+    Contracts.cs
+    DnsCacheFlushers.cs
+    HostsBlocker.cs
+    ProtectionPlatform.cs
+    UserSessions.cs
+  Windows/
     BrowserPolicies.cs
     FirewallBlocker.cs
-    HostsBlocker.cs
     ProcessPrivileges.cs
-    ProcessRunner.cs
     UserProfileRegistry.cs
     WindowsRegistration.cs
     WindowsUserSessions.cs
 src/Configuration/
 src/Management/
 src/Tracking/
+src/UI.Core/
 src/UI.WPF/
 src/Launcher/
 src/Tests/
+src/Tests.Windows/
 src/Tests.SAST/
 ```
 
 - `Application`: entry point, configurazione, comandi CLI, orchestrazione dei worker, utenti
   filtrati e criteri dei browser.
 - `Blocklists`: download, parsing, cache e composizione delle liste per categoria.
-- `Windows`: file `hosts`, pulizia delle regole firewall legacy, processi, utenti collegati,
-  registro dei profili utente, installazione servizio/task e file che l'installazione copia.
-- `Configuration`: modelli tipizzati delle opzioni.
-- `Management`: servizi per la UI e risoluzione sicura degli strumenti di sistema.
+- `Platform`: ciò che la protezione chiede al sistema (file `hosts`, cache DNS, utenti collegati,
+  file che l'installazione copia), con le implementazioni di Windows, Linux e macOS.
+- `Windows`: pulizia delle regole firewall legacy, privilegi, utenti collegati, registro dei
+  profili utente, criteri dei browser e installazione servizio/task.
+- `Configuration`: modelli tipizzati delle opzioni e percorsi predefiniti di ogni sistema.
+- `Management`: servizi per l'interfaccia e la CLI, cartelle dell'installazione di ogni sistema,
+  avvio sicuro degli strumenti di sistema e salvataggio delle impostazioni.
 - `Tracking`: proxy DNS locale, messaggi DNS, SQLite e retention.
-- `UI.WPF`: interfaccia grafica e localizzazioni.
+- `UI.Core`: view model, testi nelle quattro lingue e logica dell'interfaccia, senza WPF.
+- `UI.WPF`: interfaccia grafica WPF.
 - `Launcher`: eseguibile unico della release Full.
-- `Tests` e `Tests.SAST`: test xUnit indipendenti dalla macchina reale.
+- `Tests`, `Tests.Windows` e `Tests.SAST`: test xUnit indipendenti dalla macchina reale; i primi
+  girano su Windows, Linux e macOS.
 
 ## Schema SQLite del tracking
 
@@ -577,8 +619,8 @@ flowchart TD
     Start(["Avvio servizio/task"])
     Saved(["Salvataggio di appsettings.json"])
     Config["Carica appsettings.json"]
-    Cached["Blocca subito con le liste in cache\n(filtro DNS)"]
-    Sources["Scarica liste per categoria"]
+    Cached["Blocca subito con le copie degli elenchi\ne i siti aggiunti a mano (filtro DNS)"]
+    Sources["Scarica insieme gli elenchi nuovi,\nognuno attivo appena arriva,\ngli altri a ogni intervallo"]
     Parse["Normalizza e deduplica domini"]
     Hosts["Aggiorna file hosts\n(con utenti esenti: solo categorie per tutti)"]
     Mapping["Aggiorna dominio -> categoria"]
@@ -596,7 +638,7 @@ flowchart TD
     Retention["Aggrega oltre 30 giorni\nApplica retention 90/365"]
     Wait["Attendi FlushIntervalSeconds\no un salvataggio"]
 
-    Start --> Cached --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    Start --> Config --> Cached --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
     Start --> Users
     Start --> Browsers

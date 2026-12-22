@@ -1,13 +1,17 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.Versioning;
 
 namespace ParentalControl.Management;
 
+// The protection of Windows: a service or a startup task, installed by the CLI with elevation.
+[SupportedOSPlatform("windows")]
 public sealed class TaskSchedulerService : ITaskSchedulerService
 {
     public const string TaskName = InstallationPaths.TaskName;
-    public const string CliExecutableName = "ParentalControl.exe";
     private const int ErrorCancelled = 1223;
+
+    public static string CliExecutableName => InstallationLayout.Current.CliExecutableName;
 
     private readonly Func<ProcessStartInfo, CancellationToken, Task<int>> _runProcess;
 

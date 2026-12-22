@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ParentalControl.UI.WPF"
+        xmlns:ui="clr-namespace:ParentalControl.UI;assembly=ParentalControl.UI.Core"
         Title="{DynamicResource AppTitle}"
         Width="1180"
         Height="760"
@@ -33,15 +34,15 @@
       <Setter Property="CornerRadius" Value="8"/>
       <Setter Property="Padding" Value="20"/>
       <Style.Triggers>
-        <DataTrigger Binding="{Binding StateKind}" Value="{x:Static local:StatusKind.Success}">
+        <DataTrigger Binding="{Binding StateKind}" Value="{x:Static ui:StatusKind.Success}">
           <Setter Property="Background" Value="{DynamicResource SuccessSubtleBrush}"/>
           <Setter Property="BorderBrush" Value="{DynamicResource SuccessBorderBrush}"/>
         </DataTrigger>
-        <DataTrigger Binding="{Binding StateKind}" Value="{x:Static local:StatusKind.Warning}">
+        <DataTrigger Binding="{Binding StateKind}" Value="{x:Static ui:StatusKind.Warning}">
           <Setter Property="Background" Value="{DynamicResource WarningSubtleBrush}"/>
           <Setter Property="BorderBrush" Value="{DynamicResource WarningBorderBrush}"/>
         </DataTrigger>
-        <DataTrigger Binding="{Binding StateKind}" Value="{x:Static local:StatusKind.Error}">
+        <DataTrigger Binding="{Binding StateKind}" Value="{x:Static ui:StatusKind.Error}">
           <Setter Property="Background" Value="{DynamicResource ErrorSubtleBrush}"/>
           <Setter Property="BorderBrush" Value="{DynamicResource ErrorBorderBrush}"/>
         </DataTrigger>
@@ -50,13 +51,13 @@
     <Style x:Key="StateGlyph" TargetType="local:IconText" BasedOn="{StaticResource Glyph}">
       <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
       <Style.Triggers>
-        <DataTrigger Binding="{Binding StateKind}" Value="{x:Static local:StatusKind.Success}">
+        <DataTrigger Binding="{Binding StateKind}" Value="{x:Static ui:StatusKind.Success}">
           <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
         </DataTrigger>
-        <DataTrigger Binding="{Binding StateKind}" Value="{x:Static local:StatusKind.Warning}">
+        <DataTrigger Binding="{Binding StateKind}" Value="{x:Static ui:StatusKind.Warning}">
           <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
         </DataTrigger>
-        <DataTrigger Binding="{Binding StateKind}" Value="{x:Static local:StatusKind.Error}">
+        <DataTrigger Binding="{Binding StateKind}" Value="{x:Static ui:StatusKind.Error}">
           <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
         </DataTrigger>
       </Style.Triggers>
@@ -77,15 +78,15 @@
       <Setter Property="Text" Value="&#xE946;"/>
       <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
       <Style.Triggers>
-        <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static local:StatusKind.Success}">
+        <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static ui:StatusKind.Success}">
           <Setter Property="Text" Value="&#xE73E;"/>
           <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
         </DataTrigger>
-        <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static local:StatusKind.Warning}">
+        <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static ui:StatusKind.Warning}">
           <Setter Property="Text" Value="&#xE7BA;"/>
           <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
         </DataTrigger>
-        <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static local:StatusKind.Error}">
+        <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static ui:StatusKind.Error}">
           <Setter Property="Text" Value="&#xEA39;"/>
           <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
         </DataTrigger>
@@ -135,7 +136,7 @@
                      VerticalAlignment="Center"
                      Foreground="{DynamicResource MutedBrush}"/>
           <ComboBox Width="170"
-                    ItemsSource="{x:Static local:MainViewModel.AvailableLanguages}"
+                    ItemsSource="{x:Static ui:MainViewModel.AvailableLanguages}"
                     SelectedItem="{Binding SelectedLanguage}"
                     ItemContainerStyle="{StaticResource LanguageItem}"
                     AutomationProperties.LabeledBy="{Binding ElementName=LanguageLabel}">

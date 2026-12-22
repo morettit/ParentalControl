@@ -1,18 +1,21 @@
-using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
 using ParentalControl.Application;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
+using ParentalControl.Platform;
 using ParentalControl.Tracking;
-using ParentalControl.UI.WPF;
-using ParentalControl.Windows;
-using Microsoft.Extensions.Logging;
+using ParentalControl.UI;
 
 namespace ParentalControl.Tests;
 
 public sealed class SafeCoverageExpansionTests
 {
+    // The names the installation gives to the CLI and to the interface on this system; the
+    // interface of macOS is an application bundle of its own, which the installation never copies.
+    private static readonly string Cli = InstallationLayout.Current.CliExecutableName;
+    private static readonly string? Interface = InstallationLayout.Current.InterfaceExecutableName;
+
     [Fact]
     public void HostsHelpers_MergeReplaceAndRemoveManagedSection()
     {
@@ -39,97 +42,12 @@ public sealed class SafeCoverageExpansionTests
     }
 
     [Fact]
-    public void FirewallHelpers_KeepOnlyManagedRuleNamesWithoutQuotes()
-    {
-        var managed = FirewallBlocker.FilterManagedRuleNames([
-            "ParentalControl-InterNetwork-192.0.2.10",
-            "ParentalControl-x\" dir=in action=allow",
-            "other-rule"
-        ]);
-
-        Assert.Equal(["ParentalControl-InterNetwork-192.0.2.10"], managed);
-    }
-
-    [Fact]
-    public void TaskSchedulerHelpers_BuildSafeStartInformation()
-    {
-        var query = TaskSchedulerService.BuildQueryArguments("Test Task");
-        var queryStart = TaskSchedulerService.BuildQueryStartInfo();
-        var install = TaskSchedulerService.BuildElevatedCliStartInfo(
-            "C:\\Program Files\\ParentalControl\\ParentalControl.exe",
-            "--install-task");
-
-        Assert.Equal("/Query /TN \"Test Task\"", query);
-        Assert.False(queryStart.UseShellExecute);
-        Assert.True(Path.IsPathRooted(queryStart.FileName));
-        Assert.Equal("--install-task", install.Arguments);
-        Assert.Equal("runas", install.Verb);
-        Assert.Equal("C:\\Program Files\\ParentalControl", install.WorkingDirectory);
-    }
-
-    [Fact]
-    public void WindowsRegistrationHelpers_BuildAllCommandAndScriptStrings()
-    {
-        var create = WindowsRegistration.BuildServiceCreateArguments(
-            "C:\\ProgramData\\ParentalControl\\ParentalControl.exe");
-        var description = WindowsRegistration.BuildServiceDescriptionArguments();
-        var config = WindowsRegistration.BuildServiceConfigArguments();
-        var failure = WindowsRegistration.BuildServiceFailureArguments();
-        var task = WindowsRegistration.BuildTaskCreateArguments(
-            "C:\\ProgramData\\ParentalControl\\ParentalControl.exe");
-        var firewall = WindowsRegistration.BuildDnsFirewallRuleArguments(
-            "ParentalControl-DNS-Inbound-UDP",
-            "in",
-            "UDP",
-            "localip=127.0.0.1 localport=53 remoteip=127.0.0.1");
-        var acl = WindowsRegistration.BuildAclArguments(
-            "C:\\Program Files\\ParentalControl");
-
-        Assert.Contains("binPath=", create);
-        Assert.Contains("Parental internet protection", description);
-        Assert.Contains("delayed-auto", config);
-        Assert.Contains("restart/5000", failure);
-        Assert.Contains("/Create /TN", task);
-        Assert.Contains("ParentalControl-DNS-Inbound-UDP", firewall);
-        Assert.Contains("127.0.0.1", firewall);
-        Assert.Contains("S-1-5-18", acl);
-
-        Assert.Contains("127.0.0.1",
-            WindowsRegistration.BuildConfigureLoopbackDnsScript());
-        Assert.Contains("ResetServerAddresses",
-            WindowsRegistration.BuildResetLoopbackDnsScript());
-        Assert.Contains("LocalPort 53",
-            WindowsRegistration.BuildVerifyDnsProxyScript());
-    }
-
-    [Fact]
-    public void WindowsRegistration_DnsFirewallRulesFollowTheConfiguredUpstream()
-    {
-        var rules = WindowsRegistration.BuildDnsFirewallRules(new TrackingOptions
-        {
-            DnsPort = 53,
-            UpstreamDns = "9.9.9.9:5353"
-        });
-        var withoutUpstream = WindowsRegistration.BuildDnsFirewallRules(new TrackingOptions
-        {
-            UpstreamDns = "dns.google"
-        });
-
-        Assert.Equal(4, rules.Count);
-        Assert.Contains(rules, rule =>
-            rule.Direction == "in" && rule.Endpoints.Contains("localport=53"));
-        Assert.All(rules.Where(rule => rule.Direction == "out"), rule =>
-            Assert.Equal("remoteip=9.9.9.9 remoteport=5353", rule.Endpoints));
-        Assert.All(withoutUpstream, rule => Assert.Equal("in", rule.Direction));
-    }
-
-    [Fact]
     public void Deploy_SeedsTheSettingsOnceAndKeepsThemOnReinstall()
     {
         using var directory = new TemporaryDirectory();
         var source = Directory.CreateDirectory(directory.Combine("source")).FullName;
         var installed = directory.Combine("installed");
-        var executable = Path.Combine(source, "ParentalControl.exe");
+        var executable = Path.Combine(source, Cli);
         File.WriteAllText(executable, "v1");
         // Read like the configuration does, comments included.
         const string initial = "{ // edited before installing\n \"ParentalControl\": { \"RefreshIntervalMinutes\": 30 } }";
@@ -139,7 +57,7 @@ public sealed class SafeCoverageExpansionTests
 
         var installedExecutable = ApplicationFiles.Deploy(executable, installed);
 
-        Assert.Equal(Path.Combine(installed, "ParentalControl.exe"), installedExecutable);
+        Assert.Equal(Path.Combine(installed, Cli), installedExecutable);
         Assert.Equal(initial, File.ReadAllText(Path.Combine(installed, "appsettings.json")));
         Assert.True(File.Exists(Path.Combine(installed, "Localization", "Locales", "it-IT.json")));
 
@@ -148,7 +66,7 @@ public sealed class SafeCoverageExpansionTests
         File.WriteAllText(executable, "v2");
         ApplicationFiles.Deploy(executable, installed);
 
-        Assert.Equal("v2", File.ReadAllText(Path.Combine(installed, "ParentalControl.exe")));
+        Assert.Equal("v2", File.ReadAllText(Path.Combine(installed, Cli)));
         Assert.Equal("edited", File.ReadAllText(Path.Combine(installed, "appsettings.json")));
     }
 
@@ -161,7 +79,7 @@ public sealed class SafeCoverageExpansionTests
     [InlineData("appsettings.json.backup-20261210-101500-000", true)]
     [InlineData("appsettings.json", false)]
     [InlineData("ParentalControl.exe", false)]
-    [InlineData("Localization\\status.json", false)]
+    [InlineData("Localization/status.json", false)]
     public void Deploy_NeverCopiesFilesProducedAtRuntime(string relativePath, bool expected)
     {
         Assert.Equal(expected, ApplicationFiles.IsRuntimeFile(relativePath));
@@ -174,16 +92,16 @@ public sealed class SafeCoverageExpansionTests
         using var directory = new TemporaryDirectory();
         var source = Directory.CreateDirectory(directory.Combine("source")).FullName;
         var installed = directory.Combine("installed");
-        File.WriteAllText(Path.Combine(source, "ParentalControl.exe"), "v1");
+        File.WriteAllText(Path.Combine(source, Cli), "v1");
         File.WriteAllText(Path.Combine(source, "ParentalControl.dll"), "assembly");
         File.WriteAllText(Path.Combine(source, "status.json"), "{}");
         File.WriteAllText(Path.Combine(source, "appsettings.json.backup-20261210-101500-000"), "{}");
 
-        var installedExecutable = ApplicationFiles.Deploy(Path.Combine(source, "ParentalControl.exe"), installed);
+        var installedExecutable = ApplicationFiles.Deploy(Path.Combine(source, Cli), installed);
 
-        Assert.Equal(Path.Combine(installed, "ParentalControl.exe"), installedExecutable);
+        Assert.Equal(Path.Combine(installed, Cli), installedExecutable);
         Assert.Equal(
-            new[] { "ParentalControl.dll", "ParentalControl.exe" },
+            new[] { "ParentalControl.dll", Cli }.Order(StringComparer.Ordinal),
             Directory.GetFiles(installed).Select(Path.GetFileName).Order(StringComparer.Ordinal));
     }
 
@@ -197,7 +115,7 @@ public sealed class SafeCoverageExpansionTests
         var installed = directory.Combine("installed");
         var executable = Path.Combine(downloads, "ParentalControl-CLI-v2.0.0-win-x64.exe");
         File.WriteAllText(executable, "cli");
-        File.WriteAllText(Path.Combine(downloads, "ParentalControl.UI.WPF.exe"), "interface");
+        File.WriteAllText(Path.Combine(downloads, Interface ?? "ParentalControl.UI"), "interface");
         File.WriteAllText(Path.Combine(downloads, "appsettings.json"), "{ \"ConnectionStrings\": { \"Main\": \"x\" } }");
         File.WriteAllText(Path.Combine(downloads, "holiday.jpg"), "photo");
         Directory.CreateDirectory(Path.Combine(downloads, "Projects"));
@@ -210,19 +128,42 @@ public sealed class SafeCoverageExpansionTests
 
         var installedExecutable = ApplicationFiles.Deploy(executable, installed);
 
-        Assert.Equal(Path.Combine(installed, "ParentalControl.exe"), installedExecutable);
+        Assert.Equal(Path.Combine(installed, Cli), installedExecutable);
         Assert.Equal("cli", File.ReadAllText(installedExecutable));
         Assert.Equal(
             new[]
             {
                 Path.Combine("Assets", "Flags", "de.png"),
                 Path.Combine("Localization", "Locales", "de-DE.json"),
-                "ParentalControl.UI.WPF.exe",
-                "ParentalControl.exe"
-            },
+                Cli,
+                Interface
+            }.OfType<string>().Order(StringComparer.Ordinal),
             Directory.GetFiles(installed, "*", SearchOption.AllDirectories)
                 .Select(file => Path.GetRelativePath(installed, file))
                 .Order(StringComparer.Ordinal));
+    }
+
+    // The single-file executable of Linux and macOS keeps SQLite next to it, as a library the
+    // installed program needs too; the symbols and the libraries of other systems stay behind.
+    [OSFact("linux", "macos")]
+    public void Deploy_TakesTheNativeLibrariesOfASingleFileReleaseAlong()
+    {
+        using var directory = new TemporaryDirectory();
+        var release = Directory.CreateDirectory(directory.Combine("ParentalControl-CLI-v2.1.0")).FullName;
+        var installed = directory.Combine("installed");
+        var executable = Path.Combine(release, Cli);
+        var library = OperatingSystem.IsMacOS() ? "libe_sqlite3.dylib" : "libe_sqlite3.so";
+        File.WriteAllText(executable, "cli");
+        File.WriteAllText(Path.Combine(release, library), "sqlite");
+        File.WriteAllText(Path.Combine(release, "e_sqlite3.dll"), "sqlite of Windows");
+        File.WriteAllText(Path.Combine(release, "ParentalControl.pdb"), "symbols");
+
+        ApplicationFiles.Deploy(executable, installed);
+
+        Assert.Equal(
+            new[] { Cli, library }.Order(StringComparer.Ordinal),
+            Directory.GetFiles(installed).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal("sqlite", File.ReadAllText(Path.Combine(installed, library)));
     }
 
     // Only a readable file with the application's section can become the installed settings:
@@ -247,7 +188,7 @@ public sealed class SafeCoverageExpansionTests
         ApplicationFiles.Deploy(executable, installed);
 
         Assert.Equal(
-            new[] { "ParentalControl.exe" },
+            new[] { Cli },
             Directory.GetFiles(installed, "*", SearchOption.AllDirectories).Select(Path.GetFileName));
     }
 
@@ -259,9 +200,10 @@ public sealed class SafeCoverageExpansionTests
     {
         using var directory = new TemporaryDirectory();
         var installed = Directory.CreateDirectory(directory.Combine("installed")).FullName;
-        var executable = Path.Combine(installed, "ParentalControl.exe");
+        var executable = Path.Combine(installed, Cli);
+        var interfacePath = Path.Combine(installed, Interface ?? "ParentalControl.UI");
         File.WriteAllText(executable, "cli");
-        File.WriteAllText(Path.Combine(installed, "ParentalControl.UI.WPF.exe"), "interface");
+        File.WriteAllText(interfacePath, "interface");
         File.WriteAllText(Path.Combine(installed, "appsettings.json"), "{ \"ParentalControl\": {} }");
 
         using (File.Open(executable, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -273,7 +215,7 @@ public sealed class SafeCoverageExpansionTests
         File.WriteAllText(older, "older cli");
         Assert.Equal(executable, ApplicationFiles.Deploy(older, installed));
         Assert.Equal("older cli", File.ReadAllText(executable));
-        Assert.Equal("interface", File.ReadAllText(Path.Combine(installed, "ParentalControl.UI.WPF.exe")));
+        Assert.Equal("interface", File.ReadAllText(interfacePath));
     }
 
     [Fact]
@@ -333,6 +275,7 @@ public sealed class SafeCoverageExpansionTests
     [InlineData("--help", true)]
     [InlineData("--status", true)]
     [InlineData("--reset-db", true)]
+    [InlineData("--save-settings", true)]
     [InlineData("--unknown", false)]
     [InlineData("", false)]
     public void CliCommandDispatcher_ResolvesSupportedCommands(
@@ -369,24 +312,24 @@ public sealed class SafeCoverageExpansionTests
     [InlineData("manutenzione", "manutenzione", 3)]
     [InlineData("database", "dashboard", 0)]
     [InlineData("unknown", "dashboard", 0)]
-    public void App_CaptureTabHelpers(
+    public void StartupOptions_CaptureTabHelpers(
         string? tab,
         string expectedName,
         int expectedIndex)
     {
-        Assert.Equal(expectedName, App.ResolveCaptureTab(tab));
-        Assert.Equal(expectedIndex, App.ResolveCaptureTabIndex(tab));
+        Assert.Equal(expectedName, StartupOptions.ResolveCaptureTab(tab));
+        Assert.Equal(expectedIndex, StartupOptions.ResolveCaptureTabIndex(tab));
     }
 
     [Fact]
-    public void App_ReadOptionReturnsTheValueAfterTheName()
+    public void StartupOptions_ReadOptionReturnsTheValueAfterTheName()
     {
         string[] args = ["--capture-ui", "--UI-LANGUAGE", "en-GB", "--capture-tab"];
 
-        Assert.Equal("en-GB", App.ReadOption(args, "--ui-language"));
+        Assert.Equal("en-GB", StartupOptions.ReadOption(args, "--ui-language"));
         // An option without a value, or a missing one, is ignored.
-        Assert.Null(App.ReadOption(args, "--capture-tab"));
-        Assert.Null(App.ReadOption(args, "--capture-output"));
+        Assert.Null(StartupOptions.ReadOption(args, "--capture-tab"));
+        Assert.Null(StartupOptions.ReadOption(args, "--capture-output"));
     }
 
     [Fact]

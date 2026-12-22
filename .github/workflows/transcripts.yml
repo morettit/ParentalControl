@@ -1,0 +1,112 @@
+# Records the system tools again on disposable runners and checks that the command emulators of
+# the tests (src/Tests/Emulators) still answer like them (M28 of the Linux and macOS plan): a new
+# runner image that changes an output fails here, not on a computer of a family.
+# Weekly, by hand, and on pushes to port/** branches that change the recording or the emulators.
+name: Transcripts
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+  push:
+    branches:
+      - "port/**"
+    paths:
+      - ".github/workflows/transcripts.yml"
+      - "packaging/macos/lab/**"
+      - "packaging/linux/lab/f0_nftables.sh"
+      - "packaging/linux/lab/tools.sh"
+      - "packaging/linux/lab/ci.sh"
+      - "src/Tests/Emulators/**"
+      - "src/Tests/TranscriptTests.cs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: transcripts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS tools on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      MACHINE: ${{ matrix.runner }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      # The scenarios that use networksetup, defaults, profiles, dscl and launchctl. A check of the lab that fails
+      # on a new image does not stop the comparison below.
+      - name: Record the tools on this disposable Mac
+        continue-on-error: true
+        run: bash packaging/macos/lab/run.sh "sonda dns browser tools" lab-output
+
+      - name: Arrange the transcripts as the tests read them
+        run: |
+          mkdir -p "transcripts/macos/$MACHINE"
+          for scenario in sonda dns browser tools; do
+            cp "lab-output/$scenario/transcript.txt" "transcripts/macos/$MACHINE/$scenario.txt"
+          done
+
+      - name: Compare the emulators with the recording
+        env:
+          PARENTALCONTROL_TRANSCRIPTS: ${{ github.workspace }}/transcripts
+        run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release --filter "FullyQualifiedName~TranscriptTests.MacTools"
+
+      - name: Keep the transcripts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: transcripts-${{ matrix.runner }}
+          path: |
+            lab-output/
+            transcripts/
+
+  linux:
+    name: Linux tools on ubuntu-24.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Record nft, systemctl, resolvectl and getent on this disposable Ubuntu
+        continue-on-error: true
+        run: bash packaging/linux/lab/ci.sh "nftables tools" lab-output
+
+      - name: Arrange the transcripts as the tests read them
+        run: |
+          mkdir -p transcripts/linux/ubuntu-24.04
+          cp lab-output/nftables/transcript.txt transcripts/linux/ubuntu-24.04/nftables.txt
+          cp lab-output/tools/transcript.txt transcripts/linux/ubuntu-24.04/tools.txt
+
+      - name: Compare the emulators with the recording
+        env:
+          PARENTALCONTROL_TRANSCRIPTS: ${{ github.workspace }}/transcripts
+        run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release --filter "FullyQualifiedName~TranscriptTests.Nftables|FullyQualifiedName~TranscriptTests.LinuxTools"
+
+      - name: Keep the transcripts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: transcripts-ubuntu-24.04
+          path: |
+            lab-output/
+            transcripts/

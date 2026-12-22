@@ -1,7 +1,8 @@
-using System.Net.Http;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using ParentalControl.Management;
 
 namespace ParentalControl.Blocklists;
 
@@ -30,16 +31,18 @@ public sealed class CategoryListDownloader(
             new EventId(4, "CategoryCacheWriteFailed"),
             "Could not refresh the cached copy of category {Category}.");
 
-    private static readonly HttpClient Http = new()
+    // The list servers compress when asked: GitHub sends a quarter of the bytes, and the large
+    // lists arrive several times sooner.
+    private static readonly HttpClient Http = new(new SocketsHttpHandler
+    {
+        AutomaticDecompression = DecompressionMethods.All
+    })
     {
         Timeout = TimeSpan.FromMinutes(3),
         MaxResponseContentBufferSize = 128 * 1024 * 1024
     };
 
-    public static readonly string DefaultCacheDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-        "ParentalControl",
-        "lists");
+    public static readonly string DefaultCacheDirectory = InstallationLayout.Current.CacheDirectory;
 
     private readonly string _cacheDirectory = cacheDirectory ?? DefaultCacheDirectory;
 

@@ -1,7 +1,11 @@
+using System.Runtime.Versioning;
+using ParentalControl.Management;
+
 namespace ParentalControl.Windows;
 
 // IP-based firewall blocking was abandoned because shared CDN addresses also blocked
 // unrelated sites. This class only removes the rules created by older versions.
+[SupportedOSPlatform("windows")]
 public static class FirewallBlocker
 {
     private const string RulePrefix = "ParentalControl-";

@@ -109,8 +109,14 @@ Las listas descargadas se almacenan en caché en:
 C:\ProgramData\ParentalControl\lists
 ```
 
-Al iniciarse, la protección bloquea en seguida con estas copias, hasta que terminan las nuevas
-descargas, y las usa cuando la red no está disponible.
+Al iniciarse y después de cada guardado, la protección bloquea en seguida con estas copias y con
+los sitios añadidos a mano, y las usa cuando la red no está disponible. Las listas nunca
+descargadas, como las de una categoría recién activada, se descargan en seguida y a la vez, y
+cada una se aplica en cuanto llega; las demás se vuelven a descargar al iniciarse y luego cada
+`RefreshIntervalMinutes` minutos. Un guardado que cambia los sitios o las categorías no espera a
+la actualización en curso: la interrumpe, y la actualización vuelve a empezar con la nueva
+configuración. Las descargas piden la compresión gzip o Brotli: las listas de GitHub llegan con
+alrededor de una cuarta parte de los datos.
 
 ### Usuarios filtrados
 
@@ -358,8 +364,8 @@ flowchart TD
     Start(["Inicio de Windows"])
     Saved(["appsettings.json guardado"])
     Config["Carga appsettings.json"]
-    Cached["Bloquea en seguida con las listas en caché\n(filtro DNS)"]
-    Sources["Descarga blocklists"]
+    Cached["Bloquea en seguida con las copias de las listas\ny los sitios añadidos a mano (filtro DNS)"]
+    Sources["Descarga a la vez las listas nuevas,\ncada una activa en cuanto llega,\nlas demás en cada intervalo"]
     Parse["Normaliza y elimina duplicados"]
     Hosts["Actualiza hosts\n(con usuarios exentos: solo categorías para todos)"]
     Mapping["Crea dominio/categoría"]
@@ -377,7 +383,7 @@ flowchart TD
     Retention["Agrega a 30 días\nAplica 90/365 días"]
     Wait["Espera FlushIntervalSeconds\no un guardado"]
 
-    Start --> Cached --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    Start --> Config --> Cached --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
     Start --> Users
     Start --> Browsers
@@ -401,27 +407,36 @@ flowchart TD
 src/
   Application/
   Blocklists/
+  Platform/
   Windows/
 src/Configuration/
 src/Management/
 src/Tracking/
+src/UI.Core/
 src/UI.WPF/
 src/Launcher/
 src/Tests/
+src/Tests.Windows/
 src/Tests.SAST/
 ```
 
 - `Application`: entrada, configuración, comandos CLI, orquestación, usuarios filtrados y
   directivas de los navegadores;
 - `Blocklists`: descarga, análisis, caché y composición de las listas;
-- `Windows`: hosts, limpieza de reglas de firewall heredadas, procesos, usuarios conectados,
-  registro de los perfiles de usuario y despliegue;
-- `Configuration`: opciones tipadas;
-- `Management`: servicios de la UI y resolución segura de las herramientas del sistema;
+- `Platform`: lo que la protección pide al sistema (archivo `hosts`, caché DNS, usuarios
+  conectados, archivos que copia la instalación), con las implementaciones de Windows, Linux y
+  macOS;
+- `Windows`: limpieza de reglas de firewall heredadas, privilegios, usuarios conectados, registro
+  de los perfiles de usuario, directivas de los navegadores e instalación del servicio o la tarea;
+- `Configuration`: opciones tipadas y rutas predeterminadas de cada sistema;
+- `Management`: servicios de la interfaz y de la CLI, carpetas de la instalación de cada sistema,
+  ejecución segura de las herramientas del sistema y guardado de la configuración;
 - `Tracking`: proxy DNS local, mensajes DNS, SQLite y retención;
-- `UI.WPF`: interfaz gráfica y localizaciones;
+- `UI.Core`: view model, textos en los cuatro idiomas y lógica de la interfaz, sin WPF;
+- `UI.WPF`: interfaz gráfica WPF;
 - `Launcher`: ejecutable único de la release Full;
-- `Tests` y `Tests.SAST`: pruebas xUnit que no modifican el sistema real.
+- `Tests`, `Tests.Windows` y `Tests.SAST`: pruebas xUnit que no modifican el sistema real; las
+  primeras se ejecutan en Windows, Linux y macOS.
 
 La base SQLite, las migraciones SQL y la recuperación están descritas en
 [docs/Database.es.md](docs/Database.es.md). Las dependencias están en
@@ -429,9 +444,10 @@ La base SQLite, las migraciones SQL y la recuperación están descritas en
 
 ## SAST y cobertura
 
-La última medición con Cobertura indica 386 pruebas funcionales y 11 SAST aprobadas,
-con 85,4 % de líneas y 77,5 % de ramas cubiertas en todo el código de producción, y 93,6 % de
-líneas y 84,2 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
+La última medición con Cobertura indica 435 pruebas funcionales aprobadas en Windows (360
+portables y 75 solo de Windows; otras 3 portables solo afectan a Linux o macOS) y 12 SAST, con
+85,3 % de líneas y 77,3 % de ramas cubiertas en todo el código de producción, y 93,7 % de
+líneas y 84,5 % de ramas excluyendo el código de integración no comprobable (`Program.cs`,
 `App.xaml.cs`, `MainWindow.xaml.cs`, la carpeta `src/UI.WPF/Desktop/` y `WindowsRegistration.cs`),
 como en SonarCloud y Codecov.
 Consultar [docs/README.coverage.es.md](docs/README.coverage.es.md) y
@@ -445,12 +461,12 @@ Componentes principales:
 - `SQLiteTrackingStore`: 98,7% líneas;
 - `SQLiteRecoveryService`: 95,3% líneas;
 - `CategoryListDownloader`: 99,1% líneas;
-- `HostsBlocker`: 98,5% líneas;
+- `HostsBlocker`: 98,4% líneas;
 - `DnsMessage`: 93,3% líneas;
-- `TrackingWorker`: 82,6% líneas.
+- `TrackingWorker`: 84,6% líneas.
 
 En el código comprobable se alcanzan ambos objetivos; en todo el código de producción las líneas
-superan el 80 % y las ramas quedan en el 77,5 %: el resto requiere pruebas de integración Windows
+superan el 80 % y las ramas quedan en el 77,3 %: el resto requiere pruebas de integración Windows
 para instalador, firewall, servicio y ventanas WPF.
 
 Informes de cobertura:
@@ -544,6 +560,13 @@ archivos en local, en `release\assets`:
 .\scripts\build-release.ps1 -Tag v2.0.0
 ```
 
+Con `-Runtime linux-x64` o `-Runtime linux-arm64` y PowerShell 7, el mismo script genera en
+`release/<runtime>/assets` la CLI para Linux, en vista previa y aún no publicada en las releases:
+un archivo comprimido y paquetes `.deb` y `.rpm` ([Linux](docs/CLI.es.md#linux-vista-previa)).
+En un Mac, con `-Runtime osx-arm64` o `-Runtime osx-x64`, genera la CLI para macOS, también en
+vista previa: un archivo comprimido con el programa firmado ad hoc
+([macOS](docs/CLI.es.md#macos-vista-previa)).
+
 Si existe, `.github/release-notes/<tag>.md` precede a las notas generadas por GitHub.
 
 ## Compilación
@@ -572,4 +595,13 @@ filtradas.
 dotnet restore ParentalControl.slnx
 dotnet build ParentalControl.slnx -c Release
 dotnet test ParentalControl.slnx -c Release
+```
+
+Las pruebas se dividen en tres proyectos: `ParentalControl.Tests` se ejecuta en Windows, Linux y
+macOS; `ParentalControl.Tests.Windows` cubre lo que solo existe en Windows (interfaz WPF, launcher,
+registro, sesiones y herramientas de Windows); `ParentalControl.Tests.SAST` revisa el código de
+producción. En Linux y macOS se ejecutan las pruebas portables:
+
+```bash
+dotnet test src/Tests/ParentalControl.Tests.csproj -c Release
 ```

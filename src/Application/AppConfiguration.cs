@@ -7,8 +7,8 @@ using Microsoft.Extensions.Options;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
+using ParentalControl.Platform;
 using ParentalControl.Tracking;
-using ParentalControl.Windows;
 
 namespace ParentalControl.Application;
 
@@ -39,8 +39,8 @@ public static class AppConfiguration
             args: args));
         builder.Services.AddSingleton<IOptionsMonitor<ProtectionOptions>>(provider =>
             provider.GetRequiredService<ProtectionSettingsMonitor>());
-        builder.Services.AddSingleton(new ServiceStatusFile(
-            Path.Combine(contentRoot, InstallationPaths.StatusFileName)));
+        var statusPath = InstallationPaths.ResolveStatusPath(Path.Combine(contentRoot, SettingsFileName));
+        builder.Services.AddSingleton(new ServiceStatusFile(statusPath));
         builder.Services.AddSingleton<HostsBlocker>();
         builder.Services.AddSingleton<CategoryListDownloader>();
         builder.Services.AddSingleton<BlocklistComposer>();
@@ -48,18 +48,8 @@ public static class AppConfiguration
         builder.Services.AddHostedService(provider =>
             provider.GetRequiredService<TrackingWorker>());
         builder.Services.AddHostedService<ProtectionWorker>();
-        builder.Services.AddSingleton<IUserSessionSource, WindowsUserSessions>();
         builder.Services.AddHostedService<UserFilterMonitor>();
-        builder.Services.AddSingleton<IUserProfiles>(_ => RegistryUserProfiles.ForThisComputer());
-        builder.Services.AddSingleton(provider => new BrowserPolicyManager(
-            provider.GetRequiredService<IUserProfiles>(),
-            new BrowserPolicyStateFile(Path.Combine(contentRoot, BrowserPolicyStateFile.FileName)),
-            provider.GetRequiredService<ILogger<BrowserPolicyManager>>()));
-        builder.Services.AddHostedService<BrowserPolicyMonitor>();
-        builder.Services.AddWindowsService(options =>
-        {
-            options.ServiceName = WindowsRegistration.ServiceName;
-        });
+        builder.Services.AddPlatformServices(Path.GetDirectoryName(statusPath)!);
         return builder;
     }
 

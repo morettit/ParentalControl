@@ -21,7 +21,7 @@
 - [Configuration](#configuration)
 - [CLI](#cli)
 - [Interface WPF](#interface-wpf)
-- [Sources supplémentaires](#sources-supplementaires)
+- [Sources supplémentaires](#sources-supplémentaires)
 - [Schéma SQLite du suivi](#schéma-sqlite-du-suivi)
 - [Déploiement du proxy DNS local](#déploiement-du-proxy-dns-local)
 - [Diagrammes UML](#diagrammes-uml)
@@ -110,8 +110,14 @@ Les listes téléchargées sont mises en cache dans :
 C:\ProgramData\ParentalControl\lists
 ```
 
-Au démarrage, la protection bloque aussitôt avec ces copies, jusqu'à la fin des nouveaux
-téléchargements, et les utilise quand le réseau n'est pas disponible.
+Au démarrage et après chaque enregistrement, la protection bloque aussitôt avec ces copies et
+avec les sites ajoutés à la main, et les utilise quand le réseau n'est pas disponible. Les listes
+jamais téléchargées, comme celles d'une catégorie qui vient d'être activée, se téléchargent
+aussitôt et ensemble, et chacune s'applique dès son arrivée ; les autres se téléchargent de
+nouveau au démarrage, puis toutes les `RefreshIntervalMinutes` minutes. Un enregistrement qui
+change les sites ou les catégories n'attend pas la mise à jour en cours : il l'interrompt, et la
+mise à jour reprend avec les nouveaux paramètres. Les téléchargements demandent la compression
+gzip ou Brotli : les listes de GitHub arrivent avec environ un quart des données.
 
 ### Utilisateurs filtrés
 
@@ -362,8 +368,8 @@ flowchart TD
     Start(["Démarrage Windows"])
     Saved(["appsettings.json enregistré"])
     Config["Charge appsettings.json"]
-    Cached["Bloque aussitôt avec les listes en cache\n(filtre DNS)"]
-    Sources["Télécharge les listes"]
+    Cached["Bloque aussitôt avec les copies des listes\net les sites ajoutés à la main (filtre DNS)"]
+    Sources["Télécharge ensemble les nouvelles listes,\nchacune active dès son arrivée,\nles autres à chaque intervalle"]
     Parse["Normalise et déduplique"]
     Hosts["Met à jour hosts\n(avec utilisateurs exemptés : catégories pour tous uniquement)"]
     Mapping["Crée le mapping domaine/catégorie"]
@@ -381,7 +387,7 @@ flowchart TD
     Retention["Agrège après 30 jours\nApplique 90/365 jours"]
     Wait["Attend FlushIntervalSeconds\nou un enregistrement"]
 
-    Start --> Cached --> Config --> Sources --> Parse --> Hosts --> Mapping --> DNS
+    Start --> Config --> Cached --> Sources --> Parse --> Hosts --> Mapping --> DNS
     Saved --> Config
     Start --> Users
     Start --> Browsers
@@ -405,27 +411,37 @@ flowchart TD
 src/
   Application/
   Blocklists/
+  Platform/
   Windows/
 src/Configuration/
 src/Management/
 src/Tracking/
+src/UI.Core/
 src/UI.WPF/
 src/Launcher/
 src/Tests/
+src/Tests.Windows/
 src/Tests.SAST/
 ```
 
 - `Application` : point d'entrée, configuration, commandes CLI, orchestration, utilisateurs
   filtrés et stratégies des navigateurs ;
 - `Blocklists` : téléchargement, analyse, cache et composition des listes ;
-- `Windows` : hosts, nettoyage des anciennes règles de pare-feu, processus, utilisateurs connectés,
-  registre des profils utilisateur et déploiement ;
-- `Configuration` : options typées ;
-- `Management` : services de l'interface et résolution sûre des outils système ;
+- `Platform` : ce que la protection demande au système (fichier `hosts`, cache DNS, utilisateurs
+  connectés, fichiers que l'installation copie), avec les implémentations de Windows, Linux et
+  macOS ;
+- `Windows` : nettoyage des anciennes règles de pare-feu, privilèges, utilisateurs connectés,
+  registre des profils utilisateur, stratégies des navigateurs et installation du service ou de la
+  tâche ;
+- `Configuration` : options typées et chemins par défaut de chaque système ;
+- `Management` : services de l'interface et de la CLI, dossiers de l'installation de chaque système,
+  lancement sûr des outils système et enregistrement des paramètres ;
 - `Tracking` : proxy DNS local, messages DNS, SQLite et retention ;
-- `UI.WPF` : interface graphique et localisations ;
+- `UI.Core` : view model, textes dans les quatre langues et logique de l'interface, sans WPF ;
+- `UI.WPF` : interface graphique WPF ;
 - `Launcher` : exécutable unique de la release Full ;
-- `Tests` et `Tests.SAST` : tests xUnit qui ne modifient pas le système réel.
+- `Tests`, `Tests.Windows` et `Tests.SAST` : tests xUnit qui ne modifient pas le système réel ;
+  les premiers s'exécutent sous Windows, Linux et macOS.
 
 La base SQLite, les migrations SQL et le recovery sont décrits dans
 [docs/Database.fr.md](docs/Database.fr.md). Les dépendances sont dans
@@ -433,9 +449,10 @@ La base SQLite, les migrations SQL et le recovery sont décrits dans
 
 ## SAST et couverture
 
-La dernière mesure avec Cobertura indique 386 tests fonctionnels et 11 tests SAST réussis,
-avec 85,4 % de couverture des lignes et 77,5 % des branches sur tout le code de production, et
-93,6 % des lignes et 84,2 % des branches en excluant le code d'intégration non testable
+La dernière mesure avec Cobertura indique 435 tests fonctionnels réussis sous Windows (360
+portables et 75 propres à Windows ; 3 autres tests portables ne concernent que Linux ou macOS) et
+12 tests SAST, avec 85,3 % de couverture des lignes et 77,3 % des branches sur tout le code de
+production, et 93,7 % des lignes et 84,5 % des branches en excluant le code d'intégration non testable
 (`Program.cs`, `App.xaml.cs`, `MainWindow.xaml.cs`, le dossier `src/UI.WPF/Desktop/` et
 `WindowsRegistration.cs`), comme dans SonarCloud et Codecov.
 Voir [docs/README.coverage.fr.md](docs/README.coverage.fr.md) et
@@ -450,12 +467,12 @@ Composants principaux:
 - `SQLiteTrackingStore`: 98,7% lignes;
 - `SQLiteRecoveryService`: 95,3% lignes;
 - `CategoryListDownloader`: 99,1% lignes;
-- `HostsBlocker`: 98,5% lignes;
+- `HostsBlocker`: 98,4% lignes;
 - `DnsMessage`: 93,3% lignes;
-- `TrackingWorker`: 82,6% lignes.
+- `TrackingWorker`: 84,6% lignes.
 
 Les deux objectifs sont atteints sur le code testable ; sur tout le code de production, les lignes
-dépassent 80 % et les branches sont à 77,5 % : le reste exige des tests d'intégration Windows pour
+dépassent 80 % et les branches sont à 77,3 % : le reste exige des tests d'intégration Windows pour
 l'installeur, le pare-feu, le service et les fenêtres WPF.
 
 Rapports de couverture :
@@ -550,6 +567,13 @@ local, dans `release\assets` :
 .\scripts\build-release.ps1 -Tag v2.0.0
 ```
 
+Avec `-Runtime linux-x64` ou `-Runtime linux-arm64` et PowerShell 7, le même script produit dans
+`release/<runtime>/assets` la CLI pour Linux, en préversion et pas encore publiée dans les
+releases : une archive et des paquets `.deb` et `.rpm` ([Linux](docs/CLI.fr.md#linux-préversion)).
+Sur un Mac, avec `-Runtime osx-arm64` ou `-Runtime osx-x64`, il produit la CLI pour macOS, elle
+aussi en préversion : une archive avec le programme signé ad hoc
+([macOS](docs/CLI.fr.md#macos-préversion)).
+
 S'il existe, `.github/release-notes/<tag>.md` précède les notes générées par GitHub.
 
 ## Compilation
@@ -577,4 +601,13 @@ La désinstallation annule aussi les stratégies des navigateurs définies dans 
 dotnet restore ParentalControl.slnx
 dotnet build ParentalControl.slnx -c Release
 dotnet test ParentalControl.slnx -c Release
+```
+
+Les tests sont répartis en trois projets : `ParentalControl.Tests` s'exécute sous Windows, Linux et
+macOS ; `ParentalControl.Tests.Windows` couvre ce qui n'existe que sous Windows (interface WPF,
+launcher, registre, sessions et outils de Windows) ; `ParentalControl.Tests.SAST` contrôle le code
+de production. Sous Linux et macOS, on exécute les tests portables :
+
+```bash
+dotnet test src/Tests/ParentalControl.Tests.csproj -c Release
 ```

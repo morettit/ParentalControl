@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "port/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -12,8 +12,27 @@ permissions:
 
 jobs:
   build-and-test:
-    name: Build and test
-    runs-on: windows-latest
+    name: Build and test on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Explicit labels rather than macos-latest, which changes version without notice.
+        include:
+          - os: windows-latest
+            build: ParentalControl.slnx
+          - os: ubuntu-latest
+            build: src/Tests/ParentalControl.Tests.csproj
+          - os: ubuntu-24.04-arm
+            build: src/Tests/ParentalControl.Tests.csproj
+          - os: macos-26
+            build: src/Tests/ParentalControl.Tests.csproj
+          - os: macos-26-intel
+            build: src/Tests/ParentalControl.Tests.csproj
+    runs-on: ${{ matrix.os }}
+    env:
+      # On the arm64 Ubuntu image the test platform refuses /run/user as a place for its session
+      # files and fails the run after every test has passed; the runner is disposable.
+      VSTEST_DISABLE_ARTIFACTS_DIRECTORY_VERIFICATION: ${{ matrix.os == 'ubuntu-24.04-arm' && '1' || '' }}
 
     steps:
       - name: Checkout
@@ -24,35 +43,190 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      # Windows builds the whole solution; Linux and macOS the portable tests and what they test.
       - name: Restore
-        run: dotnet restore ParentalControl.slnx
+        run: dotnet restore ${{ matrix.build }}
 
       - name: Build
-        run: dotnet build ParentalControl.slnx --configuration Release --no-restore
+        run: dotnet build ${{ matrix.build }} --configuration Release --no-restore
 
       - name: Functional tests
         run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --results-directory TestResults/coverage
 
-      - name: SAST tests
-        run: dotnet test src/Tests.SAST/ParentalControl.Tests.SAST.csproj --configuration Release --no-build --verbosity normal
+      - name: Windows tests
+        if: runner.os == 'Windows'
+        run: dotnet test src/Tests.Windows/ParentalControl.Tests.Windows.csproj --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --results-directory TestResults/coverage
 
-      - name: Prepare Cobertura report
+      - name: SAST tests
+        run: dotnet test src/Tests.SAST/ParentalControl.Tests.SAST.csproj --configuration Release --verbosity normal
+
+      # One report for each functional test project: Codecov merges them, with one flag per system.
+      - name: Prepare Cobertura reports
+        id: coverage
         shell: pwsh
         run: |
-          $report = Get-ChildItem -Path TestResults/coverage -Filter coverage.cobertura.xml -Recurse | Select-Object -First 1
-          if (-not $report) {
-            throw "Cobertura report was not generated"
+          $expected = if ($env:RUNNER_OS -eq 'Windows') { 2 } else { 1 }
+          $reports = @(Get-ChildItem -Path TestResults/coverage -Filter coverage.cobertura.xml -Recurse)
+          if ($reports.Count -ne $expected) {
+            throw "Expected $expected Cobertura reports of the functional tests, found $($reports.Count)"
           }
-          Copy-Item -Path $report.FullName -Destination coverage.cobertura.xml -Force
+          "files=$($reports.FullName -join ',')" >> $env:GITHUB_OUTPUT
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./coverage.cobertura.xml
+          files: ${{ steps.coverage.outputs.files }}
+          flags: ${{ runner.os }}
+          name: ${{ matrix.os }}
           fail_ci_if_error: true
           disable_search: false
           verbose: true
 
       - name: Verify formatting
+        if: runner.os == 'Windows'
         run: dotnet format style ParentalControl.slnx --verify-no-changes --no-restore --diagnostics IDE0005
+
+  # The protection installed for real on a disposable Ubuntu, x64 and arm64 (phase 2 of the Linux
+  # and macOS plan), from the archive and from the .deb that build-release.ps1 builds: the systemd
+  # service, the table of nftables, a filtered account that is not root, the repair of the
+  # database, the update of the package and the removal. The runner is thrown away afterwards.
+  linux-system-test:
+    name: Linux system test, ${{ matrix.flow }} on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+        flow: [archive, deb]
+        include:
+          - os: ubuntu-latest
+            runtime: linux-x64
+          - os: ubuntu-24.04-arm
+            runtime: linux-arm64
+    runs-on: ${{ matrix.os }}
+    env:
+      RUNTIME: ${{ matrix.runtime }}
+      FLOW: ${{ matrix.flow }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the archive and the packages of the CLI
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -Tag "v0.0.$env:GITHUB_RUN_NUMBER" -Runtime $env:RUNTIME
+
+      - name: Install the tools of the test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nftables bind9-dnsutils > /dev/null
+
+      # The archive is unpacked as a person would, without root, and installed with sudo.
+      - name: Install, check and remove the protection
+        run: |
+          assets="release/$RUNTIME/assets"
+          if [ "$FLOW" = archive ]; then
+            mkdir -p cli
+            tar -xzf "$assets"/ParentalControl-CLI-*.tar.gz -C cli
+            target="$(echo cli/ParentalControl-CLI-*)"
+          else
+            target="$(echo "$assets"/*.deb)"
+          fi
+          sudo bash packaging/linux/lab/system_test.sh "$target" system-test
+
+      - name: Make the results readable
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" system-test
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-system-test-${{ matrix.flow }}-${{ matrix.os }}
+          path: system-test/
+
+  # The protection installed for real on disposable Macs (phase 3 of the Linux and macOS plan),
+  # from the archive that build-release.ps1 builds and signs ad hoc: the launchd daemon, the DNS of
+  # every network service, the account at the console, the browser policies, the repair of the
+  # database and the removal. The runner is thrown away afterwards.
+  macos-system-test:
+    name: macOS system test on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            runtime: osx-arm64
+          - os: macos-26
+            runtime: osx-arm64
+          - os: macos-26-intel
+            runtime: osx-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      RUNTIME: ${{ matrix.runtime }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the archive of the CLI
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -Tag "v0.0.$env:GITHUB_RUN_NUMBER" -Runtime $env:RUNTIME
+
+      # The archive is unpacked as a person would, and installed with sudo by the account at the
+      # console.
+      - name: Install, check and remove the protection
+        run: |
+          mkdir -p cli
+          tar -xzf "release/$RUNTIME/assets"/ParentalControl-CLI-*.tar.gz -C cli
+          bash packaging/macos/lab/system_test.sh "$(echo cli/ParentalControl-CLI-*)" system-test
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-system-test-${{ matrix.os }}
+          path: system-test/
+  # The packages on the systems of D2 that the runners lack, in disposable containers with systemd
+  # as in the lab: the .deb on Ubuntu 22.04 and 24.04 and on Debian 13, the .rpm on Fedora 43 and 44.
+  linux-package-test:
+    name: Linux packages in containers
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the archive and the packages of the CLI
+        shell: pwsh
+        run: ./scripts/build-release.ps1 -Tag "v0.0.$env:GITHUB_RUN_NUMBER" -Runtime linux-x64
+
+      - name: Install, check and remove the packages in containers
+        run: sudo env PODMAN_NETWORK= bash packaging/linux/lab/run_system_test.sh "$PWD" release/linux-x64/assets system-test package
+
+      - name: Make the results readable
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" system-test
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-package-test
+          path: system-test/

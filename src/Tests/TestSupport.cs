@@ -1,14 +1,10 @@
 using System.Buffers.Binary;
-using System.ComponentModel;
 using System.Net;
 using System.Net.Sockets;
-using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Microsoft.Win32;
-using Microsoft.Win32.SafeHandles;
-using ParentalControl.Windows;
+using ParentalControl.Platform;
 
 namespace ParentalControl.Tests;
 
@@ -105,7 +101,7 @@ internal static class TestDns
         byte[] query,
         TimeSpan timeout)
     {
-        using var client = new UdpClient(AddressFamily.InterNetwork);
+        using var client = new UdpClient(server.AddressFamily);
         await client.SendAsync(query, server);
         return await ReceiveUdpAsync(client, timeout);
     }
@@ -123,7 +119,7 @@ internal static class TestDns
         TimeSpan timeout)
     {
         using var cancellation = new CancellationTokenSource(timeout);
-        using var client = new TcpClient(AddressFamily.InterNetwork);
+        using var client = new TcpClient(server.AddressFamily);
         await client.ConnectAsync(server, cancellation.Token);
         await using var stream = client.GetStream();
         var framed = new byte[query.Length + 2];
@@ -184,8 +180,19 @@ internal static class TestNetwork
         throw new InvalidOperationException("No loopback port was free for both UDP and TCP.", lastError);
     }
 
-    // Answers exactly one HTTP request with a 200 response and the given body.
-    public static async Task ServeHttpOnceAsync(TcpListener listener, string content)
+    // Answers exactly one HTTP request with a 200 response and the given body, once release (if
+    // any) has completed, and returns the request.
+    public static Task<string> ServeHttpOnceAsync(TcpListener listener, string content, Task? release = null)
+    {
+        return ServeHttpOnceAsync(listener, Encoding.UTF8.GetBytes(content), "", release);
+    }
+
+    // extraHeaders are complete header lines, each ending with \r\n.
+    public static async Task<string> ServeHttpOnceAsync(
+        TcpListener listener,
+        byte[] body,
+        string extraHeaders,
+        Task? release = null)
     {
         using var client = await listener.AcceptTcpClientAsync();
         await using var stream = client.GetStream();
@@ -207,14 +214,19 @@ internal static class TestNetwork
             }
         }
 
-        var bytes = Encoding.UTF8.GetBytes(content);
+        if (release is not null)
+        {
+            await release;
+        }
         var headers = Encoding.ASCII.GetBytes(
             "HTTP/1.1 200 OK\r\n" +
             "Content-Type: text/plain\r\n" +
-            $"Content-Length: {bytes.Length}\r\n" +
+            extraHeaders +
+            $"Content-Length: {body.Length}\r\n" +
             "Connection: close\r\n\r\n");
         await stream.WriteAsync(headers);
-        await stream.WriteAsync(bytes);
+        await stream.WriteAsync(body);
+        return Encoding.ASCII.GetString(buffer, 0, requestLength);
     }
 }
 
@@ -261,6 +273,31 @@ public sealed class ConsoleCollection
     public const string Name = "Console";
 }
 
+// What CLI commands print, for the tests of ConsoleCollection.
+internal static class TestConsole
+{
+    public static async Task<(int[] ExitCodes, string Output, string Error)> CaptureAsync(
+        Func<Task<int[]>> action)
+    {
+        var originalOutput = Console.Out;
+        var originalError = Console.Error;
+        await using var output = new StringWriter();
+        await using var error = new StringWriter();
+        Console.SetOut(output);
+        Console.SetError(error);
+        try
+        {
+            var exitCodes = await action();
+            return (exitCodes, output.ToString(), error.ToString());
+        }
+        finally
+        {
+            Console.SetOut(originalOutput);
+            Console.SetError(originalError);
+        }
+    }
+}
+
 internal static class TestHosts
 {
     // A hosts blocker that never touches the hosts file or the DNS cache of the computer: the
@@ -275,7 +312,72 @@ internal static class TestHosts
     }
 }
 
-// The signed-in users, as Windows would list them; a failure makes the list unreadable.
+// Runs only on the given operating systems; elsewhere the test is reported as skipped.
+public sealed class OSFactAttribute : FactAttribute
+{
+    public OSFactAttribute(params string[] platforms)
+    {
+        if (!platforms.Any(OperatingSystem.IsOSPlatform))
+        {
+            Skip = $"Runs only on {string.Join(" and ", platforms)}.";
+        }
+    }
+}
+
+// Skipped when the test runs as root on Linux or macOS: root ignores the permissions that the test
+// takes away.
+public sealed class UnprivilegedFactAttribute : FactAttribute
+{
+    public UnprivilegedFactAttribute()
+    {
+        if (!OperatingSystem.IsWindows() && Environment.IsPrivilegedProcess)
+        {
+            Skip = "Root ignores file permissions.";
+        }
+    }
+}
+
+// A file this user cannot replace until disposed. Windows protects the file itself; on Linux and
+// macOS replacing a file depends on the rights on its folder, as for /etc/parentalcontrol.
+internal sealed class ReadOnlyFile : IDisposable
+{
+    private readonly string _path;
+    private readonly UnixFileMode _folderMode;
+
+    public ReadOnlyFile(string path)
+    {
+        _path = path;
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+        if (!OperatingSystem.IsWindows())
+        {
+            var folder = Path.GetDirectoryName(path)!;
+            _folderMode = File.GetUnixFileMode(folder);
+            File.SetUnixFileMode(
+                folder,
+                _folderMode & ~(UnixFileMode.UserWrite | UnixFileMode.GroupWrite | UnixFileMode.OtherWrite));
+        }
+    }
+
+    public void Dispose()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(Path.GetDirectoryName(_path)!, _folderMode);
+        }
+        File.SetAttributes(_path, FileAttributes.Normal);
+    }
+}
+
+// Clearing the DNS cache as the test decides, never the cache of the computer.
+internal sealed class TestDnsCache(Func<Task> flush) : IDnsCacheFlusher
+{
+    public Task FlushAsync()
+    {
+        return flush();
+    }
+}
+
+// The signed-in users, as the system would list them; a failure makes the list unreadable.
 internal sealed class FakeSessions(params UserSession[] signedIn) : IUserSessionSource
 {
     private volatile UserSession[] _sessions = signedIn;
@@ -291,43 +393,6 @@ internal sealed class FakeSessions(params UserSession[] signedIn) : IUserSession
     {
         return Failure is { } failure ? throw failure : _sessions;
     }
-}
-
-// A registry hive of its own, stored in a temporary file: Windows loads it outside HKEY_USERS
-// and HKEY_LOCAL_MACHINE, so the tests never change the registry of the computer. Keys in such
-// a hive cannot get a security of their own.
-internal sealed class TemporaryRegistryHive : IDisposable
-{
-    private const int AllAccess = 0xF003F;
-    private readonly TemporaryDirectory _directory = new();
-
-    public TemporaryRegistryHive()
-    {
-        var result = RegLoadAppKey(_directory.Combine("registry.hiv"), out var handle, AllAccess, 0, 0);
-        if (result != 0)
-        {
-            throw new Win32Exception(result);
-        }
-        Root = RegistryKey.FromHandle(handle);
-    }
-
-    public RegistryKey Root { get; }
-
-    public void Dispose()
-    {
-        // Windows unloads the hive once its last key is closed.
-        Root.Dispose();
-        _directory.Dispose();
-    }
-
-    [DllImport("advapi32.dll", EntryPoint = "RegLoadAppKeyW", CharSet = CharSet.Unicode)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int RegLoadAppKey(
-        string file,
-        out SafeRegistryHandle key,
-        int desiredAccess,
-        int options,
-        int reserved);
 }
 
 internal static class TestOptionsMonitor

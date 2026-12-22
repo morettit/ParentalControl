@@ -12,9 +12,19 @@ public static class InstallationPaths
     public const string TaskName = "ParentalControl Startup";
 
     // The installer copies the application here and restricts writes to administrators.
-    public static string ProtectedDirectory { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-        "ParentalControl");
+    public static string ProtectedDirectory => InstallationLayout.Current.ApplicationDirectory;
+
+    // Linux file systems tell upper from lower case; Windows and macOS (APFS by default) do not.
+    public static StringComparison PathComparison { get; } =
+        OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+
+    public static bool IsSamePath(string first, string second)
+    {
+        return string.Equals(
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(first)),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(second)),
+            PathComparison);
+    }
 
     // Once the protection is installed the service reads the protected copy, so the UI must
     // edit that file wherever the UI itself was started from.
@@ -23,18 +33,36 @@ public static class InstallationPaths
         string? protectedDirectory = null)
     {
         var installed = Path.Combine(
-            protectedDirectory ?? ProtectedDirectory,
+            protectedDirectory ?? InstallationLayout.Current.SettingsDirectory,
             SettingsFileName);
         return File.Exists(installed)
             ? installed
             : Path.Combine(applicationDirectory, SettingsFileName);
     }
 
-    public static string ResolveStatusPath(string settingsPath)
+    // The protection reads the settings next to its program, except where the system keeps them
+    // apart: the CLI installed in /opt reads the settings in /etc.
+    public static string ResolveSettingsDirectory(
+        string applicationDirectory,
+        InstallationLayout? layout = null)
     {
-        return Path.Combine(
-            Path.GetDirectoryName(Path.GetFullPath(settingsPath)) ?? "",
-            StatusFileName);
+        layout ??= InstallationLayout.Current;
+        return IsSamePath(applicationDirectory, layout.ApplicationDirectory)
+            ? layout.SettingsDirectory
+            : applicationDirectory;
+    }
+
+    // The status is written next to the settings, except for the installed settings of a system
+    // that keeps the data of its programs elsewhere (/var/lib on Linux).
+    public static string ResolveStatusPath(string settingsPath, InstallationLayout? layout = null)
+    {
+        layout ??= InstallationLayout.Current;
+        var directory = Path.GetDirectoryName(Path.GetFullPath(settingsPath)) ?? "";
+        if (IsSamePath(directory, layout.SettingsDirectory))
+        {
+            directory = layout.StateDirectory;
+        }
+        return Path.Combine(directory, StatusFileName);
     }
 
     // The settings are replaced atomically through a temporary file, so saving requires

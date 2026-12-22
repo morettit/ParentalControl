@@ -185,7 +185,8 @@ public sealed class AppConfigurationTests
         Assert.Contains(hostedServices, service => service is TrackingWorker);
         Assert.Contains(hostedServices, service => service is ProtectionWorker);
         Assert.Contains(hostedServices, service => service is UserFilterMonitor);
-        Assert.Contains(hostedServices, service => service is BrowserPolicyMonitor);
+        // The browsers are locked through the policies of Windows only, for now.
+        Assert.Equal(OperatingSystem.IsWindows(), hostedServices.Any(service => service is BrowserPolicyMonitor));
     }
 
     [Fact]

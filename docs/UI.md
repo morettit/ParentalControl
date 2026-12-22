@@ -244,7 +244,7 @@ entrambi i codici mantiene `en-US` come lingua a sé.
 
 Le lingue sono elencate in `ParentalControl.Ui.Languages`; ogni voce contiene codice cultura, nome
 visualizzato e nome del flag PNG. I testi sono caricati da
-`src/UI.WPF/Localization/Locales/<cultura>.json`: per aggiungere una lingua bastano la voce in
+`src/UI.Core/Localization/Locales/<cultura>.json`: per aggiungere una lingua bastano la voce in
 configurazione e il relativo file JSON, senza ricompilare. Se il file o una chiave mancano viene
 usato l'italiano. Ogni file di localizzazione può definire anche:
 
@@ -307,9 +307,12 @@ testo ha un contrasto di almeno 4,5:1, e bordi, icone e indicatori di focus di a
 flowchart LR
     subgraph UI["ParentalControl.UI.WPF"]
         Window["MainWindow (solo collegamenti)"]
+        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>WindowsThemeService · WindowTitleBar<br/>DesktopComposition"]
+    end
+
+    subgraph Core["ParentalControl.UI.Core"]
         ViewModel["MainViewModel<br/>Settings · Protection · History · Theme"]
         Services["MainViewModelServices"]
-        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>WindowsThemeService · WindowTitleBar<br/>DesktopComposition"]
         Preferences["UserPreferences"]
     end
 
@@ -356,7 +359,8 @@ sequenceDiagram
     Prot->>File: Rileva la modifica
     Prot->>Stato: SettingsLoadedAt
     VM->>Stato: Legge ogni secondo (al massimo 2 minuti)
-    Prot->>Prot: Aggiorna elenchi, hosts e filtro DNS
+    Prot->>Prot: Siti e copie degli elenchi subito nel filtro DNS
+    Prot->>Prot: Elenchi nuovi scaricati insieme, ognuno appena arriva, poi hosts
     Prot->>Stato: SettingsAppliedAt
     VM-->>Genitore: Impostazioni applicate alle 10:32
 ```
@@ -401,7 +405,7 @@ classDiagram
 ## Test
 
 Tutta la logica dell'interfaccia è nel view model e nelle classi di supporto, verificate dai test
-`MainViewModelTests` e `UiHelperTests` con servizi simulati: nessun test apre finestre, avvia
+`MainViewModelTests`, `UiCoreTests` e `UiHelperTests` con servizi simulati: nessun test apre finestre, avvia
 processi elevati, usa la rete o il profilo dell'utente, e i file vengono creati in cartelle
 temporanee. Un test controlla che ogni testo usato da XAML e view model esista in tutte e quattro
 le lingue e che nessun testo abbia lettere accentate rovinate da una codifica sbagliata.

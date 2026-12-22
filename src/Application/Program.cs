@@ -1,19 +1,46 @@
 using Microsoft.Extensions.Hosting;
 using ParentalControl.Application;
+using ParentalControl.Linux;
+using ParentalControl.MacOS;
+using ParentalControl.Management;
 using ParentalControl.Windows;
 
 if (CliCommandDispatcher.TryResolve(args, out var command))
 {
+    if (CliCommandDispatcher.IsInstallationCommand(command))
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return command switch
+            {
+                "--install-service" => await WindowsRegistration.InstallServiceAsync(),
+                "--uninstall-service" => await WindowsRegistration.UninstallServiceAsync(),
+                "--install-task" => await WindowsRegistration.InstallTaskAsync(),
+                _ => await WindowsRegistration.UninstallTaskAsync()
+            };
+        }
+        // Linux and macOS have only the service: the task commands do the same.
+        var install = command is "--install-service" or "--install-task";
+        if (OperatingSystem.IsLinux())
+        {
+            return install
+                ? await LinuxRegistration.InstallServiceAsync()
+                : await LinuxRegistration.UninstallServiceAsync();
+        }
+        if (OperatingSystem.IsMacOS())
+        {
+            return install
+                ? await MacRegistration.InstallServiceAsync()
+                : await MacRegistration.UninstallServiceAsync();
+        }
+
+        await Console.Error.WriteLineAsync(
+            "Installing the protection is not available on this system.");
+        return 1;
+    }
+
     switch (command)
     {
-        case "--install-service":
-            return await WindowsRegistration.InstallServiceAsync();
-        case "--uninstall-service":
-            return await WindowsRegistration.UninstallServiceAsync();
-        case "--install-task":
-            return await WindowsRegistration.InstallTaskAsync();
-        case "--uninstall-task":
-            return await WindowsRegistration.UninstallTaskAsync();
         case "--block-now":
             return await ProtectionRunner.ApplyNowAsync();
         case "--unblock-now":
@@ -25,41 +52,33 @@ if (CliCommandDispatcher.TryResolve(args, out var command))
         case "--backup-db":
             return await ProtectionRunner.BackupDatabaseAsync();
         case "--repair-db":
-            return await ProtectionRunner.RepairDatabaseAsync();
+            return await WhileStoppedAsync(() => ProtectionRunner.RepairDatabaseAsync());
         case "--reset-db":
-            return await ProtectionRunner.ResetDatabaseAsync(
-                CliCommandDispatcher.HasResetConfirmation(args));
+            var confirmed = CliCommandDispatcher.HasResetConfirmation(args);
+            return confirmed
+                ? await WhileStoppedAsync(() => ProtectionRunner.ResetDatabaseAsync(confirmed))
+                : await ProtectionRunner.ResetDatabaseAsync(confirmed);
+        case "--save-settings":
+            return await SettingsCommand.SaveAsync(args);
         case "--help":
-            await PrintHelpAsync();
+            await Console.Out.WriteLineAsync(CliHelp.ForCurrentOS());
             return 0;
     }
 }
 
-var builder = AppConfiguration.CreateHostBuilder(args, AppContext.BaseDirectory);
+var builder = AppConfiguration.CreateHostBuilder(
+    args,
+    InstallationPaths.ResolveSettingsDirectory(AppContext.BaseDirectory));
 await builder.Build().RunAsync();
 return 0;
 
-static async Task PrintHelpAsync()
+// On Linux and macOS a running protection does not lock its database as on Windows: a change of
+// the database waits for it to stop.
+static Task<int> WhileStoppedAsync(Func<Task<int>> operation)
 {
-    await Console.Out.WriteLineAsync("""
-        ParentalControl
-
-        Usage:
-          ParentalControl.exe --run              Run interactively or as a Windows service
-          ParentalControl.exe --block-now       Apply the configured blocks once
-          ParentalControl.exe --unblock-now     Remove rules and hosts entries created by this app
-          ParentalControl.exe --status           Show protection and database status
-          ParentalControl.exe --integrity-check  Verify tracking SQLite integrity
-          ParentalControl.exe --backup-db        Create a tracking SQLite backup
-          ParentalControl.exe --repair-db        Repair tracking SQLite or restore its backup
-          ParentalControl.exe --reset-db --yes   Recreate tracking SQLite
-          ParentalControl.exe --install-service Install as an automatic Windows service (Admin)
-          ParentalControl.exe --uninstall-service
-          ParentalControl.exe --install-task    Install as a task launched at Windows startup (Admin)
-          ParentalControl.exe --uninstall-task
-
-        Edit appsettings.json in the application directory (C:\Program Files\ParentalControl
-        once installed) to change blocked domains: the running protection applies saved
-        changes within a few seconds.
-        """);
+    if (OperatingSystem.IsLinux())
+    {
+        return LinuxRegistration.WhileStoppedAsync(operation);
+    }
+    return OperatingSystem.IsMacOS() ? MacRegistration.WhileStoppedAsync(operation) : operation();
 }

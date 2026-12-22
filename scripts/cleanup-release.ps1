@@ -34,7 +34,7 @@ $releaseFiles = Get-ChildItem `
     -File `
     -Recurse `
     -Force `
-    -Include "*.exe", "*.zip", "SHA*.txt" `
+    -Include "*.exe", "*.zip", "*.tar.gz", "*.deb", "*.rpm", "SHA*.txt" `
     -ErrorAction SilentlyContinue |
     Where-Object {
         $_.FullName -notlike "$workspace\.git\*" -and

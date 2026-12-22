@@ -1,8 +1,7 @@
-using System.Globalization;
 using ParentalControl.Configuration;
 using ParentalControl.Management;
-using ParentalControl.UI.WPF;
-using ParentalControl.UI.WPF.Localization;
+using ParentalControl.UI;
+using ParentalControl.UI.Localization;
 
 namespace ParentalControl.Tests;
 
@@ -231,47 +230,6 @@ public sealed class ManagementCoverageTests
     }
 
     [Theory]
-    [InlineData("it-IT", "it.png")]
-    [InlineData("en-GB", "gb.png")]
-    [InlineData("es-ES", "es.png")]
-    [InlineData("fr-FR", "fr.png")]
-    [InlineData("xx-XX", "it.png")]
-    public void LanguageFlagSourceConverter_ResolvesConfiguredAssets(
-        string culture,
-        string expectedSuffix)
-    {
-        var converter = new LanguageFlagSourceConverter();
-        var result = converter.Convert(
-            culture,
-            typeof(string),
-            null,
-            CultureInfo.InvariantCulture)?.ToString();
-
-        Assert.NotNull(result);
-        Assert.Contains(expectedSuffix, result);
-    }
-
-    [Theory]
-    [InlineData("it-IT", "Italiano")]
-    [InlineData("en-GB", "English")]
-    [InlineData("es-ES", "Español")]
-    [InlineData("fr-FR", "Français")]
-    [InlineData("xx-XX", "Italiano")]
-    public void LanguageNameConverter_ResolvesConfiguredNames(
-        string culture,
-        string expected)
-    {
-        var converter = new LanguageNameConverter();
-        var result = converter.Convert(
-            culture,
-            typeof(string),
-            null,
-            CultureInfo.InvariantCulture);
-
-        Assert.Equal(expected, result);
-    }
-
-    [Theory]
     [InlineData("", false)]
     [InlineData("127.0.0.1", true)]
     [InlineData("1.1.1.1:5353", true)]
@@ -303,16 +261,20 @@ public sealed class ManagementCoverageTests
         Assert.Equal(expected, MainViewModel.IsLocalProxyAddress(upstream, dnsPort));
     }
 
+    // A path is absolute by the rules of the system that runs the interface.
     [Theory]
-    [InlineData("", false)]
-    [InlineData("relative.db", false)]
-    [InlineData("C:\\temp\\tracking.db", true)]
-    [InlineData("/tmp/tracking.db", false)]
+    [InlineData("", false, false)]
+    [InlineData("relative.db", false, false)]
+    [InlineData("C:\\temp\\tracking.db", true, false)]
+    [InlineData("/tmp/tracking.db", false, true)]
     public void MainViewModel_AbsolutePathValidation(
         string value,
-        bool expected)
+        bool onWindows,
+        bool onLinuxAndMacOS)
     {
-        Assert.Equal(expected, MainViewModel.IsValidAbsolutePath(value));
+        Assert.Equal(
+            OperatingSystem.IsWindows() ? onWindows : onLinuxAndMacOS,
+            MainViewModel.IsValidAbsolutePath(value));
     }
 
     [Fact]
@@ -336,82 +298,6 @@ public sealed class ManagementCoverageTests
         Assert.Empty(category[nameof(CategorySettingViewModel.Name)]);
         Assert.Empty(category[nameof(CategorySettingViewModel.UrlsText)]);
         Assert.Empty(category.ValidationErrors);
-    }
-
-    [Fact]
-    public void LanguageConverters_CoverFallbacksAndConvertBack()
-    {
-        var flag = new LanguageFlagConverter();
-        Assert.Equal("🇮🇹", flag.Convert(
-            "it-IT",
-            typeof(string),
-            null,
-            CultureInfo.InvariantCulture));
-        Assert.Equal("🇬🇧", flag.Convert(
-            "en-GB",
-            typeof(string),
-            null,
-            CultureInfo.InvariantCulture));
-        Assert.Equal("🇪🇸", flag.Convert(
-            "es-ES",
-            typeof(string),
-            null,
-            CultureInfo.InvariantCulture));
-        Assert.Equal("🇫🇷", flag.Convert(
-            "fr-FR",
-            typeof(string),
-            null,
-            CultureInfo.InvariantCulture));
-        Assert.Equal("🌐", flag.Convert(
-            "unknown",
-            typeof(string),
-            null,
-            CultureInfo.InvariantCulture));
-
-        var flagSource = new LanguageFlagSourceConverter();
-        Assert.Contains("it.png",
-            flagSource.Convert(
-                "it-IT",
-                typeof(string),
-                null,
-                CultureInfo.InvariantCulture)?.ToString());
-        Assert.Contains("it.png",
-            flagSource.Convert(
-                "xx-XX",
-                typeof(string),
-                null,
-                CultureInfo.InvariantCulture)?.ToString());
-
-        var name = new LanguageNameConverter();
-        Assert.Equal("Italiano", name.Convert(
-            "it-IT",
-            typeof(string),
-            null,
-            CultureInfo.InvariantCulture));
-        Assert.Equal("Italiano", name.Convert(
-            "xx-XX",
-            typeof(string),
-            null,
-            CultureInfo.InvariantCulture));
-
-        Assert.Throws<NotSupportedException>(() =>
-            flag.ConvertBack(
-                "🇮🇹",
-                typeof(string),
-                null,
-                CultureInfo.InvariantCulture));
-        Assert.Throws<NotSupportedException>(() =>
-            flagSource.ConvertBack(
-                "it.png",
-                typeof(string),
-                null,
-                CultureInfo.InvariantCulture));
-        Assert.Throws<NotSupportedException>(() =>
-            name.ConvertBack(
-                "Italiano",
-                typeof(string),
-                null,
-                CultureInfo.InvariantCulture));
     }
 
     [Fact]

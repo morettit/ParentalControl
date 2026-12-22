@@ -1,0 +1,81 @@
+=== F0 results on macOS 26.7.3, arm64
+--- sonda
+system                           INFO  macOS 26.7.3 (25G342), arm64
+console_user                     INFO  runner (the account in front of the screen)
+sudo_without_password            PASS  sudo -n true
+sip                              INFO  System Integrity Protection status: disabled.
+gatekeeper                       INFO  assessments enabled
+network_services                 INFO  Ethernet;
+dns_servers                      INFO  192.168.64.1 
+browser Google Chrome            INFO  158.0.8127.108 (com.google.Chrome)
+browser Google Chrome for Testing INFO  158.0.8127.107 (com.google.chrome.for.testing)
+browser Microsoft Edge           INFO  158.0.4370.61 (com.microsoft.edgemac)
+browser Firefox                  INFO  161.0.1 (org.mozilla.firefox)
+browser Safari                   INFO  27.2 (com.apple.Safari)
+driver chromedriver              INFO  ChromeDriver 158.0.8127.107 (03768130ff041b65ae5b9ec12e4f1902756ffb44-refs/branch-heads/8127@{#2963})
+driver msedgedriver              INFO  Microsoft Edge WebDriver 158.0.4370.61 (933a6f1fcbadb6aa7d2048f66b7228145e38e68d)
+driver geckodriver               INFO  geckodriver 0.37.1  The source code of this program is available from testing/geckodriver in https://hg.mozill
+driver safaridriver              INFO  Included with Safari 27.2 (21625.2.8.18.4)
+screencapture                    PASS  79716 bytes, screen capture allowed
+python                           INFO  Python 3.15.2 at /opt/homebrew/bin/python3
+sqlite                           INFO  3.53.4
+dotnet                           INFO  8.0.101 [/Users/runner/.dotnet/sdk] 8.0.204 [/Users/runner/.dotnet/sdk] 8.0.303 [/Users/runner/.dotnet/sdk] 8.
+dig                              INFO  DiG 9.10.6
+--- dns
+primary_service                  INFO  'Ethernet' on hardware port 'Ethernet'; upstream 192.168.64.1
+test_services_disabled           PASS  listed with a leading '*': Ethernet;*Rete di prova;*Rete "citata" di prova
+stub_on_port_53                  PASS  listening on 127.0.0.1:53 and [::1]:53, upstream 192.168.64.1
+disabled_service_note            INFO  (Please note: Rete "citata" di prova is currently disabled)
+quoted_name_accepted             PASS  'Rete "citata" di prova' set to 127.0.0.1
+system_resolver_uses_filter      PASS  scutil --dns lists 127.0.0.1 first
+system_lookup_reaches_filter     PASS  name: probe.parentalcontrol.test ipv6_address: 2001:db8::53  name: probe.parentalcontrol.test ip_address: 192.
+app_lookup_reaches_filter        PASS  getaddrinfo of an application: 192.0.2.53
+canary use-application-dns.net   PASS  NXDOMAIN through the system resolver
+canary mask.icloud.com           PASS  NXDOMAIN through the system resolver
+canary mask-h2.icloud.com        PASS  NXDOMAIN through the system resolver
+real_names_still_work            PASS  https://www.apple.com/ answered 200
+stub_clients                     INFO  queries per client address:   44 127.0.0.1;
+servers_restored                 PASS  every service has its servers of before
+filter_left_after_removal        PASS  the probe name no longer resolves
+--- wal
+parent_reads_while_open          PASS  rows=5 uid=502 sqlite=3.54.1
+kid_cannot_read                  PASS  error=unable to open database file uid=503
+file_modes                       PASS  640 root:labadmins /Library/Application Support/PC-Lab-WAL/data/tracking.db;640 root:labadmins /Library/Application Support/PC-Lab-WAL/data/tracking.db-wal;640 root:labadmins /Library/Application Support/PC-Lab-WAL/data/tracking.db-shm
+parent_reads_after_close         INFO  error=attempt to write a readonly database uid=502
+parent_immutable_after           PASS  rows=24 uid=502 sqlite=3.54.1
+--- browser
+selenium                         INFO  4.55.0
+firefox_policy_active            PASS  Firefox 161.0.1: DNSOverHTTPS {'Enabled': False, 'Locked': True}
+firefox_trr_off_and_locked       PASS  network.trr.mode=5, locked
+chrome_managed_by_hand           INFO  158.0.8127.108: not applied: DnsOverHttpsMode Not set. Value Applies to Level Status Not set. Error Warning Info DnsOverHttpsTemplates Not 
+edge_managed_by_hand             INFO  158.0.4370.61: not applied: DnsOverHttpsMode not listed
+chrome_key_recognized            PASS  158.0.8127.108: DnsOverHttpsMode off Platform Current user Recommended OK Value off Applies to Current user Level Recommended 
+edge_key_recognized              PASS  158.0.4370.61: DnsOverHttpsMode off Platform Current user Recommended OK Policy Precedence Policy Name Policy Value Source Ap
+profile_is_valid_plist           PASS  plutil -lint OK
+profile_install_by_tool          INFO  profiles tool no longer supports installs.  Use System Settings Profiles to add configuration profiles.
+profiles_show                    INFO  There are no configuration profiles installed in the system domain
+--- pkg
+dotnet_publish                   PASS  osx-arm64 single file, 79581994 bytes
+signature_after_publish          INFO  Identifier=Heartbeat CodeDirectory v=20400 size=155298 flags=0x2(adhoc) hashes=4848+2 location=embedded Signature=adhoc TeamIdentifier=not set 
+ad_hoc_signature                 PASS  Signature=adhoc 
+package_signature                INFO  Package "PC-Lab.pkg":    Status: no signature
+gatekeeper_rejects_package       PASS  /tmp/pc-lab-pkg/PC-Lab.pkg: rejected source=no usable signature
+gatekeeper_on_binary             INFO  /tmp/pc-lab-pkg/publish/Heartbeat: rejected
+installer_from_terminal          PASS  installer: Package name is  installer: Upgrading at base path / installer: The upgrade was successful.
+payload_not_quarantined          PASS  no com.apple.quarantine on the installed binary
+daemon_running                   PASS  	state = running 	pid = 4310 		state = active 		state = active 
+daemon_writes_as_root            PASS  2026-12-19T22:13:07.5069200Z pid=4310 user=root 2026-12-19T22:13:08.5776380Z pid=4310 user=root
+background_item                  INFO         Developer Name: (null)                  Type: legacy daemon (0x10010)                 Flags: [ legacy ]
+daemon_removed                   PASS  bootout and files removed
+--- ui
+publish                          PASS  osx-arm64, 114M
+signature                        INFO  CodeDirectory v=20400 size=416 flags=0x2(adhoc) hashes=8+2 location=embedded Signature=adhoc 
+headless_capture                 PASS  7 images
+accessibility_tree               PASS  focusable elements: 10; focusable without a name: 0 
+real_window_snapshot             PASS  snapshot /Users/runner/work/ParentalControl/ParentalControl/lab-output/ui/window.png (1024x680, scale 1) on Wi
+screen_with_window               PASS  214903 bytes
+macos_ax_elements                INFO  144 elements in the window
+macos_ax_named_controls          PASS  Tema, Lingua, Aggiorna and Disattiva have a name
+macos_ax_layout_noise            INFO  1 groups named by their class (AvaloniaUI/Avalonia#22786)
+macos_focus_follows_tab          PASS  AXPopUpButton | Tema | pop up button;AXPopUpButton | Lingua | pop up button;AXRow | Panoramica | table row;AXB
+=== 0 failed check(s)

@@ -9,12 +9,16 @@
 - [Protection commands](#protection-commands)
 - [Task and service commands](#task-and-service-commands)
 - [Database commands](#database-commands)
+- [Saving the settings](#saving-the-settings)
+- [Linux (preview)](#linux-preview)
+- [macOS (preview)](#macos-preview)
 - [Output and exit codes](#output-and-exit-codes)
 - [Examples](#examples)
 
 ## Overview
 
-The CLI uses the same core as the full UI package and exits after completing a command.
+The CLI uses the same core as the full UI package and exits after completing a command. On
+Linux and macOS it is available as a preview ([Linux](#linux-preview), [macOS](#macos-preview)).
 
 ## Commands
 
@@ -28,6 +32,7 @@ The CLI uses the same core as the full UI package and exits after completing a c
 | `--backup-db` | Creates a database backup | Administrator |
 | `--repair-db` | Repairs the database or restores it from a backup | Administrator |
 | `--reset-db --yes` | Empties the history by recreating the database | Administrator |
+| `--save-settings <file> --expected-sha256 <hash>` | Replaces the settings with a checked file | Administrator |
 | `--install-task` | Creates the startup task | Administrator |
 | `--uninstall-task` | Removes the startup task and undoes the browser policies | Administrator |
 | `--install-service` | Installs the Windows service | Administrator |
@@ -107,11 +112,164 @@ restore and reset instead fail as long as the protection keeps the database open
 the service or task and retrying from an elevated terminal, and exits with code `1` instead of
 crashing.
 
+## Saving the settings
+
+`--save-settings <file> --expected-sha256 <hash>` replaces the settings that the CLI reads with the
+content of `<file>`. It serves the interfaces that cannot write the installed settings: on Linux
+and macOS they belong to root, and the interface will start the CLI asking for the password of an
+administrator. Before writing, the command:
+
+1. exits with code `5` without administrator privileges (root on Linux and macOS);
+2. rejects a symbolic link and a file larger than 1 MiB;
+3. checks that the file is valid JSON, with the `ParentalControl` object and values of the
+   expected types, as the protection reads them: otherwise it exits with code `2`;
+4. compares the SHA-256 of the current settings with `<hash>`, empty when the file does not exist:
+   if they changed after the interface read them, it exits with code `3` and writes nothing.
+
+It then saves like the interface does: a backup copy named with date and time (the ten newest are
+kept) and an atomic replacement of the file, readable by every user (`0644`) on Linux and macOS.
+The messages never quote the content of the received file. The running protection applies the new
+settings within a few seconds.
+
+## Linux (preview)
+
+The CLI for Linux is not published in the releases yet: it is a preview for Ubuntu 22.04 and
+later, Debian 13 and Fedora 43 and later, on x64 and arm64. PowerShell 7 builds it:
+
+```powershell
+./scripts/build-release.ps1 -Tag v2.1.0 -Runtime linux-x64   # or linux-arm64
+```
+
+The script downloads nfpm, checks its SHA-256 and writes to `release/linux-x64/assets` the archive
+`ParentalControl-CLI-<tag>-linux-x64.tar.gz` (the executable, the SQLite library, the settings and
+the license), the package `parentalcontrol-cli_<version>-1_amd64.deb` for Ubuntu and Debian and
+the package `parentalcontrol-cli-<version>-1.x86_64.rpm` for Fedora (`arm64` and `aarch64` on
+arm64).
+
+The package installs the program in `/opt/parentalcontrol`, the `parentalcontrol` command, the
+systemd unit and the settings in `/etc/parentalcontrol/appsettings.json`, but it does not turn the
+protection on: as on Windows, the parents do.
+
+```bash
+sudo apt install ./parentalcontrol-cli_2.1.0-1_amd64.deb    # Ubuntu and Debian
+sudo dnf install ./parentalcontrol-cli-2.1.0-1.x86_64.rpm   # Fedora
+sudo parentalcontrol --install-service
+```
+
+From the archive, unpacked without privileges:
+
+```bash
+tar -xzf ParentalControl-CLI-v2.1.0-linux-x64.tar.gz
+sudo ./ParentalControl-CLI-v2.1.0-linux-x64/ParentalControl --install-service
+```
+
+`--install-service`, like `--install-task`, which does the same on Linux:
+
+1. copies the program to `/opt/parentalcontrol`, which only root can write, and the settings to
+   `/etc/parentalcontrol` when they are missing, readable by everyone (`0644`); installed from the
+   archive, it adds the `parentalcontrol` command to `/usr/local/bin`;
+2. registers and starts the `parentalcontrol.service` unit, which starts with the computer and
+   again when it stops;
+3. loads the `inet parentalcontrol` table of nftables: the DNS requests (port 53) of every account
+   but root go to the filter, listening on `127.0.0.1:5300` (`Tracking.DnsPort`), and DNS over TLS
+   (port 853) is refused; the service loads the table again at every start;
+4. turns off the secure DNS of the browsers through their system policies: Chrome, Chromium, also
+   as a snap, Edge, Brave, Vivaldi and Firefox, also as a Flatpak; Opera and the Chromium browsers
+   of Flatpak have no such policies, and `status.json` lists them;
+5. checks that the filter answers within 30 seconds; otherwise it exits with code `1` and names
+   the log to read.
+
+`--uninstall-service` (or `--uninstall-task`) stops and disables the unit and removes the table of
+nftables, the browser policies and the lines of `/etc/hosts`: the program, the command, the
+settings and the history stay. Removing the package runs `--uninstall-service` first:
+`sudo apt remove parentalcontrol-cli` keeps the settings and the history,
+`sudo apt purge parentalcontrol-cli` deletes them with the downloaded lists and
+`sudo dnf remove parentalcontrol-cli` keeps the history and sets the changed settings aside as
+`appsettings.json.rpmsave`. An update of the package keeps the settings and restarts a running
+protection with the new program.
+
+| What | Where |
+|---|---|
+| Program | `/opt/parentalcontrol/ParentalControl` |
+| Settings | `/etc/parentalcontrol/appsettings.json` |
+| Status, history and backups | `/var/lib/parentalcontrol` |
+| Downloaded lists | `/var/cache/parentalcontrol/lists` |
+| Log | `journalctl -u parentalcontrol.service` |
+
+The other commands work as on Windows, with `sudo` instead of an administrator terminal: the
+history and the settings belong to root. `--repair-db` and `--reset-db` stop the protection for
+the time of the operation and then start it again.
+
+## macOS (preview)
+
+The CLI for macOS is not published in the releases yet: it is a preview for macOS 15 and later, on
+Apple silicon (arm64) and Intel (x64) Macs. PowerShell 7 builds it on a Mac, because `codesign`
+signs the program and the SQLite library with an ad hoc signature, without a certificate, as Apple
+silicon requires of every program:
+
+```powershell
+./scripts/build-release.ps1 -Tag v2.1.0 -Runtime osx-arm64   # or osx-x64
+```
+
+The script writes the archive `ParentalControl-CLI-<tag>-macos-arm64.tar.gz` to
+`release/osx-arm64/assets` (executable, SQLite library, settings and license; `macos-x64` for
+Intel Macs). Apple has not notarized the program: an archive downloaded with a browser is
+quarantined and macOS can block the program extracted from it, so remove the attribute before
+extracting it (an archive downloaded with `curl` has none):
+
+```bash
+xattr -d com.apple.quarantine ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz
+tar -xzf ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz
+sudo ./ParentalControl-CLI-v2.1.0-macos-arm64/ParentalControl --install-service
+```
+
+`--install-service`, like `--install-task`, which does the same on macOS:
+
+1. copies the program and the SQLite library to `/Library/Application Support/ParentalControl`,
+   where only root can write, and the settings if they are missing, readable by everyone
+   (`0644`); it adds the `parentalcontrol` command to `/usr/local/bin`;
+2. registers and starts the launchd daemon `io.github.morettit.parentalcontrol`, which starts with
+   the computer and again if it stops;
+3. notes the DNS servers of every network service, disabled ones included, and replaces them with
+   `127.0.0.1`: the filter listens on port 53 (`Tracking.DnsPort`), the only one macOS can use;
+   the daemon checks again every minute, for services added later, such as an iPhone or a USB
+   adapter, and for those changed by hand. Unlike on Linux, DNS over TLS is not refused: the
+   `bypass` category blocks the names of the known services;
+4. turns off the secure DNS of Firefox through its system preferences and prepares the
+   `ParentalControl-Browsers.mobileconfig` profile, which turns it off in Chrome, Edge, Chromium,
+   Brave and Vivaldi. macOS does not let a program install a profile: a parent opens it with
+   `open "/Library/Application Support/ParentalControl/ParentalControl-Browsers.mobileconfig"` and
+   approves it once in System Settings > General > Device Management; until then, `status.json`
+   lists these browsers among the unmanaged ones, with Opera;
+5. checks that the filter answers within 30 seconds; otherwise it exits with code `1` and names
+   the log to read.
+
+Only the account in front of the screen counts: with fast user switching the other accounts stay
+signed in, in the background, and do not count, so `AnySession` works as `ActiveSession`.
+
+`--uninstall-service` (or `--uninstall-task`) stops and removes the daemon, gives every network
+service its DNS servers back, or those of DHCP, restores the preferences of Firefox and removes
+the prepared profile and the entries of `/etc/hosts`: the program, the command, the settings and
+the history stay. An approved profile stays until a parent removes it in System Settings >
+General > Device Management, as the command reminds.
+
+| What | Where |
+|---|---|
+| Program, settings and status | `/Library/Application Support/ParentalControl` |
+| History and backups, reserved to root and the admin group | `data` and `backups` in the same folder |
+| Downloaded lists | `lists` in the same folder |
+| Daemon | `/Library/LaunchDaemons/io.github.morettit.parentalcontrol.plist` |
+| Log | `/Library/Logs/ParentalControl/service.log`, which the daemon rotates itself (five files of 1 MB); `output.log` keeps the errors of the start |
+
+The other commands work as on Linux, with `sudo`. `--repair-db` and `--reset-db` stop the
+protection for the time of the operation and then start it again.
+
 ## Output and exit codes
 
 - `0`: success;
 - `1`: operation failed;
 - `2`: missing confirmation or invalid input;
+- `3`: settings changed after they were read (`--save-settings`);
 - `5`: administrator privilege required.
 
 ## Examples

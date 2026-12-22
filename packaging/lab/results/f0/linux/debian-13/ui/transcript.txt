@@ -1,0 +1,167 @@
+$ atspi_dump.py apps
+applications: ['ParentalControl']
+$ atspi_dump.py tree ParentalControl
+application "ParentalControl"
+  frame "ParentalControl"
+    panel "WindowChrome"
+    panel "Panel"
+      panel "Border"
+      panel "Border"
+      panel "Panel"
+      panel "VisualLayerManager"
+        panel "ContentPresenter"
+          panel "Grid"
+            panel "Border"
+              panel "Grid"
+                label "ParentalControl"
+                panel "StackPanel"
+                  label "Tema"
+                  combo box "Tema" [focusable]
+                    panel "DataValidationErrors"
+                      panel "DockPanel"
+                        panel "ContentPresenter"
+                          panel "Grid"
+                            panel "Border"
+                            panel "ContentControl"
+                              panel "ContentPresenter"
+                                label "Come Windows"
+                            panel "PathIcon"
+                              panel "Border"
+                                panel "Viewbox"
+                                  panel "ViewboxContainer"
+                                    panel "Path"
+                            unknown "Popup"
+                  label "Lingua"
+                  combo box "Lingua" [focusable]
+                    panel "DataValidationErrors"
+                      panel "DockPanel"
+                        panel "ContentPresenter"
+                          panel "Grid"
+                            panel "Border"
+                            panel "ContentControl"
+                              panel "ContentPresenter"
+                                label "Italiano"
+                            panel "PathIcon"
+                              panel "Border"
+                                panel "Viewbox"
+                                  panel "ViewboxContainer"
+                                    panel "Path"
+                            unknown "Popup"
+            panel "Border"
+              list "Navigazione"
+                list item "Panoramica" [focusable]
+                  panel "ContentPresenter"
+                    label "Panoramica"
+                list item "Protezione" [focusable]
+                  panel "ContentPresenter"
+                    label "Protezione"
+                list item "Cronologia" [focusable]
+                  panel "ContentPresenter"
+                    label "Cronologia"
+                list item "Impostazioni" [focusable]
+                  panel "ContentPresenter"
+                    label "Impostazioni"
+            scroll pane "ScrollViewer"
+              panel "Grid"
+                panel "ScrollContentPresenter"
+                  panel "StackPanel"
+                    panel "Border"
+                      panel "Grid"
+                        panel "Border"
+                          panel "Panel"
+                            panel "PathIcon"
+                              panel "Border"
+                                panel "Viewbox"
+                                  panel "ViewboxContainer"
+                                    panel "Path"
+                        panel "StackPanel"
+                          label "Questo computer è protetto"
+                          label "Categorie: 5 di 8 attive"
+                        panel "WrapPanel"
+                          button "Aggiorna" [focusable]
+                            panel "ContentPresenter"
+                              panel "AccessText"
+                          button "Disattiva" [focusable]
+                            panel "ContentPresenter"
+                              panel "AccessText"
+                    panel "Border"
+                      panel "StackPanel"
+                        panel "DockPanel"
+                          button "Vedi tutta la cronologia" [focusable]
+                            panel "ContentPresenter"
+                              panel "AccessText"
+                          label "Attività degli ultimi 7 giorni"
+                        panel "Grid"
+                          panel "StackPanel"
+                            label "Bloccati oggi"
+                            label "12"
+                          panel "StackPanel"
+                            label "Bloccati in 7 giorni"
+                            label "87"
+                          panel "StackPanel"
+                            label "Categoria più bloccata"
+                            label "Gioco d'azzardo"
+                            label "41 blocchi"
+                        panel "Rectangle"
+                        label "Ultimi siti bloccati"
+                        list "ItemsControl"
+                          panel "Border"
+                            panel "ItemsPresenter"
+                              panel "StackPanel"
+                                panel "ContentPresenter"
+                                  panel "Border"
+                                    panel "Grid"
+                                      label "10:24"
+                                      label "casino.example.com"
+                                      panel "Border"
+                                        label "Gioco d'azzardo"
+                                panel "ContentPresenter"
+                                  panel "Border"
+                                    panel "Grid"
+                                      label "09:58"
+                                      label "phishing.example.net"
+                                      panel "Border"
+                                        label "Siti pericolosi"
+                                panel "ContentPresenter"
+                                  panel "Border"
+                                    panel "Grid"
+                                      label "21:12"
+                                      label "social.example.org"
+                                      panel "Border"
+                                        label "Social network"
+                        button "Blocca un sito" [focusable]
+                          panel "ContentPresenter"
+                            panel "AccessText"
+                panel "Panel"
+focusable elements: 10; focusable without a name: 0 
+Tab 1: focus: combo box "Tema"
+Tab 2: focus: combo box "Lingua"
+Tab 3: focus: list item "Panoramica"
+Tab 4: focus: button "Aggiorna"
+Tab 5: focus: button "Disattiva"
+Orca, what it would say:
+'Screen reader on.'
+'ParentalControl frame'
+'tab'
+'Tema combo box Tema.'
+'tab'
+'Lingua combo box Lingua.'
+'tab'
+'Border'
+'Navigazione List with 4 items'
+'Panoramica.'
+'Ctrl+1.'
+'Ctrl+1'
+'tab'
+'ScrollContentPresenter Questo computer è protetto Categorie: 5 di 8 attive Attività degli ultimi 7 giorni Bloccati in 7 giorni Categoria più bloccata Ultimi siti bloccati panel'
+'StackPanel Questo computer è protetto Categorie: 5 di 8 attive Attività degli ultimi 7 giorni Bloccati in 7 giorni Categoria più bloccata Ultimi siti bloccati panel'
+'Border Questo computer è protetto Categorie: 5 di 8 attive panel'
+'Grid Questo computer è protetto Categorie: 5 di 8 attive panel'
+'WrapPanel panel'
+'Aggiorna button.'
+'F5.'
+'F5'
+'tab'
+'Disattiva button.'
+'Screen reader off.'
+summary: 11 pass, 1 fail

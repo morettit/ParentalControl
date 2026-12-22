@@ -10,20 +10,12 @@
   <ItemGroup>
     <ProjectReference Include="..\Configuration\ParentalControl.Configuration.csproj" />
     <ProjectReference Include="..\Management\ParentalControl.Management.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.0" />
+    <!-- The view model, the texts and their Localization\Locales files. -->
+    <ProjectReference Include="..\UI.Core\ParentalControl.UI.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\appsettings.json" Link="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <EmbeddedResource Include="..\..\appsettings.json" LogicalName="ParentalControl.UI.WPF.appsettings.json" />
-    <None Include="Localization\Locales\*.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <TargetPath>Localization\Locales\%(Filename)%(Extension)</TargetPath>
     </None>
   </ItemGroup>
   <ItemGroup>

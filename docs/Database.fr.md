@@ -83,6 +83,9 @@ l'installation est `C:\Program Files\ParentalControl\appsettings.json`.
 | `FlushIntervalSeconds` | `30` | Intervalle d'écriture, limité entre 5 et 3600 secondes |
 | `RetentionMaintenanceIntervalHours` | `24` | Intervalle de la conservation, au moins 1 heure |
 
+Les chemins par défaut sont intégrés à l'exécutable et n'apparaissent dans `appsettings.json`
+qu'une fois modifiés.
+
 Le chemin de la base ainsi que le dossier et le nombre de sauvegardes se modifient aussi dans
 **Paramètres > Avancé** de l'interface, qui n'accepte que des chemins absolus ; les intervalles,
 seulement dans le fichier. Les modifications s'appliquent sans redémarrer la protection. Si le

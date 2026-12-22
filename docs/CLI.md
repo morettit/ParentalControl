@@ -9,13 +9,17 @@
 - [Comandi di protezione](#comandi-di-protezione)
 - [Comandi del task e del servizio](#comandi-del-task-e-del-servizio)
 - [Comandi del database](#comandi-del-database)
+- [Salvare le impostazioni](#salvare-le-impostazioni)
+- [Linux (anteprima)](#linux-anteprima)
+- [macOS (anteprima)](#macos-anteprima)
 - [Output, codici e privilegi](#output-codici-e-privilegi)
 - [Esempi](#esempi)
 
 ## Panoramica
 
 Il pacchetto CLI usa lo stesso core del pacchetto full con UI WPF. Non apre una finestra desktop:
-ogni operazione viene eseguita dal terminale e termina con un codice di uscita.
+ogni operazione viene eseguita dal terminale e termina con un codice di uscita. Su Linux e macOS è
+disponibile in anteprima ([Linux](#linux-anteprima), [macOS](#macos-anteprima)).
 
 ## Comandi
 
@@ -29,6 +33,7 @@ ogni operazione viene eseguita dal terminale e termina con un codice di uscita.
 | `--backup-db` | Crea un backup del database | Amministratore |
 | `--repair-db` | Ripara il database o lo ripristina da un backup | Amministratore |
 | `--reset-db --yes` | Svuota la cronologia ricreando il database | Amministratore |
+| `--save-settings <file> --expected-sha256 <hash>` | Sostituisce le impostazioni con un file controllato | Amministratore |
 | `--install-task` | Crea il task all'avvio come SYSTEM | Amministratore |
 | `--uninstall-task` | Rimuove il task e annulla i criteri dei browser | Amministratore |
 | `--install-service` | Installa il servizio Windows | Amministratore |
@@ -114,6 +119,158 @@ tiene aperto il database. In caso di errore (database in uso o permessi insuffic
 scrive il motivo su stderr, suggerisce di fermare il servizio o il task e di riprovare da un
 terminale elevato, e termina con codice `1` senza interrompersi con un'eccezione.
 
+## Salvare le impostazioni
+
+`--save-settings <file> --expected-sha256 <hash>` sostituisce le impostazioni lette dalla CLI con
+il contenuto di `<file>`. Serve alle interfacce che non possono scrivere le impostazioni
+installate: su Linux e macOS appartengono a root, e l'interfaccia avvierà la CLI chiedendo la
+password di un amministratore. Prima di scrivere, il comando:
+
+1. termina con codice `5` senza i privilegi di amministratore (root su Linux e macOS);
+2. rifiuta un collegamento simbolico e un file oltre 1 MiB;
+3. controlla che il file sia JSON valido, con l'oggetto `ParentalControl` e valori dei tipi
+   attesi, come li legge la protezione: altrimenti termina con codice `2`;
+4. confronta lo SHA-256 delle impostazioni attuali con `<hash>`, vuoto se il file non esiste: se
+   sono cambiate dopo che l'interfaccia le ha lette termina con codice `3` e non scrive nulla.
+
+Poi salva come l'interfaccia: una copia di backup con data e ora (restano le dieci più recenti) e
+la sostituzione atomica del file, leggibile da tutti gli utenti (`0644`) su Linux e macOS. I
+messaggi non riportano mai il contenuto del file ricevuto. La protezione in esecuzione applica le
+nuove impostazioni entro pochi secondi.
+
+## Linux (anteprima)
+
+La CLI per Linux non è ancora pubblicata nelle release: è in anteprima per Ubuntu 22.04 e
+successive, Debian 13 e Fedora 43 e successive, su x64 e arm64. La produce PowerShell 7:
+
+```powershell
+./scripts/build-release.ps1 -Tag v2.1.0 -Runtime linux-x64   # oppure linux-arm64
+```
+
+Lo script scarica nfpm, ne verifica lo SHA-256 e scrive in `release/linux-x64/assets` l'archivio
+`ParentalControl-CLI-<tag>-linux-x64.tar.gz` (eseguibile, libreria SQLite, impostazioni e
+licenza), il pacchetto `parentalcontrol-cli_<versione>-1_amd64.deb` per Ubuntu e Debian e il
+pacchetto `parentalcontrol-cli-<versione>-1.x86_64.rpm` per Fedora (`arm64` e `aarch64` su arm64).
+
+Il pacchetto installa il programma in `/opt/parentalcontrol`, il comando `parentalcontrol`,
+l'unità systemd e le impostazioni in `/etc/parentalcontrol/appsettings.json`, ma non attiva la
+protezione: come su Windows, la attivano i genitori.
+
+```bash
+sudo apt install ./parentalcontrol-cli_2.1.0-1_amd64.deb    # Ubuntu e Debian
+sudo dnf install ./parentalcontrol-cli-2.1.0-1.x86_64.rpm   # Fedora
+sudo parentalcontrol --install-service
+```
+
+Dall'archivio, estratto senza privilegi:
+
+```bash
+tar -xzf ParentalControl-CLI-v2.1.0-linux-x64.tar.gz
+sudo ./ParentalControl-CLI-v2.1.0-linux-x64/ParentalControl --install-service
+```
+
+`--install-service`, come `--install-task`, che su Linux fa lo stesso:
+
+1. copia il programma in `/opt/parentalcontrol`, dove solo root può scrivere, e le impostazioni in
+   `/etc/parentalcontrol` se mancano, leggibili da tutti (`0644`); installato dall'archivio,
+   aggiunge il comando `parentalcontrol` in `/usr/local/bin`;
+2. registra e avvia l'unità `parentalcontrol.service`, che parte con il computer e riparte se si
+   ferma;
+3. carica la tabella `inet parentalcontrol` di nftables: le richieste DNS (porta 53) di ogni
+   account tranne root vanno al filtro, in ascolto su `127.0.0.1:5300` (`Tracking.DnsPort`), e il
+   DNS su TLS (porta 853) è rifiutato; il servizio ricarica la tabella a ogni avvio;
+4. disattiva il DNS sicuro dei browser con i loro criteri di sistema: Chrome, Chromium, anche come
+   snap, Edge, Brave, Vivaldi e Firefox, anche come Flatpak; Opera e i browser Chromium di Flatpak
+   non hanno questi criteri, e `status.json` li elenca;
+5. controlla che il filtro risponda entro 30 secondi; altrimenti termina con codice `1` e indica
+   il registro da consultare.
+
+`--uninstall-service` (o `--uninstall-task`) ferma e disattiva l'unità e rimuove la tabella di
+nftables, i criteri dei browser e le righe di `/etc/hosts`: programma, comando, impostazioni e
+cronologia restano. La rimozione del pacchetto esegue prima `--uninstall-service`:
+`sudo apt remove parentalcontrol-cli` conserva impostazioni e cronologia,
+`sudo apt purge parentalcontrol-cli` le elimina insieme agli elenchi scaricati e
+`sudo dnf remove parentalcontrol-cli` conserva la cronologia e mette da parte le impostazioni
+modificate in `appsettings.json.rpmsave`. Un aggiornamento del pacchetto conserva le impostazioni
+e riavvia con il nuovo programma la protezione attiva.
+
+| Cosa | Dove |
+|---|---|
+| Programma | `/opt/parentalcontrol/ParentalControl` |
+| Impostazioni | `/etc/parentalcontrol/appsettings.json` |
+| Stato, cronologia e backup | `/var/lib/parentalcontrol` |
+| Elenchi scaricati | `/var/cache/parentalcontrol/lists` |
+| Registro | `journalctl -u parentalcontrol.service` |
+
+Gli altri comandi funzionano come su Windows, con `sudo` al posto di un terminale da
+amministratore: cronologia e impostazioni appartengono a root. `--repair-db` e `--reset-db`
+fermano la protezione per il tempo dell'operazione e poi la riavviano.
+
+## macOS (anteprima)
+
+La CLI per macOS non è ancora pubblicata nelle release: è in anteprima per macOS 15 e successivi,
+sui Mac Apple Silicon (arm64) e Intel (x64). La produce PowerShell 7 su un Mac, perché `codesign`
+firma il programma e la libreria SQLite con una firma ad hoc, senza certificato, come Apple
+Silicon richiede a ogni programma:
+
+```powershell
+./scripts/build-release.ps1 -Tag v2.1.0 -Runtime osx-arm64   # oppure osx-x64
+```
+
+Lo script scrive in `release/osx-arm64/assets` l'archivio
+`ParentalControl-CLI-<tag>-macos-arm64.tar.gz` (eseguibile, libreria SQLite, impostazioni e
+licenza; `macos-x64` per i Mac Intel). Il programma non è notarizzato da Apple: un archivio
+scaricato con un browser è in quarantena e macOS può bloccare il programma che se ne estrae,
+quindi conviene togliere l'attributo prima di estrarlo (un archivio scaricato con `curl` non ce
+l'ha):
+
+```bash
+xattr -d com.apple.quarantine ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz
+tar -xzf ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz
+sudo ./ParentalControl-CLI-v2.1.0-macos-arm64/ParentalControl --install-service
+```
+
+`--install-service`, come `--install-task`, che su macOS fa lo stesso:
+
+1. copia il programma e la libreria SQLite in `/Library/Application Support/ParentalControl`,
+   dove solo root può scrivere, e le impostazioni se mancano, leggibili da tutti (`0644`); aggiunge
+   il comando `parentalcontrol` in `/usr/local/bin`;
+2. registra e avvia il demone launchd `io.github.morettit.parentalcontrol`, che parte con il
+   computer e riparte se si ferma;
+3. annota i server DNS di ogni servizio di rete, anche di quelli disattivati, e li sostituisce con
+   `127.0.0.1`: il filtro ascolta sulla porta 53 (`Tracking.DnsPort`), l'unica che macOS sa usare;
+   il demone ricontrolla ogni minuto, per i servizi aggiunti dopo, come un iPhone o un adattatore
+   USB, e per quelli cambiati a mano. A differenza di Linux, il DNS su TLS non viene rifiutato: la
+   categoria `bypass` blocca i nomi dei servizi noti;
+4. disattiva il DNS sicuro di Firefox con le sue preferenze di sistema e prepara il profilo
+   `ParentalControl-Browsers.mobileconfig`, che lo disattiva in Chrome, Edge, Chromium, Brave e
+   Vivaldi. macOS non lascia installare un profilo a un programma: un genitore lo apre con
+   `open "/Library/Application Support/ParentalControl/ParentalControl-Browsers.mobileconfig"` e
+   lo approva una volta in Impostazioni di Sistema > Generali > Gestione dispositivi; finché manca,
+   `status.json` elenca questi browser tra quelli non gestiti, con Opera;
+5. controlla che il filtro risponda entro 30 secondi; altrimenti termina con codice `1` e indica
+   il registro da consultare.
+
+Conta solo l'account davanti allo schermo: con il cambio rapido utente gli altri account restano
+collegati in secondo piano e non contano, quindi `AnySession` vale come `ActiveSession`.
+
+`--uninstall-service` (o `--uninstall-task`) ferma e rimuove il demone, restituisce a ogni
+servizio di rete i suoi server DNS, o quelli del DHCP, ripristina le preferenze di Firefox e toglie
+il profilo preparato e le righe di `/etc/hosts`: programma, comando, impostazioni e cronologia
+restano. Un profilo già approvato resta finché un genitore non lo rimuove in Impostazioni di
+Sistema > Generali > Gestione dispositivi, come ricorda il comando.
+
+| Cosa | Dove |
+|---|---|
+| Programma, impostazioni e stato | `/Library/Application Support/ParentalControl` |
+| Cronologia e backup, riservati a root e al gruppo admin | `data` e `backups` nella stessa cartella |
+| Elenchi scaricati | `lists` nella stessa cartella |
+| Demone | `/Library/LaunchDaemons/io.github.morettit.parentalcontrol.plist` |
+| Registro | `/Library/Logs/ParentalControl/service.log`, che il demone ruota da sé (cinque file da 1 MB); `output.log` raccoglie gli errori dell'avvio |
+
+Gli altri comandi funzionano come su Linux, con `sudo`. `--repair-db` e `--reset-db` fermano la
+protezione per il tempo dell'operazione e poi la riavviano.
+
 ## Output, codici e privilegi
 
 - `--status` e i comandi manutenzione restituiscono JSON o testo leggibile;
@@ -121,6 +278,7 @@ terminale elevato, e termina con codice `1` senza interrompersi con un'eccezione
 - `0`: successo;
 - `1`: operazione fallita;
 - `2`: conferma mancante o input non valido;
+- `3`: impostazioni cambiate dopo la lettura (`--save-settings`);
 - `5`: privilegi amministratore richiesti.
 
 ## Esempi
@@ -142,6 +300,7 @@ terminale elevato, e termina con codice `1` senza interrompersi con un'eccezione
 --backup-db
 --repair-db
 --reset-db --yes
+--save-settings <file> --expected-sha256 <hash>
 --install-task
 --uninstall-task
 --install-service

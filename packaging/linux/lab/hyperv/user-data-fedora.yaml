@@ -1,0 +1,61 @@
+#cloud-config
+# Fedora Workstation of the phase 2 lab (M29), built by New-LabVm.ps1 from the cloud image of
+# Fedora 44: the Workstation environment (GNOME with GDM, NetworkManager with systemd-resolved,
+# Firefox), dnsmasq for NetworkManager, Google Chrome and the Firefox of Flathub. pclab administers
+# the VM over SSH; the child (labkid, standard account) signs in to GNOME by itself and the parent
+# (labparent, administrator) on tty3, both on seat0: switching the console switches the person at
+# the computer.
+hostname: "@HOSTNAME@"
+users:
+  - name: pclab
+    gecos: Lab automation
+    groups: [wheel]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - "@SSH_KEY@"
+  - name: labparent
+    gecos: Parent
+    groups: [wheel]
+    shell: /bin/bash
+    lock_passwd: true
+  - name: labkid
+    gecos: Child
+    shell: /bin/bash
+    lock_passwd: true
+packages:
+  - hyperv-daemons
+  - bind-utils
+  - python3
+  - curl
+write_files:
+  - path: /etc/systemd/system/getty@tty3.service.d/autologin.conf
+    content: |
+      [Service]
+      ExecStart=
+      ExecStart=-/sbin/agetty --autologin labparent --noclear %I $TERM
+  - path: /usr/local/sbin/pclab-desktop
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      # The desktop and the browsers, after the packages of cloud-init; the VM restarts into GNOME.
+      set -eux
+      systemctl enable --now hypervkvpd.service || true
+      dnf -y install @workstation-product-environment dnsmasq flatpak
+      mkdir -p /etc/gdm
+      printf '[daemon]\nAutomaticLoginEnable=True\nAutomaticLogin=labkid\n' > /etc/gdm/custom.conf
+      systemctl enable getty@tty3.service
+      systemctl set-default graphical.target
+      # The browsers come from stores outside the distribution: one that is slow or missing is
+      # skipped, and the test checks only the browsers it finds.
+      optional() { timeout 1200 "$@" || echo "skipped after an error or 20 minutes: $*"; }
+      optional dnf -y install https://dl.google.com/linux/direct/google-chrome-stable_current_x86_64.rpm
+      optional flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      optional flatpak install -y --noninteractive flathub org.mozilla.firefox
+runcmd:
+  - [/usr/local/sbin/pclab-desktop]
+power_state:
+  mode: reboot
+  message: The desktop of the lab is ready
+  timeout: 60

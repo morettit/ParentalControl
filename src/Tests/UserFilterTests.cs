@@ -1,12 +1,10 @@
 using System.ComponentModel;
-using System.Diagnostics;
-using System.Security.Principal;
 using Microsoft.Extensions.Logging.Abstractions;
 using ParentalControl.Application;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
+using ParentalControl.Platform;
 using ParentalControl.Tracking;
-using ParentalControl.Windows;
 
 namespace ParentalControl.Tests;
 
@@ -15,8 +13,8 @@ public sealed class UserFilterTests
     private const string ParentSid = "S-1-5-21-100-200-300-1001";
     private const string ChildSid = "S-1-5-21-100-200-300-1002";
 
-    private static readonly UserSession Parent = new(1, ParentSid, "Mamma", IsActive: true, IsConsole: true);
-    private static readonly UserSession Child = new(2, ChildSid, "Marco", IsActive: true, IsConsole: false);
+    private static readonly UserSession Parent = new("1", ParentSid, "Mamma", IsActive: true, IsConsole: true);
+    private static readonly UserSession Child = new("2", ChildSid, "Marco", IsActive: true, IsConsole: false);
 
     [Fact]
     public void Policy_FiltersEveryAccountWithoutExemptUsers()
@@ -411,23 +409,6 @@ public sealed class UserFilterTests
         Assert.Equal(4, flushes);
     }
 
-    [Fact]
-    public void WindowsSessions_ListTheSessionOfThisProcess()
-    {
-        var sessionId = Process.GetCurrentProcess().SessionId;
-
-        Assert.Contains(WindowsUserSessions.EnumerateSessions(), session => session.SessionId == sessionId);
-        var current = new WindowsUserSessions()
-            .GetSessions()
-            .SingleOrDefault(session => session.SessionId == sessionId);
-        // Under a service account (session 0) the session has no user and is not listed.
-        if (current is not null &&
-            string.Equals(current.UserName, Environment.UserName, StringComparison.OrdinalIgnoreCase))
-        {
-            Assert.Equal(WindowsIdentity.GetCurrent().User?.Value, current.UserSid);
-        }
-    }
-
     private static UserFilterOptions ExemptParent(UserFilterMode mode)
     {
         return new UserFilterOptions
@@ -470,7 +451,7 @@ public sealed class UserFilterTests
             settings,
             tracking,
             sessions,
-            flushDnsCache)
+            new TestDnsCache(flushDnsCache))
         {
             Interval = TimeSpan.FromMilliseconds(20)
         };

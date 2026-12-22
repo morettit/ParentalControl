@@ -1,8 +1,9 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using ParentalControl.Blocklists;
 using ParentalControl.Configuration;
+using ParentalControl.Management;
+using ParentalControl.Platform;
 using ParentalControl.Tracking;
-using ParentalControl.Windows;
 
 namespace ParentalControl.Tests;
 
@@ -89,22 +90,34 @@ public sealed class CoverageExpansionTests
     [Fact]
     public async Task ProcessRunner_TryRunIgnoresFailingCommands()
     {
+        var (shell, exitSeven) = OperatingSystem.IsWindows()
+            ? ("cmd.exe", "/c exit 7")
+            : ("/bin/sh", "-c \"exit 7\"");
+
         var exception = await Record.ExceptionAsync(() =>
-            ProcessRunner.TryRunAsync("cmd.exe", "/c exit 7"));
+            ProcessRunner.TryRunAsync(shell, exitSeven));
 
         Assert.Null(exception);
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            ProcessRunner.RunAsync("cmd.exe", "/c exit 7"));
+            ProcessRunner.RunAsync(shell, exitSeven));
         Assert.Contains("code 7", failure.Message);
+        // The same command with its arguments given one by one, as the tools of Linux and macOS get them.
+        var listed = await ProcessRunner.ExecuteAsync(
+            shell,
+            OperatingSystem.IsWindows() ? ["/c", "exit 7"] : ["-c", "exit 7"]);
+        Assert.Equal(7, listed.ExitCode);
     }
 
     [Fact]
     public async Task ProcessRunner_ReadsLargeStandardErrorWithoutDeadlocking()
     {
-        var output = await ProcessRunner
-            .RunAsync(
-                "cmd.exe",
-                "/c (for /L %i in (1,1,3000) do @echo stderr-line-%i 1>&2) & echo done")
+        var output = await (OperatingSystem.IsWindows()
+                ? ProcessRunner.RunAsync(
+                    "cmd.exe",
+                    "/c (for /L %i in (1,1,3000) do @echo stderr-line-%i 1>&2) & echo done")
+                : ProcessRunner.RunAsync(
+                    "/bin/sh",
+                    ["-c", "i=1; while [ $i -le 3000 ]; do echo stderr-line-$i 1>&2; i=$((i + 1)); done; echo done"]))
             .WaitAsync(TimeSpan.FromSeconds(30));
 
         Assert.Contains("done", output);

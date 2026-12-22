@@ -79,6 +79,9 @@ The keys are in `ParentalControl` > `Tracking` of `appsettings.json`, which afte
 | `FlushIntervalSeconds` | `30` | Write interval, limited to 5–3600 seconds |
 | `RetentionMaintenanceIntervalHours` | `24` | Retention interval, at least 1 hour |
 
+The default paths are built into the executable and do not appear in `appsettings.json` until
+they are changed.
+
 The database path and the backup folder and count can also be changed from **Settings > Advanced**
 in the interface, which accepts only absolute paths; the intervals only in the file. Changes apply
 without restarting the protection. When the path, the backup folder or the backup count changes,
