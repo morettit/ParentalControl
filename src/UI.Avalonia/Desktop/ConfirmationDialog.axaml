@@ -4,6 +4,7 @@
         Width="480"
         SizeToContent="Height"
         CanResize="False"
+        CanMinimize="False"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         Background="{DynamicResource SurfaceBrush}">
