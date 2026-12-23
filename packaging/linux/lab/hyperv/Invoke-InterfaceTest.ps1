@@ -10,8 +10,9 @@ Restores the checkpoint "clean" of the VM built by New-LabVm.ps1 and starts it w
 published interface next to it and the polkit action, gives the administrators a password made
 for this run only and opens the interface in the GNOME session of the child. Then, as a parent at
 the computer of the child would:
-1. presses "Attiva la protezione" and closes the dialog of polkit with Escape: nothing changes,
-   and the interface says so;
+1. presses "Attiva la protezione": while the dialog of polkit is open, the state panel says that the
+   protection is being turned on and asks to authenticate; closes the dialog with Escape: nothing
+   changes, and the interface says so;
 2. presses it again and types the password: the CLI installs the protection as root;
 3. within the five minutes of auth_admin_keep, with no other dialog: turns on a category and
    saves, so the CLI writes the settings of root and the protection applies them; then presses
@@ -81,10 +82,11 @@ Send-LabVmKey $Name 27
 Start-Sleep -Seconds 3
 Save-Screen "1-interface.png"
 
-# 1. The dialog closed with Escape.
+# 1. The dialog closed with Escape; behind it the state panel shows the wait (F9 of D13).
 Invoke-Step "press 'Attiva la protezione'"
 Start-Sleep -Seconds 5
 Save-Screen "2-polkit-dialog.png"
+Invoke-Step "says 'autenticati come amministratore per continuare'"
 Send-LabVmKey $Name 27
 Invoke-Step "says 'Autenticazione annullata'"
 Invoke-Step "expect not-installed 3"

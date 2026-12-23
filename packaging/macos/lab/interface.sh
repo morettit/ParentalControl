@@ -48,11 +48,11 @@ AX="$(capture run_with_timeout 120 osascript "$LAB/ax_dump.applescript" "$APP_PI
 printf '%s\n' "$AX" > "$DIR/ax-tree.txt"
 record macos_ax_elements INFO "$(printf '%s\n' "$AX" | grep -c '^AX') elements in the window"
 MISSING=""
-for expected in Lingua Panoramica Protezione Cronologia Impostazioni; do
+for expected in Lingua Guida Panoramica Protezione Utenti Cronologia Impostazioni; do
     printf '%s\n' "$AX" | grep -v -e '^focus' -e '^AXStaticText' | grep -qw -- "$expected" || MISSING="$MISSING $expected"
 done
 if [ -z "$MISSING" ]; then
-    record macos_ax_named_controls PASS "Lingua and the four pages have a name"
+    record macos_ax_named_controls PASS "Lingua, Guida and the five pages have a name"
 else
     record macos_ax_named_controls FAIL "no name for:$MISSING"
 fi
@@ -61,15 +61,17 @@ RAW="$(printf '%s\n' "$AX" | grep -c 'ParentalControl\.UI\.')"
 if [ "$RAW" -eq 0 ]; then record macos_ax_no_class_names PASS "no entry read as a class"; else record macos_ax_no_class_names FAIL "$RAW entries read as a class"; fi
 NOISE="$(printf '%s\n' "$AX" | grep -cE '^AXGroup \| (WindowChrome|Panel|Border|Grid|StackPanel|DockPanel|WrapPanel|ContentControl|ContentPresenter|ScrollContentPresenter|VisualLayerManager|DataValidationErrors) ')"
 record macos_ax_layout_noise INFO "$NOISE groups named by their class (AvaloniaUI/Avalonia#22786)"
-# The application menu: the items of the system, without the "About Avalonia" that Avalonia adds
-# to an application with no menu of its own.
+# The application menu: the items of the system in the language of the interface, without the
+# English ones and the "About Avalonia" that Avalonia adds (A10).
 MENU="$(capture run_with_timeout 60 osascript -e "tell application \"System Events\" to get name of every menu item of menu 1 of menu bar item 2 of menu bar 1 of (first process whose unix id is $APP_PID)")"
 if [ -z "$MENU" ]; then
     record macos_app_menu FAIL "no application menu"
-elif printf '%s' "$MENU" | grep -q 'About Avalonia'; then
+elif printf '%s' "$MENU" | grep -qE 'About Avalonia|Hide Others|Show All|Quit'; then
     record macos_app_menu FAIL "$(oneline "$MENU")"
-else
+elif printf '%s' "$MENU" | grep -q 'Nascondi altre' && printf '%s' "$MENU" | grep -q 'Esci da ParentalControl'; then
     record macos_app_menu PASS "$(oneline "$MENU")"
+else
+    record macos_app_menu FAIL "$(oneline "$MENU")"
 fi
 FOCUS="$(printf '%s\n' "$AX" | grep '^focus' | sed 's/^focus [0-9]*: //' | tr '\n' ';')"
 if [ "$(printf '%s\n' "$AX" | grep '^focus' | grep -cE 'Lingua|Panoramica|Protezione|Cronologia|Impostazioni|Attiva')" -ge 3 ]; then
