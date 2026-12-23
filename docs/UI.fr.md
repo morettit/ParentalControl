@@ -11,6 +11,7 @@
 - [Langue](#langue)
 - [Thème](#thème)
 - [Clavier et accessibilité](#clavier-et-accessibilité)
+- [Linux et macOS](#linux-et-macos)
 - [Architecture](#architecture)
 - [Tests](#tests)
 
@@ -313,6 +314,36 @@ moins 3:1.
 - Dans les confirmations destructrices (désactivation, effacement de l'historique), le bouton par
   défaut est Annuler.
 
+## Linux et macOS
+
+Sous Linux et macOS, l'interface est `src/UI.Avalonia` : elle reproduit celle-ci avec Avalonia, sur
+le même view model, avec les mêmes pages, couleurs, thèmes, langues et raccourcis. Elle arrivera
+avec les paquets de la phase 5b du plan ; pour l'essayer : `dotnet run --project src/UI.Avalonia`.
+Seul ce qui dépend du système change :
+
+- la police est Inter, intégrée au programme, et les icônes sont des dessins au trait : Segoe UI
+  et ses glyphes n'existent que sous Windows ;
+- l'interface ne devient jamais root et ne redémarre jamais en tant qu'administrateur. Les
+  paramètres installés, qui appartiennent à root, restent modifiables et une barre prévient que
+  l'enregistrement demandera l'authentification d'un administrateur. **Enregistrer et appliquer**,
+  **Activer la protection**, **Désactiver** et la maintenance de l'historique lancent la CLI
+  située à côté de l'interface avec `pkexec` sous Linux, qui affiche la fenêtre de polkit, et avec
+  la fenêtre d'authentification de macOS ; fermer la fenêtre sans s'authentifier ne change rien.
+  Les paramètres d'une copie extraite de l'archive, qui appartiennent à l'utilisateur,
+  s'enregistrent sans authentification ;
+- les comptes sont ceux de `getent passwd` sous Linux et de `dscl` sous macOS, avec les SID
+  `S-1-22-1-<uid>` ; le compte qui utilise l'interface figure toujours dans la liste ;
+- seuls les comptes administrateurs peuvent lire l'historique
+  ([autorisations](Database.fr.md#linux-et-macos)) ;
+- les textes qui nomment Windows ont une variante pour Linux et macOS : par exemple le thème
+  **Comme le système** ou **Comme macOS** au lieu de **Comme Windows**.
+
+Avec Orca 46, les lecteurs d'écran lisent toute l'interface. Avec Orca 48 et 50, les listes
+déroulantes n'annoncent pas la valeur choisie, et Orca 51 ne lit pas les applications Avalonia : ce
+sont des limites d'Avalonia, signalées dans
+[AvaloniaUI/Avalonia#22251](https://github.com/AvaloniaUI/Avalonia/issues/22251) et
+[AvaloniaUI/Avalonia#22697](https://github.com/AvaloniaUI/Avalonia/issues/22697).
+
 ## Architecture
 
 ```mermaid
@@ -428,7 +459,9 @@ contraste requis, et les styles des info-bulles, des menus, du calendrier et des
 défilement, que les captures ne montrent pas, se construisent sans erreur.
 
 Seuls les adaptateurs minimes vers le bureau restent exclus de la couverture, comme dans SonarCloud
-et Codecov : `App.xaml.cs`, `MainWindow.xaml.cs` et le dossier `src/UI.WPF/Desktop/`.
+et Codecov : `App.xaml.cs`, `MainWindow.xaml.cs` et le dossier `src/UI.WPF/Desktop/` ; pour
+Avalonia, `Program.cs`, `App.axaml.cs`, `MainWindow.axaml.cs`, `Capture.cs` et le dossier
+`src/UI.Avalonia/Desktop/`.
 
 Les captures se régénèrent avec des données d'exemple, sans lire ni modifier l'ordinateur :
 
@@ -439,3 +472,19 @@ Les captures se régénèrent avec des données d'exemple, sans lire ni modifier
 
 Les captures ignorent les préférences et le thème de Windows de l'ordinateur qui les génère : elles
 sont claires, sauf avec `--ui-theme dark`, utilisé pour `ui-dashboard-dark.png`.
+
+L'interface de Linux et macOS a ses propres tests dans `src/Tests.Avalonia`, qui dessinent la
+fenêtre sans écran sur chaque système de la CI : chaque page dans les deux thèmes sans erreur de
+binding, un nom pour chaque contrôle qui reçoit le focus, le changement de langue avec la fenêtre
+ouverte, le focus sur le champ à corriger et le bouton sûr des confirmations. Deux autres tests
+vérifient que les thèmes ont les couleurs de WPF et que chaque texte du XAML existe dans les quatre
+langues. Les captures se génèrent avec les mêmes options, y compris sur un ordinateur sans écran :
+
+```bash
+dotnet run --project src/UI.Avalonia -c Release -- --capture-ui --capture-tab dashboard \
+  --capture-output ui-dashboard.png --ui-language it-IT
+```
+
+Dans le laboratoire, `packaging/linux/lab/run_ui.sh` essaie la vraie fenêtre sur X11 avec AT-SPI et
+Orca, dans WSL et dans des conteneurs d'Ubuntu 24.04, Debian 13 et Fedora 44 et 45 ; le scénario
+`interface` du laboratoire macOS fait de même sur les runners avec l'API d'accessibilité de macOS.

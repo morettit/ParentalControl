@@ -290,6 +290,30 @@ Di conseguenza:
   elevazione **Crea backup** crea la copia ma termina con un errore), le migrazioni, il ripristino
   e la ricreazione eseguiti da **Ripara**, ed **Elimina cronologia**.
 
+### Linux e macOS
+
+| Elemento | Linux | macOS |
+|---|---|---|
+| Database | `/var/lib/parentalcontrol/data/tracking.db` | `/Library/Application Support/ParentalControl/data/tracking.db` |
+| Backup | `/var/lib/parentalcontrol/backups` | `/Library/Application Support/ParentalControl/backups` |
+
+La protezione gira come root e la cronologia è leggibile solo da root e dal gruppo degli
+amministratori, più riservata che su Windows:
+
+- su Linux l'installazione (`--install-service`) dà le cartelle `data` e `backups` al gruppo
+  `sudo` (Debian, Ubuntu) o `wheel` (Fedora), con permessi `2750`: i file che la protezione vi
+  crea, con permessi `0640`, prendono lo stesso gruppo. Una cronologia spostata altrove mantiene i
+  permessi della sua cartella;
+- su macOS le cartelle ereditano il gruppo `admin` e la protezione crea i file con `Umask` 027;
+- gli altri account, come quelli dei figli, non possono aprire la cronologia.
+
+L'interfaccia legge la cronologia senza diventare root. Con la protezione ferma SQLite elimina
+`tracking.db-wal` e `tracking.db-shm`, che un amministratore non può ricreare nella cartella:
+l'interfaccia apre allora il database come immutabile, cosa sicura perché nessuno lo scrive.
+Verifica, backup, riparazione ed eliminazione dall'interfaccia avviano invece la CLI come
+amministratore, dopo l'autenticazione ([interfaccia di Linux e macOS](UI.md#linux-e-macos));
+riparazione ed eliminazione fermano la protezione e la riavviano.
+
 ## Migrazioni SQL
 
 Lo schema è definito da script SQL versionati, non dal codice C#:

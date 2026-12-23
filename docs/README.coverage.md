@@ -13,7 +13,7 @@
 ## Ambito
 
 La copertura misura esclusivamente il codice sorgente di produzione. I file sotto
-`src/Tests/`, `src/Tests.Windows/` e `src/Tests.SAST/` sono esclusi dalla valutazione SAST e dalla valutazione della copertura.
+`src/Tests/`, `src/Tests.Windows/`, `src/Tests.Avalonia/` e `src/Tests.SAST/` sono esclusi dalla valutazione SAST e dalla valutazione della copertura.
 
 ## Risultato minimo accettabile
 
@@ -47,6 +47,9 @@ della CLI e del launcher, `App.xaml.cs`, `MainWindow.xaml.cs`, la cartella `src/
 `UnixUserNames.cs`; per macOS `MacRegistration.cs` e `MacConsoleSessions.cs`. Collegano i
 comandi agli strumenti del sistema e chiamano libsystemd, la libreria C e il framework System
 Configuration.
+Per l'interfaccia Avalonia di Linux e macOS sono esclusi `Program.cs`, `App.axaml.cs`,
+`MainWindow.axaml.cs`, `Capture.cs` e la cartella `src/UI.Avalonia/Desktop/`, come i loro
+corrispondenti WPF, insieme allo XAML che Avalonia compila.
 SonarCloud riceve anche i rapporti dei test portabili eseguiti su Linux e macOS: il codice
 che gira solo su quei sistemi risulta coperto, come in Codecov, che riceve un rapporto per sistema.
 Gli adattatori dell'interfaccia collegano solo finestre, dialoghi e processi di Windows: la logica

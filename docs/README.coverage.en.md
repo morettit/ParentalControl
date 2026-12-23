@@ -12,7 +12,7 @@
 
 ## Scope
 
-Coverage measures production source code only. Files under `src/Tests/`, `src/Tests.Windows/` and `src/Tests.SAST/` are excluded from
+Coverage measures production source code only. Files under `src/Tests/`, `src/Tests.Windows/`, `src/Tests.Avalonia/` and `src/Tests.SAST/` are excluded from
 SAST and coverage evaluation.
 
 ## Minimum acceptable result
@@ -46,7 +46,10 @@ the launcher, `App.xaml.cs`, `MainWindow.xaml.cs`, the `src/UI.WPF/Desktop/` fol
 `WindowsRegistration.cs`; for Linux, `LinuxRegistration.cs`, `LogindUserSessions.cs` and
 `UnixUserNames.cs`; for macOS, `MacRegistration.cs` and `MacConsoleSessions.cs`. They connect
 the commands to the tools of the system and call libsystemd, the C library and the System
-Configuration framework. SonarCloud also receives the reports of the portable tests run on Linux and
+Configuration framework.
+For the Avalonia interface of Linux and macOS, `Program.cs`, `App.axaml.cs`,
+`MainWindow.axaml.cs`, `Capture.cs` and the `src/UI.Avalonia/Desktop/` folder are excluded like
+their WPF counterparts, together with the XAML that Avalonia compiles. SonarCloud also receives the reports of the portable tests run on Linux and
 macOS: the code that runs only there counts as covered, as in Codecov, which gets one report
 per system. The interface
 adapters only connect Windows windows, dialogs and processes: the logic lives in `MainViewModel`
