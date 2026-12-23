@@ -1,0 +1,21 @@
+cli_package                    PASS  parentalcontrol-cli-2.2.0-1.x86_64.rpm
+polkit_action                  PASS  io.github.morettit.parentalcontrol.manage, auth_admin_keep
+administrators                 INFO  pclab labparent
+interface_opened               PASS  focusable elements: 9; focusable without a name: 0 
+press                          PASS  Attiva la protezione
+interface_says                 PASS  label "Autenticazione annullata: non è cambiato nulla."
+protection_not-installed       PASS  systemctl is-enabled: disabled, is-active: inactive
+press                          PASS  Attiva la protezione
+protection_installed           PASS  systemctl is-enabled: enabled, is-active: activating
+press                          PASS  Protezione
+press                          PASS  Elusione del filtro (check box)
+press                          PASS  Salva e applica
+interface_says                 PASS  label "Impostazioni applicate dalla protezione alle 14:13."
+settings_saved                 PASS  bypass enabled in /etc/parentalcontrol/appsettings.json (root:root 644)
+press                          PASS  Panoramica
+press                          PASS  Disattiva
+press                          PASS  Disattiva la protezione
+protection_not-installed       PASS  systemctl is-enabled: disabled, is-active: inactive
+pkexec_ran_as_root             PASS  --install-service --save-settings --uninstall-service 
+pkexec_dismissed               PASS  1, for the action io.github.morettit.parentalcontrol.manage
+auth_admin_keep                PASS  settings saved and protection removed by the CLI with no other dialog

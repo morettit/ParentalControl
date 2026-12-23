@@ -1,0 +1,4 @@
+2026-12-23T14:12:38+00:00 pc-fedora systemd[1]: Starting polkit.service - Authorization Manager...
+2026-12-23T14:12:38+00:00 pc-fedora polkitd[943]: Started polkitd version 127
+2026-12-23T14:12:38+00:00 pc-fedora systemd[1]: Started polkit.service - Authorization Manager.
+2026-12-23T14:13:12+00:00 pc-fedora polkitd[943]: Operator of unix-session:5 FAILED to authenticate to gain authorization for action io.github.morettit.parentalcontrol.manage for unix-process:3100:2696 [/opt/parentalcontrol/ParentalControl.UI --ui-language it-IT] (owned by unix-user:labkid)
