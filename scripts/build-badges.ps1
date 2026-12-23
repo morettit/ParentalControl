@@ -21,12 +21,12 @@ $out = [IO.Path]::GetFullPath([IO.Path]::Combine($root, $Output))
 $badges = @(
     @{ File = "platform-windows"; Text = "Windows"; Color = "#0078D4"; Logo = "windows" },
     @{ File = "platform-linux"; Text = "Linux"; Color = "#FCC624"; Logo = "linux"; LogoColor = "#000" },
-    @{ File = "platform-macos"; Text = "macOS"; Color = "#000"; Logo = "apple" },
+    @{ File = "platform-macos"; Text = "macOS"; Color = "#333"; Logo = "apple" },
     @{ File = "system-windows"; Text = "Windows 11"; Color = "#0078D4"; Logo = "windows" },
     @{ File = "system-ubuntu"; Text = "Ubuntu 22.04+"; Color = "#E95420"; Logo = "ubuntu" },
     @{ File = "system-debian"; Text = "Debian 13"; Color = "#A81D33"; Logo = "debian" },
     @{ File = "system-fedora"; Text = "Fedora 43+"; Color = "#51A2DA"; Logo = "fedora" },
-    @{ File = "system-macos"; Text = "macOS 15+"; Color = "#000"; Logo = "apple" }
+    @{ File = "system-macos"; Text = "macOS 15+"; Color = "#333"; Logo = "apple" }
 )
 
 # The symbols, in a box of 24 by 24: the four squares of Windows drawn here, the others from Simple
