@@ -1,0 +1,14 @@
+headless_capture             PASS  7 images
+virtual_display              PASS  Xvfb :99 1280 800
+accessibility_bus            PASS  unix:path=/tmp/tmp.ovEtXffiJN/at-spi/bus,guid=c1392b9ab14926990ddb0a596b2bdf4a
+window_opened                PASS  X11 window 4194324,  Geometry: 1180x760
+x11_screenshot               PASS  x11-window.png, 67797 bytes
+atspi_tree                   PASS  focusable elements: 9; focusable without a name: 0 
+orca_version                 INFO  46.1
+focus_follows_tab            PASS  focus: combo box "Lingua" | focus: list item "Panoramica" | focus: push button "Attiva la protezione" | focus: push button "Aggiorna" | focus: push button "Vedi tutta la cronologia"
+orca_without_sound           PASS  SPEECH: Not available
+orca_announces_focus         PASS  'Lingua combo box.' 'Panoramica.' 'Attiva la protezione push button.' 'Aggiorna push button.' 
+orca_reads_combo_values      PASS  Italiano
+orca_announces_status        FAIL  the new text of the status bar, a polite live region, was not read
+orca_no_object_text          PASS  no record read as text
+orca_layout_noise            INFO  18 sentences name a layout container (AvaloniaUI/Avalonia#23248)

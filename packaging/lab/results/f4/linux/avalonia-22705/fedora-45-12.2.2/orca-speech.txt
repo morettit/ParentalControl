@@ -1,0 +1,7 @@
+'Screen reader on.'
+'tab'
+'tab'
+'tab'
+'tab'
+'tab'
+'Screen reader off.'
