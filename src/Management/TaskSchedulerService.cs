@@ -42,21 +42,21 @@ public sealed class TaskSchedulerService : ITaskSchedulerService
     // Installation and removal are delegated to the CLI: it deploys the application to the
     // protected Program Files directory before creating the SYSTEM task, configures the
     // local DNS proxy and, on removal, restores the network adapters' DNS settings.
-    public async Task<bool> InstallAsync(
+    public async Task InstallAsync(
         CancellationToken cancellationToken = default)
     {
         EnsureCliExists();
-        return await RunCliAsync("--install-task", cancellationToken);
+        await RunCliAsync("--install-task", cancellationToken);
     }
 
-    public async Task<bool> RemoveAsync(
+    public async Task RemoveAsync(
         CancellationToken cancellationToken = default)
     {
         EnsureCliExists();
         var command = await GetInstallationAsync(cancellationToken) == ProtectionInstallation.Service
             ? "--uninstall-service"
             : "--uninstall-task";
-        return await RunCliAsync(command, cancellationToken);
+        await RunCliAsync(command, cancellationToken);
     }
 
     public static string BuildQueryArguments(string taskName)
@@ -112,14 +112,22 @@ public sealed class TaskSchedulerService : ITaskSchedulerService
         }
     }
 
-    private async Task<bool> RunCliAsync(
+    // Windows returns the exit code of an elevated process, not its output.
+    private async Task RunCliAsync(
         string command,
         CancellationToken cancellationToken)
     {
         var exitCode = await _runProcess(
             BuildElevatedCliStartInfo(CliExecutablePath, command),
             cancellationToken);
-        return exitCode == 0;
+        if (exitCode == ErrorCancelled)
+        {
+            throw new AuthenticationCancelledException();
+        }
+        if (exitCode != 0)
+        {
+            throw new CliCommandException(command, exitCode, "");
+        }
     }
 
     private static async Task<int> RunProcessAsync(

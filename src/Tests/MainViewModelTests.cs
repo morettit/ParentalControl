@@ -209,9 +209,11 @@ public sealed class MainViewModelTests
         Assert.True(viewModel.IsReadOnly);
         // Administrator rights would not help: the file itself must be fixed.
         Assert.False(viewModel.CanRestartAsAdministrator);
-        Assert.NotEqual(UiStrings.Get("ReadOnlyMessage"), viewModel.ReadOnlyMessage);
+        Assert.Equal(UiStrings.Get("ReadOnlyInvalidFile"), viewModel.ReadOnlyMessage);
         Assert.Equal(viewModel.ReadOnlyMessage, viewModel.StatusText);
         Assert.Equal(StatusKind.Error, viewModel.StatusKind);
+        // What is wrong in the file is in the details of the message, as the parser wrote it.
+        Assert.True(viewModel.HasStatusDetails);
         Assert.Equal("60", viewModel.RefreshIntervalText);
         Assert.Equal(content, File.ReadAllText(harness.SettingsPath));
     }
@@ -546,6 +548,7 @@ public sealed class MainViewModelTests
         Assert.Equal(
             new[]
             {
+                UiStrings.Get("SavingSettings"),
                 UiStrings.Get("SettingsSavedWaiting"),
                 UiStrings.Get("SettingsLoadedApplying"),
                 string.Format(
@@ -631,7 +634,8 @@ public sealed class MainViewModelTests
         await viewModel.PendingApplyConfirmation;
 
         Assert.Equal(StatusKind.Warning, viewModel.StatusKind);
-        Assert.Contains("sc.exe unavailable", viewModel.StatusText);
+        Assert.Equal(UiStrings.Get("SettingsApplyUnknown"), viewModel.StatusText);
+        Assert.Contains("sc.exe unavailable", viewModel.StatusDetails);
         Assert.Equal(30, harness.ReadSettings()["ParentalControl"]!["RefreshIntervalMinutes"]!.GetValue<int>());
     }
 
@@ -798,19 +802,26 @@ public sealed class MainViewModelTests
         var viewModel = harness.Create();
         Assert.Equal(ProtectionState.Checking, viewModel.ProtectionState);
         Assert.Equal(UiStrings.Get("ToVerify"), viewModel.InstallationText);
-        Assert.Equal($"{UiStrings.Get("InstallationLabel")}: {UiStrings.Get("ToVerify")}", viewModel.StateDetailsText);
+        Assert.Empty(viewModel.StateDetailsText);
 
         await viewModel.InitializeAsync();
 
         Assert.Equal(expected, viewModel.ProtectionState);
         Assert.Equal(expected == ProtectionState.NotInstalled, viewModel.ShowActivate);
         Assert.Equal(expected == ProtectionState.ServiceUnreachable, viewModel.ShowCheckAgain);
+        Assert.Equal(expected != ProtectionState.ServiceUnreachable, viewModel.ShowRefresh);
         Assert.Equal(expected == ProtectionState.NothingSelected, viewModel.ShowChooseCategories);
         Assert.Equal(expected != ProtectionState.NotInstalled, viewModel.ShowDeactivate);
         Assert.Equal(UiStrings.Get($"State{expected}Title"), viewModel.StateTitle);
         Assert.NotEmpty(viewModel.StateDescription);
         Assert.NotEmpty(viewModel.StateGlyph);
-        Assert.EndsWith($" · {viewModel.LastCheckedText}", viewModel.StateDetailsText);
+        // What the installation means, not its technical name, which is among the advanced settings.
+        Assert.Equal(
+            string.Format(
+                CultureInfo.CurrentCulture,
+                UiStrings.Get(installation == ProtectionInstallation.None ? "StateDetailsChecked" : "StateDetailsInstalled"),
+                DisplayTime.TimeOfDay(harness.Now)),
+            viewModel.StateDetailsText);
         Assert.Equal(
             expected switch
             {
@@ -929,20 +940,36 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
-    public async Task ProtectionCommands_ReportDeniedElevationAndMissingCli()
+    public async Task ProtectionCommands_ReportAFailedCliAndAMissingOne()
     {
         using var harness = new ViewModelHarness();
-        harness.Scheduler.InstallResult = false;
+        harness.Scheduler.ChangeFailure = new CliCommandException("--install-task", 1, "The filter did not answer in 30 seconds.");
         var viewModel = harness.Create();
 
         await viewModel.ActivateProtectionCommand.ExecuteAsync();
-        Assert.Equal(StatusKind.Warning, viewModel.StatusKind);
+        Assert.Equal(StatusKind.Error, viewModel.StatusKind);
         Assert.Equal(UiStrings.Get("ActivationFailed"), viewModel.StatusText);
+        // The state is read again: the CLI may have done part of the work.
+        Assert.Equal(1, harness.Scheduler.QueryCalls);
+        // What the CLI wrote, in English, only in the details.
+        Assert.True(viewModel.HasStatusDetails);
+        Assert.Contains($"{InstallationLayout.Current.CliExecutableName} --install-task", viewModel.StatusDetails);
+        Assert.EndsWith("The filter did not answer in 30 seconds.", viewModel.StatusDetails);
+        await viewModel.ShowStatusDetailsCommand.ExecuteAsync();
+        Assert.Equal((viewModel.StatusText, viewModel.StatusDetails!), Assert.Single(harness.Dialogs.ShownDetails));
 
+        // Windows returns only the exit code of an elevated command.
+        harness.Scheduler.ChangeFailure = new CliCommandException("--install-task", -532462766, "");
+        await viewModel.ActivateProtectionCommand.ExecuteAsync();
+        Assert.Contains("-532462766 (0xE0434352)", viewModel.StatusDetails);
+        Assert.EndsWith(UiStrings.Get("DetailsNoOutput"), viewModel.StatusDetails);
+
+        harness.Scheduler.ChangeFailure = null;
         harness.Scheduler.Failure = new FileNotFoundException("missing", "ParentalControl.exe");
         await viewModel.ActivateProtectionCommand.ExecuteAsync();
         Assert.Equal(StatusKind.Error, viewModel.StatusKind);
         Assert.Equal(UiStrings.Get("CliNotFound"), viewModel.StatusText);
+        Assert.False(viewModel.HasStatusDetails);
 
         harness.Dialogs.ConfirmAnswer = true;
         await viewModel.DeactivateProtectionCommand.ExecuteAsync();
@@ -950,8 +977,31 @@ public sealed class MainViewModelTests
 
         harness.Scheduler.Failure = new InvalidOperationException("schtasks unavailable");
         await viewModel.InitializeAsync();
-        Assert.StartsWith(UiStrings.Get("OperationFailed"), viewModel.StatusText);
-        Assert.Contains("schtasks unavailable", viewModel.StatusText);
+        Assert.Equal(UiStrings.Get("StatusCheckFailed"), viewModel.StatusText);
+        Assert.Equal("System.InvalidOperationException: schtasks unavailable", viewModel.StatusDetails);
+    }
+
+    // While the CLI works, the state panel says so in place of its actions, which wait.
+    [Fact]
+    public async Task ChangingTheProtection_ShowsTheWaitInTheStatePanel()
+    {
+        using var harness = new ViewModelHarness();
+        var viewModel = harness.Create();
+        await viewModel.InitializeAsync();
+        var during = new List<(bool Busy, string Title, string Description, bool Activate, bool Refresh, bool Editable)>();
+        harness.Scheduler.OnInstall = () => during.Add((
+            viewModel.IsChangingProtection, viewModel.StateTitle, viewModel.StateDescription,
+            viewModel.ShowActivate, viewModel.ShowRefresh, viewModel.CanEditSettings));
+
+        await viewModel.ActivateProtectionCommand.ExecuteAsync();
+
+        Assert.Equal(
+            (true, UiStrings.Get("Activating"), UiStrings.Get("ChangingProtectionHint"), false, false, false),
+            Assert.Single(during));
+        Assert.False(viewModel.IsChangingProtection);
+        Assert.Equal(StatusKind.Success, viewModel.StatusKind);
+        Assert.Equal(UiStrings.Get("ActivationOk"), viewModel.StatusText);
+        Assert.False(viewModel.HasStatusDetails);
     }
 
     [Fact]
@@ -980,9 +1030,9 @@ public sealed class MainViewModelTests
         Assert.Equal(StatusKind.Success, viewModel.StatusKind);
         Assert.Equal(UiStrings.Get("DeactivationOk"), viewModel.StatusText);
 
-        harness.Scheduler.RemoveResult = false;
+        harness.Scheduler.ChangeFailure = new CliCommandException("--uninstall-service", 1, "");
         await viewModel.DeactivateProtectionCommand.ExecuteAsync();
-        Assert.Equal(StatusKind.Warning, viewModel.StatusKind);
+        Assert.Equal(StatusKind.Error, viewModel.StatusKind);
         Assert.Equal(UiStrings.Get("DeactivationFailed"), viewModel.StatusText);
     }
 
@@ -1229,12 +1279,14 @@ public sealed class MainViewModelTests
 
         Assert.Equal("es-ES", viewModel.SelectedLanguage);
         Assert.Equal(StatusKind.Warning, viewModel.StatusKind);
-        Assert.StartsWith(UiStrings.Get("LanguageNotSaved"), viewModel.StatusText);
+        Assert.Equal(UiStrings.Get("LanguageNotSaved"), viewModel.StatusText);
+        Assert.True(viewModel.HasStatusDetails);
 
         viewModel.SelectedTheme = viewModel.ThemeOptions[^1];
 
         Assert.Equal(AppTheme.Dark, harness.Theme.Applied[^1]);
-        Assert.StartsWith(UiStrings.Get("ThemeNotSaved"), viewModel.StatusText);
+        Assert.Equal(UiStrings.Get("ThemeNotSaved"), viewModel.StatusText);
+        Assert.True(viewModel.HasStatusDetails);
     }
 
     [Fact]
@@ -1518,8 +1570,8 @@ public sealed class MainViewModelTests
         await viewModel.PendingHistoryRefresh;
 
         Assert.Equal(StatusKind.Error, viewModel.StatusKind);
-        Assert.StartsWith(UiStrings.Get("HistoryLoadError"), viewModel.StatusText);
-        Assert.Contains("database is locked", viewModel.StatusText);
+        Assert.Equal(UiStrings.Get("HistoryLoadError"), viewModel.StatusText);
+        Assert.Equal("System.IO.IOException: database is locked", viewModel.StatusDetails);
     }
 
     [Fact]
@@ -1594,8 +1646,10 @@ public sealed class MainViewModelTests
         var focus = new List<string>();
         viewModel.FocusRequested += (_, element) => focus.Add(element);
 
-        await viewModel.NavigateCommand.ExecuteAsync("3");
+        await viewModel.NavigateCommand.ExecuteAsync("4");
         Assert.Equal((int)AppPage.Settings, viewModel.SelectedPageIndex);
+        await viewModel.NavigateCommand.ExecuteAsync("2");
+        Assert.Equal((int)AppPage.Users, viewModel.SelectedPageIndex);
         await viewModel.NavigateCommand.ExecuteAsync(AppPage.Protection);
         Assert.Equal((int)AppPage.Protection, viewModel.SelectedPageIndex);
         await viewModel.NavigateCommand.ExecuteAsync("not a page");
@@ -1612,6 +1666,35 @@ public sealed class MainViewModelTests
 
         await viewModel.OpenHistoryCommand.ExecuteAsync();
         Assert.Equal((int)AppPage.History, viewModel.SelectedPageIndex);
+    }
+
+    // The guide opens in the language of the interface, for the release that built it.
+    [Fact]
+    public async Task Guide_OpensInTheLanguageOfTheInterface()
+    {
+        using var harness = new ViewModelHarness();
+        var viewModel = harness.Create();
+
+        await viewModel.OpenGuideCommand.ExecuteAsync();
+        viewModel.SelectedLanguage = "fr-FR";
+        await viewModel.OpenGuideCommand.ExecuteAsync();
+
+        Assert.Equal(
+            [
+                "https://github.com/morettit/ParentalControl/blob/main/docs/UI.md",
+                "https://github.com/morettit/ParentalControl/blob/main/docs/UI.fr.md"
+            ],
+            harness.Session.OpenedAddresses.Select(address => address.AbsoluteUri));
+        Assert.Equal(
+            "https://github.com/morettit/ParentalControl/blob/v2.2.0/docs/UI.es.md",
+            MainViewModel.GuideAddress("es-ES", "v2.2.0").AbsoluteUri);
+        Assert.EndsWith("/main/docs/UI.en.md", MainViewModel.GuideAddress("en-GB", null).AbsoluteUri);
+
+        // Without a browser the message gives the address.
+        harness.Session.BrowserOpens = false;
+        await viewModel.OpenGuideCommand.ExecuteAsync();
+        Assert.Equal(StatusKind.Warning, viewModel.StatusKind);
+        Assert.Contains(viewModel.GuideUri.AbsoluteUri, viewModel.StatusText);
     }
 
     [Fact]

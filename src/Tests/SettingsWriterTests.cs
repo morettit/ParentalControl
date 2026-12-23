@@ -45,7 +45,9 @@ public sealed class SettingsWriterTests
         Assert.False(await Write(directory, settings, null));
         await Assert.ThrowsAsync<SettingsChangedException>(() => Write(directory, settings, 3));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Write(directory, settings, 5));
-        await Assert.ThrowsAsync<IOException>(() => Write(directory, settings, 1));
+        var failure = await Assert.ThrowsAsync<CliCommandException>(() => Write(directory, settings, 2));
+        Assert.Equal("--save-settings", failure.Command);
+        Assert.Equal(2, failure.ExitCode);
         Assert.Empty(Directory.GetFiles(directory.Path));
     }
 

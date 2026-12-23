@@ -316,7 +316,7 @@ public sealed partial class MainViewModel
             if (version == _historyVersion)
             {
                 UseSelectedLanguage();
-                ShowStatus($"{UiStrings.Get("HistoryLoadError")}: {exception.Message}", StatusKind.Error);
+                ShowStatus(UiStrings.Get("HistoryLoadError"), StatusKind.Error, DescribeFailure(exception));
             }
         }
     }

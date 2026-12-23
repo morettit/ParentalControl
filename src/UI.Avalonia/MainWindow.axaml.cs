@@ -7,6 +7,9 @@ namespace ParentalControl.UI.Avalonia;
 // Window glue only: every decision lives in MainViewModel.
 public partial class MainWindow : Window
 {
+    // The title bar that GNOME or macOS draws above the content, at most.
+    private const double TitleBarAllowance = 40;
+
     private readonly MainViewModel? _viewModel;
     private bool _closeConfirmed;
 
@@ -34,9 +37,18 @@ public partial class MainWindow : Window
         MaintenanceSection.BringIntoView();
     }
 
-    public void ScrollToBrowserLock()
+    // On a laptop at 125 or 150% the usual size is taller than the screen: the bars at the bottom
+    // would start out of sight. Width and Height measure the content, without the title bar of the
+    // system. The screenshots and the tests keep the usual size.
+    public void FitToScreen()
     {
-        BrowserLockSection.BringIntoView();
+        if ((Screens.ScreenFromWindow(this) ?? Screens.Primary) is not { } screen)
+        {
+            return;
+        }
+        var area = screen.WorkingArea.Size.ToSize(screen.Scaling);
+        Width = Math.Max(MinWidth, Math.Min(Width, area.Width));
+        Height = Math.Max(MinHeight, Math.Min(Height, area.Height - TitleBarAllowance));
     }
 
     private async void OnOpened(object? sender, EventArgs e)

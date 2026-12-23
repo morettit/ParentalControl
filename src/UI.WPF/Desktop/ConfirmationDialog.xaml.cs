@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Markup;
+using ParentalControl.UI.Localization;
 
 namespace ParentalControl.UI.WPF.Desktop;
 
@@ -26,7 +28,10 @@ public partial class ConfirmationDialog : Window
         InitializeComponent();
         WindowTitleBar.Follow(this);
         Language = XmlLanguage.GetLanguage(CultureInfo.CurrentUICulture.IetfLanguageTag);
-        Title = title;
+        // The title bar names the application, as Windows asks of dialogs; the question is the
+        // heading, and the name that screen readers announce when the dialog opens.
+        Title = UiStrings.Get("AppTitle");
+        AutomationProperties.SetName(this, title);
         TitleText.Text = title;
         MessageText.Text = message;
         ConfirmButton.Content = confirmText;

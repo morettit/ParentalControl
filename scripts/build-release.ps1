@@ -48,7 +48,7 @@ Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
 function Invoke-Publish([string]$Project, [string]$Destination, [string[]]$Options) {
     dotnet publish (Join-Path $root $Project) -c Release -r $Runtime --self-contained true `
-        "-p:Version=$version" @Options -o $Destination
+        "-p:Version=$version" "-p:ReleaseTag=$Tag" @Options -o $Destination
     if ($LASTEXITCODE -ne 0) {
         throw "dotnet publish $Project failed."
     }

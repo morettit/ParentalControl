@@ -22,6 +22,7 @@ public sealed partial class MainViewModel
     private ProtectionState _protectionState = ProtectionState.Checking;
     private ProtectionInstallation? _installation;
     private bool _isChangingProtection;
+    private string _changingProtectionText = "";
     private DateTimeOffset? _lastCheckedAt;
     private int _blockedToday;
     private int _blockedThisWeek;
@@ -44,47 +45,54 @@ public sealed partial class MainViewModel
         {
             _protectionState = value;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(StateTitle));
-            OnPropertyChanged(nameof(StateDescription));
-            OnPropertyChanged(nameof(StateKind));
-            OnPropertyChanged(nameof(StateGlyph));
-            OnPropertyChanged(nameof(ShowActivate));
-            OnPropertyChanged(nameof(ShowChooseCategories));
-            OnPropertyChanged(nameof(ShowCheckAgain));
-            OnPropertyChanged(nameof(ShowDeactivate));
+            OnStatePanelChanged();
         }
     }
 
-    public string StateTitle => UiStrings.Get($"State{_protectionState}Title");
+    // While the CLI turns the protection on or off, the state panel says so, as the authentication
+    // window of the system may open over the interface; its actions wait for the end.
+    public bool IsChangingProtection => _isChangingProtection;
 
-    public string StateDescription => _protectionState == ProtectionState.Protected
-        ? DescribeActiveBlocks()
-        : UiStrings.Get($"State{_protectionState}Description");
+    public string StateTitle => _isChangingProtection
+        ? _changingProtectionText
+        : UiStrings.Get($"State{_protectionState}Title");
 
-    public StatusKind StateKind => _protectionState switch
-    {
-        ProtectionState.Protected => StatusKind.Success,
-        ProtectionState.ServiceUnreachable => StatusKind.Error,
-        ProtectionState.NotInstalled or ProtectionState.NothingSelected => StatusKind.Warning,
-        _ => StatusKind.Info
-    };
+    public string StateDescription => _isChangingProtection
+        ? UiStrings.Get("ChangingProtectionHint")
+        : _protectionState == ProtectionState.Protected
+            ? DescribeActiveBlocks()
+            : UiStrings.Get($"State{_protectionState}Description");
+
+    public StatusKind StateKind => _isChangingProtection
+        ? StatusKind.Info
+        : _protectionState switch
+        {
+            ProtectionState.Protected => StatusKind.Success,
+            ProtectionState.ServiceUnreachable => StatusKind.Error,
+            ProtectionState.NotInstalled or ProtectionState.NothingSelected => StatusKind.Warning,
+            _ => StatusKind.Info
+        };
 
     // Segoe MDL2 Assets: shield, warning, info and sync.
-    public string StateGlyph => _protectionState switch
-    {
-        ProtectionState.Protected or ProtectionState.NotInstalled => "\uEA18",
-        ProtectionState.ServiceUnreachable => "\uE7BA",
-        ProtectionState.NothingSelected => "\uE946",
-        _ => "\uE895"
-    };
+    public string StateGlyph => _isChangingProtection
+        ? "\uE895"
+        : _protectionState switch
+        {
+            ProtectionState.Protected or ProtectionState.NotInstalled => "\uEA18",
+            ProtectionState.ServiceUnreachable => "\uE7BA",
+            ProtectionState.NothingSelected => "\uE946",
+            _ => "\uE895"
+        };
 
-    public bool ShowActivate => _protectionState == ProtectionState.NotInstalled;
+    public bool ShowActivate => !_isChangingProtection && _protectionState == ProtectionState.NotInstalled;
 
-    public bool ShowChooseCategories => _protectionState == ProtectionState.NothingSelected;
+    public bool ShowChooseCategories => !_isChangingProtection && _protectionState == ProtectionState.NothingSelected;
 
-    public bool ShowCheckAgain => _protectionState == ProtectionState.ServiceUnreachable;
+    public bool ShowCheckAgain => !_isChangingProtection && _protectionState == ProtectionState.ServiceUnreachable;
 
-    public bool ShowDeactivate => _protectionState is ProtectionState.ServiceUnreachable
+    public bool ShowRefresh => !_isChangingProtection && _protectionState != ProtectionState.ServiceUnreachable;
+
+    public bool ShowDeactivate => !_isChangingProtection && _protectionState is ProtectionState.ServiceUnreachable
         or ProtectionState.NothingSelected
         or ProtectionState.Protected;
 
@@ -96,19 +104,17 @@ public sealed partial class MainViewModel
         _ => UiStrings.Get("ToVerify")
     };
 
-    public string LastCheckedText => _lastCheckedAt is { } checkedAt
-        ? Format("LastChecked", DisplayTime.TimeOfDay(checkedAt))
-        : "";
+    // What the installation means for the family, "Starts with the computer by itself · checked at
+    // 10:32": its technical name is among the advanced settings. Nothing before the first check.
+    public string StateDetailsText => _isChangingProtection || _lastCheckedAt is not { } checkedAt
+        ? ""
+        : Format(
+            _installation is ProtectionInstallation.Service or ProtectionInstallation.Task
+                ? "StateDetailsInstalled"
+                : "StateDetailsChecked",
+            DisplayTime.TimeOfDay(checkedAt));
 
-    // "Mode: Windows service · checked at 10:32", without the time before the first check.
-    public string StateDetailsText
-    {
-        get
-        {
-            var mode = $"{UiStrings.Get("InstallationLabel")}: {InstallationText}";
-            return _lastCheckedAt is null ? mode : $"{mode} · {LastCheckedText}";
-        }
-    }
+    public bool HasStateDetails => StateDetailsText.Length > 0;
 
     public int BlockedToday => _blockedToday;
 
@@ -140,8 +146,8 @@ public sealed partial class MainViewModel
         ProtectionState = state;
         _lastCheckedAt = _services.UtcNow();
         OnPropertyChanged(nameof(InstallationText));
-        OnPropertyChanged(nameof(LastCheckedText));
         OnPropertyChanged(nameof(StateDetailsText));
+        OnPropertyChanged(nameof(HasStateDetails));
         RefreshBrowserPolicyStatus();
         await RefreshOverviewAsync();
     }
@@ -253,31 +259,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        CancelApplyConfirmation();
-        ShowStatus(UiStrings.Get("Activating"));
-        SetChangingProtection(true);
-        try
-        {
-            // Not cancelled: cancelling would end only the wait, while the elevated CLI kept running.
-            var installed = await _taskScheduler.InstallAsync(CancellationToken.None);
-            UseSelectedLanguage();
-            // Once installed, the protection reads its own copy of the settings.
-            ReloadSettings();
-            await RefreshStatusCoreAsync();
-            UseSelectedLanguage();
-            ShowStatus(
-                UiStrings.Get(installed ? "ActivationOk" : "ActivationFailed"),
-                installed ? StatusKind.Success : StatusKind.Warning);
-        }
-        catch (FileNotFoundException)
-        {
-            UseSelectedLanguage();
-            ShowStatus(UiStrings.Get("CliNotFound"), StatusKind.Error);
-        }
-        finally
-        {
-            SetChangingProtection(false);
-        }
+        await ChangeProtectionAsync(_taskScheduler.InstallAsync, "Activating", "ActivationOk", "ActivationFailed");
     }
 
     private async Task DeactivateProtectionAsync()
@@ -291,19 +273,38 @@ public sealed partial class MainViewModel
             return;
         }
 
+        await ChangeProtectionAsync(_taskScheduler.RemoveAsync, "Deactivating", "DeactivationOk", "DeactivationFailed");
+    }
+
+    // The CLI may have done part of the work before failing, so the state is read again either
+    // way; a cancelled authentication changed nothing and reaches the message bar as such.
+    private async Task ChangeProtectionAsync(
+        Func<CancellationToken, Task> change,
+        string progressKey,
+        string successKey,
+        string failureKey)
+    {
         CancelApplyConfirmation();
-        ShowStatus(UiStrings.Get("Deactivating"));
+        _changingProtectionText = UiStrings.Get(progressKey);
+        ShowStatus(_changingProtectionText);
         SetChangingProtection(true);
         try
         {
-            var removed = await _taskScheduler.RemoveAsync(CancellationToken.None);
+            // Not cancelled: cancelling would end only the wait, while the elevated CLI kept running.
+            var failure = await TryChangeAsync(change);
             UseSelectedLanguage();
+            // Once installed, the protection reads its own copy of the settings.
             ReloadSettings();
             await RefreshStatusCoreAsync();
             UseSelectedLanguage();
-            ShowStatus(
-                UiStrings.Get(removed ? "DeactivationOk" : "DeactivationFailed"),
-                removed ? StatusKind.Success : StatusKind.Warning);
+            if (failure is null)
+            {
+                ShowStatus(UiStrings.Get(successKey), StatusKind.Success);
+            }
+            else
+            {
+                ShowStatus(UiStrings.Get(failureKey), StatusKind.Error, DescribeFailure(failure));
+            }
         }
         catch (FileNotFoundException)
         {
@@ -316,12 +317,26 @@ public sealed partial class MainViewModel
         }
     }
 
+    private static async Task<CliCommandException?> TryChangeAsync(Func<CancellationToken, Task> change)
+    {
+        try
+        {
+            await change(CancellationToken.None);
+            return null;
+        }
+        catch (CliCommandException failure)
+        {
+            return failure;
+        }
+    }
+
     // The CLI runs for several seconds and may move the settings to the protected folder: until
     // it ends nothing can be edited or saved, so no change is lost or written to the old file.
     private void SetChangingProtection(bool value)
     {
         _isChangingProtection = value;
         OnEditabilityChanged();
+        OnStatePanelChanged();
         foreach (var command in new[]
                  {
                      SaveSettingsCommand, DiscardChangesCommand, RestartAsAdministratorCommand,
@@ -330,6 +345,19 @@ public sealed partial class MainViewModel
                  })
         {
             command.RaiseCanExecuteChanged();
+        }
+    }
+
+    private void OnStatePanelChanged()
+    {
+        foreach (var property in new[]
+                 {
+                     nameof(IsChangingProtection), nameof(StateTitle), nameof(StateDescription), nameof(StateKind),
+                     nameof(StateGlyph), nameof(StateDetailsText), nameof(HasStateDetails), nameof(ShowActivate),
+                     nameof(ShowChooseCategories), nameof(ShowCheckAgain), nameof(ShowRefresh), nameof(ShowDeactivate)
+                 })
+        {
+            OnPropertyChanged(property);
         }
     }
 

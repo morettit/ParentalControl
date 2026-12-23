@@ -63,6 +63,12 @@ public sealed class WpfUserDialogs : IUserDialogs
         return Task.FromResult(ShowCommonDialog(dialog) ? dialog.FolderName : null);
     }
 
+    public Task ShowDetailsAsync(string message, string details)
+    {
+        new DetailsDialog(message, details) { Owner = Owner }.ShowDialog();
+        return Task.CompletedTask;
+    }
+
     private static bool ShowCommonDialog(CommonDialog dialog)
     {
         var owner = Owner;

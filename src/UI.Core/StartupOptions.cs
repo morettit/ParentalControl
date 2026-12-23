@@ -21,8 +21,9 @@ public static class StartupOptions
         return ResolveCaptureTab(tab) switch
         {
             "protezione" => (int)AppPage.Protection,
+            "utenti" => (int)AppPage.Users,
             "cronologia" => (int)AppPage.History,
-            "impostazioni" or "utenti" or "manutenzione" => (int)AppPage.Settings,
+            "impostazioni" or "manutenzione" => (int)AppPage.Settings,
             _ => (int)AppPage.Overview
         };
     }

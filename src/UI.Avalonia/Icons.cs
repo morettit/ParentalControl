@@ -67,6 +67,11 @@ public static class Icons
 
     public static Geometry Shield { get; } = Parse("M12,3 L5,6 V11 C5,15.5 8,19.3 12,21 C16,19.3 19,15.5 19,11 V6 Z");
 
+    // Two people, one in front of the other.
+    public static Geometry Users { get; } = Parse(
+        "M12.5,8 A3.5,3.5 0 1 1 5.5,8 A3.5,3.5 0 1 1 12.5,8 Z M3,20 V19 A5,5 0 0 1 8,14 H10 A5,5 0 0 1 15,19 V20 " +
+        "M15.5,5.1 A3,3 0 0 1 15.5,10.9 M17,14 A5,5 0 0 1 21,19 V20");
+
     public static Geometry History { get; } = Parse("M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3 Z M12,7 V12 L15,15");
 
     public static Geometry Settings { get; } = Parse(

@@ -99,9 +99,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
 
     public string SavingAsksAuthenticationMessage => UiStrings.Get("SavingAsksAuthentication");
 
-    public string ReadOnlyMessage => _settingsLoadError is null
-        ? UiStrings.Get("ReadOnlyMessage")
-        : Format("ReadOnlyInvalidFile", _settingsLoadError);
+    public string ReadOnlyMessage => UiStrings.Get(_settingsLoadError is null ? "ReadOnlyMessage" : "ReadOnlyInvalidFile");
 
     // Restarting helps only when the file is valid and the rights are what is missing.
     public bool CanRestartAsAdministrator =>
@@ -272,6 +270,8 @@ public sealed partial class MainViewModel : IDataErrorInfo
         }
 
         SetSavingSettings(true);
+        // On Linux and macOS the authentication window of the system opens now.
+        ShowStatus(UiStrings.Get("SavingSettings"));
         try
         {
             var savedAt = _services.UtcNow();
@@ -888,7 +888,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
         catch (Exception exception)
         {
             UseSelectedLanguage();
-            ShowStatus(Format("SettingsApplyUnknown", exception.Message), StatusKind.Warning);
+            ShowStatus(UiStrings.Get("SettingsApplyUnknown"), StatusKind.Warning, DescribeFailure(exception));
         }
     }
 
@@ -1012,7 +1012,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
             ShowStatus(Format("SettingsRequireAdministrator", _settingsPath), StatusKind.Error);
             return;
         }
-        ReportError(exception);
+        ReportFailure(exception, "SettingsSaveFailed");
     }
 
     // A file that cannot be read is never overwritten: the editor shows the defaults in

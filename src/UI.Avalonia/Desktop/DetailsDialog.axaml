@@ -1,0 +1,39 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ParentalControl.UI.Avalonia.Desktop.DetailsDialog"
+        Width="560"
+        SizeToContent="Height"
+        CanResize="False"
+        CanMinimize="False"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource SurfaceBrush}">
+  <!-- The dialog of src/UI.WPF/Desktop/DetailsDialog.xaml. -->
+  <Grid Margin="24,22,24,20" RowDefinitions="Auto,Auto,Auto,Auto">
+    <TextBlock x:Name="TitleText"
+               FontSize="18"
+               FontWeight="SemiBold"
+               TextWrapping="Wrap"
+               Foreground="{DynamicResource TextBrush}"/>
+    <TextBlock x:Name="DescriptionText"
+               Grid.Row="1"
+               Margin="0,6,0,14"
+               TextWrapping="Wrap"
+               Foreground="{DynamicResource MutedBrush}"/>
+    <!-- The text of the program that failed, as it wrote it: selectable, and copied whole. -->
+    <TextBox x:Name="DetailsBox"
+             Grid.Row="2"
+             MaxHeight="260"
+             Padding="10,8"
+             IsReadOnly="True"
+             TextWrapping="Wrap"
+             VerticalContentAlignment="Top"
+             FontFamily="Menlo, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, Consolas"
+             FontSize="12"
+             Background="{DynamicResource SubtleBrush}"/>
+    <StackPanel Grid.Row="3" Margin="0,20,0,0" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="CopyButton" Click="Copy_Click"/>
+      <Button x:Name="CloseButton" Classes="primary" Click="Close_Click" IsCancel="True" IsDefault="True"/>
+    </StackPanel>
+  </Grid>
+</Window>

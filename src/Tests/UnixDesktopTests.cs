@@ -161,14 +161,16 @@ public sealed class UnixDesktopTests
             await new UnixProtectionInstaller(cli, enabled, macOS: true, _ => false).GetInstallationAsync());
 
         var installer = new UnixProtectionInstaller(cli, enabled, macOS: false);
-        Assert.True(await installer.InstallAsync());
-        Assert.True(await installer.RemoveAsync());
+        await installer.InstallAsync();
+        await installer.RemoveAsync();
         Assert.Equal([["--install-service"], ["--uninstall-service"]], cli.Calls);
 
         await Assert.ThrowsAsync<AuthenticationCancelledException>(
             () => new UnixProtectionInstaller(new ScriptedElevatedCli(_ => null), enabled, macOS: false).InstallAsync());
-        Assert.False(await new UnixProtectionInstaller(
-            new ScriptedElevatedCli(_ => new CommandResult(1, "", "failed")), enabled, macOS: true).RemoveAsync());
+        // A failure carries what the CLI wrote, for the details of the message.
+        var failure = await Assert.ThrowsAsync<CliCommandException>(() => new UnixProtectionInstaller(
+            new ScriptedElevatedCli(_ => new CommandResult(1, "Removing the service…\n", "failed\n")), enabled, macOS: true).RemoveAsync());
+        Assert.Equal(("--uninstall-service", 1, "Removing the service…\nfailed"), (failure.Command, failure.ExitCode, failure.Output));
     }
 
     // The interface cannot use the registrars of the CLI: it repeats their names.
@@ -204,14 +206,17 @@ public sealed class UnixDesktopTests
         }
         Assert.Equal(["--reset-db", "--yes"], cli.Calls[2]);
 
-        // A damaged database is an answer; any other failure is reported with what the CLI wrote.
+        // A damaged database is an answer; any other failure carries what the CLI wrote, once when
+        // osascript has joined its output and its errors.
         answers["--integrity-check"] = new CommandResult(1, "Database integrity: INVALID\n", "");
         Assert.False(await maintenance.IntegrityCheckAsync());
         answers["--integrity-check"] = new CommandResult(1, "", "Database operation failed: disk I/O error.\n");
-        var failure = await Assert.ThrowsAsync<IOException>(() => maintenance.IntegrityCheckAsync());
-        Assert.Equal("Database operation failed: disk I/O error.", failure.Message);
+        var failure = await Assert.ThrowsAsync<CliCommandException>(() => maintenance.IntegrityCheckAsync());
+        Assert.Equal(("--integrity-check", "Database operation failed: disk I/O error."), (failure.Command, failure.Message));
+        answers["--backup-db"] = new CommandResult(1, "Disk full.\n", "Disk full.\n");
+        Assert.Equal("Disk full.", (await Assert.ThrowsAsync<CliCommandException>(() => maintenance.BackupAsync())).Output);
         answers["--backup-db"] = new CommandResult(1, "", "");
-        Assert.Equal("The CLI exited with code 1.", (await Assert.ThrowsAsync<IOException>(() => maintenance.BackupAsync())).Message);
+        Assert.Equal("--backup-db exited with code 1.", (await Assert.ThrowsAsync<CliCommandException>(() => maintenance.BackupAsync())).Message);
 
         answers["--reset-db"] = null;
         await Assert.ThrowsAsync<AuthenticationCancelledException>(() => maintenance.ResetAsync());
@@ -239,6 +244,32 @@ public sealed class UnixDesktopTests
         Assert.Equal(StatusKind.Warning, viewModel.StatusKind);
         Assert.Equal(UiStrings.Get("AuthenticationCancelled"), viewModel.StatusText);
         Assert.True(viewModel.ActivateProtectionCommand.CanExecute(null));
+    }
+
+    // A failed maintenance says what failed in the language of the interface, and keeps what the
+    // CLI wrote for the details.
+    [Fact]
+    public async Task ViewModel_ExplainsAFailedMaintenanceAndKeepsWhatTheCliWrote()
+    {
+        using var harness = new ViewModelHarness
+        {
+            Maintenance = new ElevatedMaintenanceService(new ScriptedElevatedCli(
+                _ => new CommandResult(1, "", "Database operation failed: database or disk is full.\n")))
+        };
+        var viewModel = harness.Create();
+
+        await viewModel.BackupCommand.ExecuteAsync();
+
+        Assert.Equal(StatusKind.Error, viewModel.StatusKind);
+        Assert.Equal(UiStrings.Get("BackupFailed"), viewModel.StatusText);
+        Assert.EndsWith("Database operation failed: database or disk is full.", viewModel.StatusDetails);
+        Assert.Contains("--backup-db", viewModel.StatusDetails);
+
+        await viewModel.ResetCommand.ExecuteAsync();
+        Assert.Equal(UiStrings.Get("BackupFailed"), viewModel.StatusText);
+        harness.Dialogs.ConfirmAnswer = true;
+        await viewModel.ResetCommand.ExecuteAsync();
+        Assert.Equal(UiStrings.Get("ResetFailed"), viewModel.StatusText);
     }
 
     // Settings that the user owns, such as those of an extracted archive, are saved directly: the

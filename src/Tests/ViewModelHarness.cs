@@ -131,9 +131,9 @@ internal sealed class ViewModelHarness : IDisposable
 internal sealed class FakeTaskScheduler : ITaskSchedulerService
 {
     public ProtectionInstallation Installation { get; set; }
-    public bool InstallResult { get; set; } = true;
-    public bool RemoveResult { get; set; } = true;
     public Exception? Failure { get; set; }
+    // Thrown by InstallAsync and RemoveAsync, as when the CLI fails or the administrator declines.
+    public Exception? ChangeFailure { get; set; }
     public Action? OnInstall { get; set; }
     public Action? OnRemove { get; set; }
     public int InstallCalls { get; private set; }
@@ -148,26 +148,26 @@ internal sealed class FakeTaskScheduler : ITaskSchedulerService
             : Task.FromException<ProtectionInstallation>(Failure);
     }
 
-    public Task<bool> InstallAsync(CancellationToken cancellationToken = default)
+    public Task InstallAsync(CancellationToken cancellationToken = default)
     {
         InstallCalls++;
-        if (Failure is not null)
+        if ((Failure ?? ChangeFailure) is { } failure)
         {
-            return Task.FromException<bool>(Failure);
+            return Task.FromException(failure);
         }
         OnInstall?.Invoke();
-        return Task.FromResult(InstallResult);
+        return Task.CompletedTask;
     }
 
-    public Task<bool> RemoveAsync(CancellationToken cancellationToken = default)
+    public Task RemoveAsync(CancellationToken cancellationToken = default)
     {
         RemoveCalls++;
-        if (Failure is not null)
+        if ((Failure ?? ChangeFailure) is { } failure)
         {
-            return Task.FromException<bool>(Failure);
+            return Task.FromException(failure);
         }
         OnRemove?.Invoke();
-        return Task.FromResult(RemoveResult);
+        return Task.CompletedTask;
     }
 }
 
@@ -178,6 +178,7 @@ internal sealed class FakeDialogs : IUserDialogs
     public string? SaveFilePath { get; set; }
     public string? FolderPath { get; set; }
     public List<string> Confirmations { get; } = [];
+    public List<(string Message, string Details)> ShownDetails { get; } = [];
     public int SaveQuestions { get; private set; }
     public string? LastFileName { get; private set; }
     public string? LastInitialDirectory { get; private set; }
@@ -213,12 +214,20 @@ internal sealed class FakeDialogs : IUserDialogs
         LastInitialDirectory = initialDirectory;
         return Task.FromResult(FolderPath);
     }
+
+    public Task ShowDetailsAsync(string message, string details)
+    {
+        ShownDetails.Add((message, details));
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class FakeSession : IDesktopSession
 {
     public bool IsElevated { get; set; }
     public bool RestartResult { get; set; }
+    public bool BrowserOpens { get; set; } = true;
+    public List<Uri> OpenedAddresses { get; } = [];
     public string? RestartLanguage { get; private set; }
     public string? RestartTheme { get; private set; }
     public bool ShutdownCalled { get; private set; }
@@ -228,6 +237,12 @@ internal sealed class FakeSession : IDesktopSession
         RestartLanguage = language;
         RestartTheme = theme;
         return RestartResult;
+    }
+
+    public Task<bool> OpenInBrowserAsync(Uri address)
+    {
+        OpenedAddresses.Add(address);
+        return Task.FromResult(BrowserOpens);
     }
 
     public void Shutdown()

@@ -3,6 +3,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Logging;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -18,7 +19,10 @@ namespace ParentalControl.Tests.Avalonia;
 public sealed class InterfaceTests
 {
     private static readonly int[] Pages =
-        [(int)AppPage.Overview, (int)AppPage.Protection, (int)AppPage.History, (int)AppPage.Settings];
+    [
+        (int)AppPage.Overview, (int)AppPage.Protection, (int)AppPage.Users, (int)AppPage.History,
+        (int)AppPage.Settings
+    ];
 
     [Fact]
     public Task EveryPage_IsDrawnInBothThemesWithoutBindingErrors()
@@ -136,6 +140,122 @@ public sealed class InterfaceTests
             Assert.True(dialog.FindControl<Button>(focused)!.IsDefault);
             Assert.False(dialog.FindControl<Button>("SecondaryButton")!.IsVisible);
             dialog.Close();
+        });
+    }
+
+    // The title bar names the application, as in WPF; screen readers announce the question.
+    [Fact]
+    public Task Confirmations_NameTheApplicationAndAnnounceTheQuestion()
+    {
+        return HeadlessSession.RunAsync(() =>
+        {
+            var dialog = new ConfirmationDialog("Disattivare la protezione?", "Message", "Disattiva", null, "Annulla", true);
+            dialog.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(UiStrings.Get("AppTitle"), dialog.Title);
+            Assert.Equal("Disattivare la protezione?", NameOf(dialog));
+            Assert.Equal("Disattivare la protezione?", dialog.FindControl<TextBlock>("TitleText")!.Text);
+            dialog.Close();
+        });
+    }
+
+    // The original text of an error, to select and copy: Enter and Esc close the dialog.
+    [Fact]
+    public Task Details_ShowTheOriginalTextOfTheError()
+    {
+        return HeadlessSession.RunAsync(() =>
+        {
+            var dialog = new DetailsDialog("La protezione non è stata attivata.", "Exit code: 1\n\nThe filter did not answer.");
+            dialog.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(UiStrings.Get("AppTitle"), dialog.Title);
+            Assert.Equal(UiStrings.Get("DetailsTitle"), NameOf(dialog));
+            var details = dialog.FindControl<TextBox>("DetailsBox")!;
+            Assert.True(details.IsReadOnly);
+            Assert.Equal("Exit code: 1\n\nThe filter did not answer.", details.Text);
+            var close = dialog.FindControl<Button>("CloseButton")!;
+            Assert.True(close.IsDefault && close.IsCancel);
+            Assert.Equal("CloseButton", (dialog.FocusManager?.GetFocusedElement() as Control)?.Name);
+            dialog.Close();
+        });
+    }
+
+    // On a laptop at 125% the window may be as small as its minimum: the pages scroll, and the bars
+    // at the bottom, with Save and apply, stay inside it.
+    [Fact]
+    public Task AtTheMinimumSize_TheBarsStayInTheWindow()
+    {
+        return HeadlessSession.RunAsync(() =>
+        {
+            using var harness = new ViewModelHarness();
+            var window = Show(harness, (int)AppPage.Protection);
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            Dispatcher.UIThread.RunJobs();
+
+            var save = window.GetVisualDescendants().OfType<Button>()
+                .Single(button => ReferenceEquals(button.Command, ((MainViewModel)window.DataContext!).SaveSettingsCommand) &&
+                                  button.IsEffectivelyVisible);
+            var status = window.FindControl<TextBlock>("StatusMessage")!;
+            foreach (var control in new Control[] { save, status })
+            {
+                var bottom = control.TranslatePoint(new Point(0, control.Bounds.Height), window)!.Value.Y;
+                Assert.InRange(bottom, 0, window.ClientSize.Height);
+            }
+            window.Close();
+        });
+    }
+
+    // While the CLI turns the protection on, the state panel shows a wait instead of its actions.
+    [Fact]
+    public Task ChangingTheProtection_ShowsAWaitInTheStatePanel()
+    {
+        return HeadlessSession.RunAsync(async () =>
+        {
+            using var harness = new ViewModelHarness();
+            var viewModel = harness.Create();
+            var window = new MainWindow(viewModel);
+            window.Show();
+            await viewModel.InitializeAsync();
+            Dispatcher.UIThread.RunJobs();
+            var progress = window.GetVisualDescendants().OfType<ProgressBar>().Single();
+            var activate = window.GetVisualDescendants().OfType<Button>()
+                .Single(button => ReferenceEquals(button.Command, viewModel.ActivateProtectionCommand));
+            Assert.False(progress.IsVisible);
+            Assert.True(activate.IsVisible);
+            var during = (Progress: false, Activate: true);
+            harness.Scheduler.OnInstall = () =>
+            {
+                Dispatcher.UIThread.RunJobs();
+                during = (progress.IsVisible && progress.IsIndeterminate, activate.IsVisible);
+            };
+
+            await viewModel.ActivateProtectionCommand.ExecuteAsync();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal((true, false), during);
+            Assert.False(progress.IsVisible);
+            window.Close();
+        });
+    }
+
+    // The calendars and the menus of Fluent draw with the colours of the themes.
+    [Fact]
+    public Task FluentPalettes_TakeTheColoursOfTheThemes()
+    {
+        return HeadlessSession.RunAsync(() =>
+        {
+            var application = global::Avalonia.Application.Current!;
+            var fluent = application.Styles.OfType<global::Avalonia.Themes.Fluent.FluentTheme>().Single();
+            foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+            {
+                Assert.True(application.TryGetResource("AccentBrush", variant, out var accent));
+                Assert.True(application.TryGetResource("ErrorBrush", variant, out var error));
+                Assert.Equal(((ISolidColorBrush)accent!).Color, fluent.Palettes[variant].Accent);
+                Assert.Equal(((ISolidColorBrush)error!).Color, fluent.Palettes[variant].ErrorText);
+            }
         });
     }
 

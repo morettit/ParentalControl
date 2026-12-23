@@ -109,15 +109,17 @@ public sealed class ElevatedSettingsWriter(IElevatedCli cli, Func<string> tempor
             var result = await cli.RunAsync(
                 ["--save-settings", file, "--expected-sha256", expectedSha256],
                 cancellationToken);
-            var exitCode = result?.ExitCode;
-            return exitCode switch
+            if (result is null)
             {
-                null => false,
+                return false;
+            }
+            return result.ExitCode switch
+            {
                 Saved => true,
                 SettingsChanged => throw new SettingsChangedException(settingsPath),
                 AdministratorRequired => throw new UnauthorizedAccessException(
                     $"Saving {settingsPath} needs the rights of an administrator."),
-                _ => throw new IOException($"The CLI could not save {settingsPath} (exit code {exitCode}).")
+                _ => throw CliCommandException.From("--save-settings", result)
             };
         }
         finally
