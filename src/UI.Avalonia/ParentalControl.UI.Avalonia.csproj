@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The interface of Linux and macOS (D1, M21): the view model of WPF in Avalonia, with the same
+       pages, colours, themes and languages. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ParentalControl.UI</AssemblyName>
+    <RootNamespace>ParentalControl.UI.Avalonia</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- A call to an API of one operating system outside its check fails the build. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CA1416</WarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <!-- Segoe UI ships only with Windows: Inter gives the same look everywhere. -->
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+    <!-- MIT, in its own repository since Avalonia 12: TreeDataGrid would be commercial. -->
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
+    <!-- The documentation screenshots, drawn without a screen (Capture.cs). -->
+    <PackageReference Include="Avalonia.Headless" Version="12.2.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\UI.Core\ParentalControl.UI.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- One logo and one set of flags for both interfaces. -->
+    <AvaloniaResource Include="..\UI.WPF\Assets\Logo\logo.png" Link="Assets\Logo\logo.png" />
+    <AvaloniaResource Include="..\UI.WPF\Assets\Flags\*.png" Link="Assets\Flags\%(Filename)%(Extension)" />
+    <None Include="..\..\appsettings.json" Link="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>
