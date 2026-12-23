@@ -20,17 +20,32 @@
 The interface uses WPF on .NET 10 and communicates only with the `ParentalControl.Management`
 project: it never accesses SQLite, netsh, sc.exe, the firewall or the hosts file directly.
 
-The window has four pages, opened from the side menu or with Ctrl+1…Ctrl+4:
+The window has five pages, opened from the side menu or with Ctrl+1…Ctrl+5:
 
 | Page | Content |
 |---|---|
 | Overview | protection state and activity of the last 7 days |
 | Protection | categories and sites to block |
+| Users | who is filtered: exempt accounts, the rule with several users and the browsers' secure DNS |
 | History | blocked sites, with filters and export |
-| Settings | list refresh, theme, filtered users, advanced values and history maintenance |
+| Settings | list refresh, theme, advanced values and history maintenance |
 
 At the bottom the message bar shows the result of the last operation, with a different icon for
-information, confirmations, warnings and errors, and the path of the settings file in use.
+information, confirmations, warnings and errors. An error says what failed and what to do next, for
+example *The history backup failed. Try again; if it fails again, open Details.* The original text
+of the error (what the CLI wrote, or the .NET exception) is not shown in the message: the
+**Details** button, at the right of the bar, opens the *Error details* window, where the text can be
+selected and **Copy** copies the message and the details to the clipboard.
+
+**Guide**, at the top to the left of the language selector, and the F1 key open this guide on GitHub
+in the language of the interface and for the installed release (the address contains
+`blob/vX.Y.Z/`); an interface built from the sources opens the one of `main`. On Windows the address
+goes through `explorer.exe`, so the browser never runs as administrator, not even after **Restart as
+administrator**; when no browser opens, the message gives the address.
+
+The window opens fitted to the work area of the screen and can be made as small as 980 × 560 pixels,
+title bar included (980 × 540 of content on Linux and macOS): the pages scroll and the bars at the
+bottom stay visible, also on a laptop with the display scale at 125 or 150%.
 
 ## Pages
 
@@ -52,6 +67,14 @@ The check asks `sc.exe` and `schtasks.exe` whether the protection is installed a
 a startup task, then sends a test DNS query to the local filter (`127.0.0.1`, port
 `Tracking.DnsPort`). When the protection is installed, **Turn off** is available too and asks for
 confirmation.
+
+Below the description the panel says what the installation means: *Starts with the computer by
+itself · checked at 10:32*, or only *Checked at 10:32* when the protection is not installed; the
+mode (service or startup task) is shown in **Settings > Advanced**. While the protection is being
+turned on or off, the panel shows the operation (*Turning on the protection…* or *Turning off the
+protection…*), reminds you to confirm the administrator permission if Windows asks for it (on Linux
+and macOS, to authenticate as an administrator) and shows a progress bar without a percentage; its
+buttons stay hidden until the end.
 
 When some accounts are exempt from the filter, the panel says so: *Your account is exempt from the
 filter: only the categories blocked for everyone apply to you.* when the interface runs in an
@@ -92,13 +115,34 @@ effect only with **Save and apply**. A predefined category added by an update sh
 with its lists, even when the settings file comes from an earlier version.
 
 The details of each category also have **Block for exempt users too**: the category, when on, is
-blocked for the accounts exempt from the filter as well (see [Settings](#settings)). The switch is
+blocked for the accounts exempt from the filter as well (see [Users](#users)). The switch is
 off by default.
 
 *Sites blocked by hand* blocks a domain outside the categories; its subdomains are blocked too. You
 can paste the full address of a page: only the site name is kept, in lowercase and without
 duplicates. Each site is removed with the button next to its name. **Block these sites for exempt
 users too** applies to every site added by hand.
+
+### Users
+
+![WPF users](screenshots/ui-users.png)
+
+The *Who is filtered* page lists, in the *Computer users* panel, the enabled accounts of the
+computer, each with a Filtered/Exempt switch; the account running the interface is marked *Your
+account*. A new account is filtered until it is made exempt. An exempt account that no longer exists
+stays in the list as *No longer on this computer* until it is filtered again, which removes it from
+the settings. Below the list, **When several users are signed in** chooses *Filter according to who
+is using the computer* (default) or *Filter while a filtered user is signed in*, which with fast
+user switching also filters the parents while a child's session stays open. How it works is
+described in [Filtered users](../README.en.md#filtered-users).
+
+In the *Browsers* panel, **Lock browsers' secure DNS for filtered accounts** (on by default) turns
+off the encrypted DNS of Chrome, Edge, Firefox, Brave and Vivaldi in filtered accounts. With the
+protection installed, the switch is followed by the accounts where the lock already applies (or
+*Applied when a filtered account signs in to Windows*), the browsers found and, with a warning,
+those that do not accept policies, such as Opera, which only the Filter bypass category can stop
+([Encrypted DNS and VPNs](../README.en.md#encrypted-dns-and-vpns)). An error lists the accounts
+where the lock could not be applied.
 
 ### History
 
@@ -126,27 +170,12 @@ connection: browsing it never creates backups or modifies the database.
 
 - **General**: how many minutes between list downloads (5 to 1440).
 - **Appearance**: the interface theme, personal like the language ([Theme](#theme)).
-- **Computer users**: the enabled accounts of the computer, each with a Filtered/Exempt switch; the
-  account running the interface is marked *Your account*. A new account is filtered until it is
-  made exempt. An exempt account that no longer exists stays in the list as *No longer on this
-  computer* until it is filtered again, which removes it from the settings. **When several users
-  are signed in** chooses *Filter according to who is using the computer* (default) or *Filter
-  while a filtered user is signed in*, which with fast user switching also filters the parents
-  while a child's session stays open. How it works is described in
-  [Filtered users](../README.en.md#filtered-users). **Lock browsers' secure DNS for filtered
-  accounts** (on by default) turns off the encrypted DNS of Chrome, Edge, Firefox, Brave and
-  Vivaldi in filtered accounts. With the protection installed, the switch is followed by the
-  accounts where the lock already applies (or *Applied when a filtered account signs in to
-  Windows*), the browsers found and, with a warning, those that do not accept policies, such as
-  Opera, which only the Filter bypass category can stop
-  ([Encrypted DNS and VPNs](../README.en.md#encrypted-dns-and-vpns)). An error lists the accounts
-  where the lock could not be applied.
-
-![WPF computer users](screenshots/ui-users.png)
-
-- **Advanced** (collapsible section): DNS server that receives the allowed requests (IP address
-  with an optional port, different from the local filter), history file and backup folder with
-  **Browse…**, number of backups to keep (1 to 365) and **Restore default values**.
+- **Advanced** (collapsible section): first two read-only lines, **Protection mode** (*Windows
+  service*, *startup task* or *not installed*; *systemd service* on Linux and *launchd service* on
+  macOS) and **Settings file**, with the path of the settings file in use; then DNS server that
+  receives the allowed requests (IP address with an optional port, different from the local filter),
+  history file and backup folder with **Browse…**, number of backups to keep (1 to 365) and
+  **Restore default values**.
 
 ![WPF maintenance](screenshots/ui-maintenance.png)
 
@@ -180,7 +209,9 @@ changed by another program, saving does not overwrite it: the interface reloads 
 asks to make the changes again. While the protection is being turned on or off the settings cannot
 be edited, because the CLI may move them to the protected folder.
 
-After saving, the message bar follows the protection, without restarts:
+While saving, the message bar says *Saving the settings…*; on Linux and macOS this is when the
+authentication window opens, if needed. After saving, the bar follows the protection, without
+restarts:
 
 1. *Waiting for the protection to apply them…*;
 2. *The protection received the settings and is updating the lists…*;
@@ -206,15 +237,22 @@ interface opens it read-only: fields are disabled and a bar explains why, with t
 administrator** button that reopens the interface through the UAC prompt in the chosen language.
 
 When the settings file is not valid (malformed JSON or a value of the wrong type), the interface
-shows the default values read-only, explains the problem and never overwrites the file: fix it by
-hand or restore a backup.
+shows the default values read-only, explains the problem, with the original text of the error under
+**Details**, and never overwrites the file: fix it by hand or restore a backup.
 
 **Turn on protection** runs `ParentalControl.exe --install-task`; **Turn off** runs
 `--uninstall-service` or `--uninstall-task` depending on how it is installed and restores the
 network adapters' DNS settings. Both ask for UAC elevation; the CLI must be in the same folder as
-the interface. With the default permissions the history and the database check also work without
-elevation, while **Create backup**, the restore of **Repair** and **Delete history** need the
-interface running as administrator ([permissions](Database.en.md#permissions)).
+the interface. When the UAC prompt is declined, the message bar shows a warning, not an error:
+*Authorisation cancelled: nothing has changed.* When the CLI fails, the message says what failed
+(for example *The protection was not turned on: the installation failed.*) and **Details** gives the
+command, its exit code, also in hexadecimal when the process crashed, and what the command wrote.
+Windows, however, returns only the exit code of a command run as administrator: the details then say
+that the cause is usually in Event Viewer, under **Windows Logs > Application**.
+
+With the default permissions the history and the database check also work without elevation, while
+**Create backup**, the restore of **Repair** and **Delete history** need the interface running as
+administrator ([permissions](Database.en.md#permissions)).
 
 ## Language
 
@@ -278,20 +316,24 @@ and borders, icons and focus indicators at least 3:1.
 
 | Keys | Action |
 |---|---|
-| Ctrl+1 … Ctrl+4 | open Overview, Protection, History, Settings |
+| Ctrl+1 … Ctrl+5 | open Overview, Protection, Users, History, Settings |
 | Ctrl+S | save and apply the changes |
 | F5 | refresh the state, or the history when it is open |
+| F1 | open this guide in the browser |
 | Enter in the site field | block the site |
 | Esc in confirmation windows | cancel |
 
 - The message bar is a live region: screen readers announce every new message without moving the
-  focus.
+  focus, and the **Details** button, when present, follows the message.
 - Page and section titles are exposed as headings; every field is linked to its label and its
   error message is read as the field help text.
 - Switches are check boxes named after their category or account; table rows, list items and the
   site removal buttons have readable names. Icons are hidden from screen readers.
 - Keyboard focus is always visible. Text contrast is at least 4.5:1, field borders and switches at
   least 3:1, and states always use an icon and text besides colour.
+- Confirmation windows and the details window show the application name in the title bar; the
+  question, or *Error details*, is the heading in the body of the window and the name that screen
+  readers announce when the window opens.
 - In destructive confirmations (turning off, deleting the history) the default button is Cancel.
 
 ## Linux and macOS
@@ -315,7 +357,12 @@ depends on the system changes:
 - only administrator accounts can read the history
   ([permissions](Database.en.md#linux-and-macos));
 - the texts that name Windows have a variant for Linux and macOS: for example the theme
-  **Same as the system** or **Same as macOS** instead of **Same as Windows**.
+  **Same as the system** or **Same as macOS** instead of **Same as Windows**;
+- **Guide** and F1 open the guide in the user's browser with `xdg-open` on Linux and with `open` on
+  macOS;
+- on macOS the application menu has **Hide ParentalControl**, **Hide Others**, **Show All** and
+  **Quit ParentalControl** in the language of the interface, with the shortcuts of the system (⌘H,
+  ⌥⌘H, ⌘Q), because Avalonia would write them in English; there is no Services menu.
 
 With Orca 46, screen readers read the whole interface except the new messages of the bar at the
 bottom: on Linux Avalonia does not announce live regions, so the outcome of an action is not read
@@ -332,7 +379,7 @@ read the interface again.
 flowchart LR
     subgraph UI["ParentalControl.UI.WPF"]
         Window["MainWindow (glue only)"]
-        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>WindowsThemeService · WindowTitleBar<br/>DesktopComposition"]
+        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog · DetailsDialog<br/>WindowsThemeService · WindowTitleBar<br/>DesktopComposition"]
     end
 
     subgraph Core["ParentalControl.UI.Core"]
@@ -367,7 +414,8 @@ flowchart LR
 screenshot capture) and receives everything that touches the computer from
 `MainViewModelServices`: settings file, CLI, dialogs, Windows session, computer accounts,
 preferences, Windows theme, DNS probe, clock and waits.
-`MainWindow.xaml.cs` only contains glue: closing, focus, language, title bar and live region.
+`MainWindow.xaml.cs` only contains glue: initial size fitted to the screen, closing, focus,
+language, title bar and live region.
 
 ```mermaid
 sequenceDiagram
@@ -456,7 +504,9 @@ are light unless `--ui-theme dark` is passed, as for `ui-dashboard-dark.png`.
 The interface of Linux and macOS has its own tests in `src/Tests.Avalonia`, which draw the window
 without a screen on every system of the CI: each page in both themes without binding errors, a name
 for every control that takes the focus, a change of language with the window open, the focus on a
-field to correct and the safe button of the confirmations. Two more tests check that the themes
+field to correct, the safe button and the name of the confirmations, the error details window, the
+bars at the bottom visible with the window at its minimum size, the wait in the state panel and the
+calendars and menus of Fluent with the colours of the themes. Two more tests check that the themes
 have the colours of WPF and that every text of the XAML exists in the four languages. The
 screenshots are generated with the same options, also on a computer without a screen:
 

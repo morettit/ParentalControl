@@ -135,7 +135,7 @@ of the data.
 ### Filtered users
 
 By default the filter applies to every account of the computer. The `Users` section lists who is
-exempt, like **Settings > Computer users** in the interface:
+exempt, like the **Users** page of the interface:
 
 ```json
 "Users": {
@@ -200,8 +200,8 @@ Exempt accounts get no policies. When an account becomes exempt or `LockBrowsers
 the protection undoes only its own changes and restores the previous values and permissions,
 within 5 seconds or the next time the account signs in. The changes are recorded in
 `browser-policies.json` next to the settings, and uninstalling undoes them in signed-out accounts
-too. **Settings > Computer users** shows the accounts already protected, those where the lock could
-not be applied, the browsers found and those that do not accept policies.
+too. The **Users** page of the interface shows the accounts already protected, those where the lock
+could not be applied, the browsers found and those that do not accept policies.
 
 Some limits remain: a DoH service reachable only by IP address does not go through DNS and is not
 blocked; the children's accounts must be standard accounts, because an administrator can change
@@ -566,15 +566,14 @@ firewall, DNS or hosts directly. Pages, saving, permissions, accessibility and d
 [docs/UI.en.md](docs/UI.en.md), with [Italian](docs/UI.md),
 [French](docs/UI.fr.md) and [Spanish](docs/UI.es.md) variants.
 
-The interface has four pages: Overview, Protection, History and Settings, which includes the
+The interface has five pages: Overview, Protection, Users, History and Settings, which includes the
 history maintenance. Changes are saved explicitly with **Save and apply** (Ctrl+S) and the
 protection applies them without restarts, confirming it in the message bar. Without administrator
 rights the settings are read-only, with a **Restart as administrator** button. The language
 (Italian, English, Spanish or French) and the theme (same as Windows, light or dark) are personal
-preferences of each Windows user and do not change `appsettings.json`.
-**Settings > Computer users** chooses the accounts exempt from the
-filter and the lock on browsers' encrypted DNS, the Protection page the categories blocked for the
-exempt accounts too, and the history shows the user of each block.
+preferences of each Windows user and do not change `appsettings.json`. The **Users** page chooses
+the accounts exempt from the filter and the lock on browsers' encrypted DNS, the Protection page the
+categories blocked for the exempt accounts too, and the history shows the user of each block.
 
 ### WPF screenshots
 
@@ -582,17 +581,17 @@ exempt accounts too, and the history shows the user of each block.
 
 ![WPF overview](docs/screenshots/ui-dashboard.png)
 
-**Protection and History**
+**Protection, Users and History**
 
 ![WPF protection](docs/screenshots/ui-protection.png)
+
+![WPF users](docs/screenshots/ui-users.png)
 
 ![WPF history](docs/screenshots/ui-history.png)
 
 **Settings and maintenance**
 
 ![WPF settings](docs/screenshots/ui-settings.png)
-
-![WPF computer users](docs/screenshots/ui-users.png)
 
 ![WPF maintenance](docs/screenshots/ui-maintenance.png)
 

@@ -20,17 +20,33 @@
 La interfaz usa WPF sobre .NET 10 y se comunica solo con el proyecto `ParentalControl.Management`:
 nunca accede directamente a SQLite, netsh, sc.exe, el firewall o el archivo hosts.
 
-La ventana tiene cuatro páginas, que se abren desde el menú lateral o con Ctrl+1…Ctrl+4:
+La ventana tiene cinco páginas, que se abren desde el menú lateral o con Ctrl+1…Ctrl+5:
 
 | Página | Contenido |
 |---|---|
 | Resumen | estado de la protección y actividad de los últimos 7 días |
 | Protección | categorías y sitios que bloquear |
+| Usuarios | a quién se filtra: cuentas exentas, regla con varios usuarios y DNS seguro de los navegadores |
 | Historial | sitios bloqueados, con filtros y exportación |
-| Configuración | actualización de las listas, tema, usuarios filtrados, valores avanzados y mantenimiento del historial |
+| Configuración | actualización de las listas, tema, valores avanzados y mantenimiento del historial |
 
 Abajo, la barra de mensajes muestra el resultado de la última operación, con un icono distinto para
-información, confirmaciones, avisos y errores, y la ruta del archivo de configuración en uso.
+información, confirmaciones, avisos y errores. Un error dice qué ha fallado y qué hacer, por ejemplo
+*La copia de seguridad del historial falló. Vuelve a intentarlo; si vuelve a fallar, abre Detalles.*
+El texto original del error (lo que escribió la CLI o la excepción de .NET) no aparece en el
+mensaje: el botón **Detalles**, a la derecha de la barra, abre la ventana *Detalles del error*,
+donde el texto se puede seleccionar y **Copiar** copia al portapapeles el mensaje y los detalles.
+
+**Guía**, arriba, a la izquierda del selector de idioma, y la tecla F1 abren esta guía en GitHub en
+el idioma de la interfaz y para la release instalada (la dirección contiene `blob/vX.Y.Z/`); una
+interfaz compilada desde el código fuente abre la de `main`. En Windows la dirección pasa por
+`explorer.exe`, así que el navegador nunca se ejecuta como administrador, ni siquiera después de
+**Reiniciar como administrador**; si no se abre ningún navegador, el mensaje indica la dirección.
+
+La ventana se abre ajustada al área de trabajo de la pantalla y se puede reducir hasta 980 × 560
+píxeles, barra de título incluida (980 × 540 de contenido en Linux y macOS): las páginas se
+desplazan y las barras inferiores siguen visibles también en un portátil con la escala de la
+pantalla al 125 o al 150 %.
 
 ## Páginas
 
@@ -52,6 +68,14 @@ La comprobación consulta `sc.exe` y `schtasks.exe` para saber si la protección
 servicio o como tarea de inicio y después envía una consulta DNS de prueba al filtro local
 (`127.0.0.1`, puerto `Tracking.DnsPort`). Cuando la protección está instalada también aparece
 **Desactivar**, que pide confirmación.
+
+Debajo de la descripción, el panel indica qué supone la instalación: *Se inicia sola con el equipo ·
+comprobada a las 10:32*, o solo *Comprobada a las 10:32* si la protección no está instalada; el modo
+(servicio o tarea de inicio) se indica en **Configuración > Avanzado**. Mientras se activa o
+desactiva la protección, el panel muestra la operación (*Activando la protección…* o *Desactivando
+la protección…*), recuerda confirmar el permiso de administrador si Windows lo pide (en Linux y
+macOS, autenticarse como administrador) y muestra una barra de progreso sin porcentaje; sus botones
+permanecen ocultos hasta el final.
 
 Si algunas cuentas están exentas del filtro, el panel lo recuerda: *Tu cuenta está exenta del
 filtro: para ti solo valen las categorías bloqueadas para todos.* cuando la interfaz se abre desde
@@ -96,13 +120,36 @@ configuración sea de una versión anterior.
 
 El detalle de cada categoría incluye también **Bloquear también para los usuarios exentos**: la
 categoría, si está activa, se bloquea también para las cuentas exentas del filtro (ver
-[Configuración](#configuración)). El interruptor está desactivado de forma predeterminada.
+[Usuarios](#usuarios)). El interruptor está desactivado de forma predeterminada.
 
 *Sitios bloqueados a mano* bloquea un dominio fuera de las categorías; también se bloquean sus
 subdominios. Se puede pegar la dirección completa de una página: solo se conserva el nombre del
 sitio, en minúsculas y sin duplicados. Cada sitio se quita con el botón junto a su nombre.
 **Bloquear estos sitios también para los usuarios exentos** se aplica a todos los sitios añadidos a
 mano.
+
+### Usuarios
+
+![Usuarios WPF](screenshots/ui-users.png)
+
+La página *A quién se filtra* enumera, en el panel *Usuarios del equipo*, las cuentas habilitadas
+del equipo, cada una con el interruptor Filtrado/Exento; la cuenta que usa la interfaz aparece como
+*Tu cuenta*. Una cuenta nueva se filtra hasta que se declara exenta. Una cuenta exenta que ya no
+existe sigue en la lista como *Ya no está en este equipo* hasta que se vuelve a filtrar, lo que la
+quita de la configuración. Debajo de la lista, **Cuando hay varios usuarios conectados** elige
+*Filtrar según quién usa el equipo* (predeterminado) o *Filtrar mientras haya un usuario filtrado
+conectado*, que con el cambio rápido de usuario filtra también a los padres mientras la sesión de un
+hijo siga abierta. El funcionamiento se describe en
+[Usuarios filtrados](../README.es.md#usuarios-filtrados).
+
+En el panel *Navegadores*, **Bloquear el DNS seguro de los navegadores en las cuentas filtradas**
+(activado de forma predeterminada) desactiva el DNS cifrado de Chrome, Edge, Firefox, Brave y
+Vivaldi en las cuentas filtradas. Con la protección instalada, bajo el interruptor aparecen las
+cuentas en las que el bloqueo ya se aplica (o *Se aplica cuando una cuenta filtrada inicia sesión en
+Windows*), los navegadores encontrados y, con un aviso, los que no aceptan directivas, como Opera,
+que solo se detienen con la categoría Elusión del filtro
+([DNS cifrado y VPN](../README.es.md#dns-cifrado-y-vpn)). Un error enumera las cuentas en las que el
+bloqueo no se pudo aplicar.
 
 ### Historial
 
@@ -132,27 +179,12 @@ una conexión de solo lectura: consultarlo no crea copias de seguridad ni modifi
 
 - **General**: cada cuántos minutos se vuelven a descargar las listas (de 5 a 1440).
 - **Apariencia**: el tema de la interfaz, personal como el idioma ([Tema](#tema)).
-- **Usuarios del equipo**: las cuentas habilitadas del equipo, cada una con el interruptor
-  Filtrado/Exento; la cuenta que usa la interfaz aparece como *Tu cuenta*. Una cuenta nueva se
-  filtra hasta que se declara exenta. Una cuenta exenta que ya no existe sigue en la lista como *Ya
-  no está en este equipo* hasta que se vuelve a filtrar, lo que la quita de la configuración.
-  **Cuando hay varios usuarios conectados** elige *Filtrar según quién usa el equipo*
-  (predeterminado) o *Filtrar mientras haya un usuario filtrado conectado*, que con el cambio rápido
-  de usuario filtra también a los padres mientras la sesión de un hijo siga abierta. El
-  funcionamiento se describe en [Usuarios filtrados](../README.es.md#usuarios-filtrados).
-  **Bloquear el DNS seguro de los navegadores en las cuentas filtradas** (activado de forma
-  predeterminada) desactiva el DNS cifrado de Chrome, Edge, Firefox, Brave y Vivaldi en las cuentas
-  filtradas. Con la protección instalada, bajo el interruptor aparecen las cuentas en las que el
-  bloqueo ya se aplica (o *Se aplica cuando una cuenta filtrada inicia sesión en Windows*), los
-  navegadores encontrados y, con un aviso, los que no aceptan directivas, como Opera, que solo se
-  detienen con la categoría Elusión del filtro ([DNS cifrado y VPN](../README.es.md#dns-cifrado-y-vpn)).
-  Un error enumera las cuentas en las que el bloqueo no se pudo aplicar.
-
-![Usuarios del equipo WPF](screenshots/ui-users.png)
-
-- **Avanzado** (sección plegable): servidor DNS que recibe las solicitudes permitidas (dirección IP
-  con puerto opcional, distinta del filtro local), archivo del historial y carpeta de copias de
-  seguridad con **Examinar…**, número de copias que conservar (de 1 a 365) y **Restablecer valores
+- **Avanzado** (sección plegable): primero dos líneas de solo lectura, **Modo de la protección**
+  (*servicio de Windows*, *tarea de inicio* o *no instalada*; *servicio de systemd* en Linux y
+  *servicio de launchd* en macOS) y **Archivo de configuración**, con la ruta del archivo en uso;
+  después, servidor DNS que recibe las solicitudes permitidas (dirección IP con puerto opcional,
+  distinta del filtro local), archivo del historial y carpeta de copias de seguridad con
+  **Examinar…**, número de copias que conservar (de 1 a 365) y **Restablecer valores
   predeterminados**.
 
 ![Mantenimiento WPF](screenshots/ui-maintenance.png)
@@ -188,7 +220,9 @@ ventana, o modificado por otro programa, el guardado no lo sobrescribe: la inter
 la configuración y pide repetir los cambios. Mientras se activa o desactiva la protección la
 configuración no se puede modificar, porque la CLI puede moverla a la carpeta protegida.
 
-Después de guardar, la barra de mensajes sigue a la protección, sin reinicios:
+Mientras se guarda, la barra de mensajes dice *Guardando la configuración…*; en Linux y macOS es el
+momento en que se abre, si hace falta, la ventana de autenticación. Después de guardar, la barra
+sigue a la protección, sin reinicios:
 
 1. *Esperando a que la protección la aplique…*;
 2. *La protección ha recibido la configuración y está actualizando las listas…*;
@@ -215,15 +249,24 @@ explica con el botón **Reiniciar como administrador**, que vuelve a abrir la in
 solicitud UAC con el idioma elegido.
 
 Si el archivo de configuración no es válido (JSON mal formado o un valor del tipo incorrecto), la
-interfaz muestra los valores predeterminados en solo lectura, explica el problema y nunca sobrescribe
-el archivo: hay que corregirlo a mano o restaurar una copia de seguridad.
+interfaz muestra los valores predeterminados en solo lectura, explica el problema, con el texto
+original del error en **Detalles**, y nunca sobrescribe el archivo: hay que corregirlo a mano o
+restaurar una copia de seguridad.
 
 **Activar la protección** ejecuta `ParentalControl.exe --install-task`; **Desactivar** ejecuta
 `--uninstall-service` o `--uninstall-task` según cómo esté instalada y restaura el DNS de los
 adaptadores de red. Ambos piden elevación UAC; la CLI debe estar en la misma carpeta que la
-interfaz. Con los permisos predeterminados el historial y la comprobación de la base también
-funcionan sin elevación, mientras que **Crear copia de seguridad**, la restauración de **Reparar**
-y **Borrar historial** requieren la interfaz ejecutada como administrador
+interfaz. Si se rechaza la solicitud UAC, la barra de mensajes muestra un aviso, no un error:
+*Autorización cancelada: no ha cambiado nada.* Si en cambio la CLI falla, el mensaje dice qué ha
+fallado (por ejemplo *La protección no se activó: la instalación falló.*) y **Detalles** indica el
+comando, su código de salida, también en hexadecimal si el proceso terminó de forma anómala, y lo
+que escribió el comando. Sin embargo, Windows solo devuelve el código de salida de un comando
+ejecutado como administrador: los detalles recuerdan entonces que la causa suele estar en el Visor
+de eventos, en **Registros de Windows > Aplicación**.
+
+Con los permisos predeterminados el historial y la comprobación de la base también funcionan sin
+elevación, mientras que **Crear copia de seguridad**, la restauración de **Reparar** y **Borrar
+historial** requieren la interfaz ejecutada como administrador
 ([permisos](Database.es.md#permisos)).
 
 ## Idioma
@@ -287,14 +330,15 @@ contraste de al menos 4,5:1, y los bordes, iconos e indicadores de foco de al me
 
 | Teclas | Acción |
 |---|---|
-| Ctrl+1 … Ctrl+4 | abre Resumen, Protección, Historial, Configuración |
+| Ctrl+1 … Ctrl+5 | abre Resumen, Protección, Usuarios, Historial, Configuración |
 | Ctrl+S | guarda y aplica los cambios |
 | F5 | actualiza el estado, o el historial si está abierto |
+| F1 | abre esta guía en el navegador |
 | Intro en el campo del sitio | bloquea el sitio |
 | Esc en las ventanas de confirmación | cancela |
 
 - La barra de mensajes es una región activa: los lectores de pantalla anuncian cada mensaje nuevo
-  sin mover el foco.
+  sin mover el foco, y el botón **Detalles**, cuando aparece, sigue al mensaje.
 - Los títulos de página y de sección se exponen como encabezados; cada campo está asociado a su
   etiqueta y su mensaje de error se lee como texto de ayuda del campo.
 - Los interruptores son casillas con el nombre de su categoría o cuenta; las filas de la tabla, los
@@ -303,6 +347,9 @@ contraste de al menos 4,5:1, y los bordes, iconos e indicadores de foco de al me
 - El foco del teclado siempre es visible. El texto tiene un contraste de al menos 4,5:1, los bordes
   de los campos y los interruptores de al menos 3:1, y los estados siempre usan icono y texto además
   del color.
+- Las ventanas de confirmación y la de detalles muestran el nombre de la aplicación en la barra de
+  título; la pregunta, o *Detalles del error*, es el título en el cuerpo de la ventana y el nombre
+  que los lectores de pantalla anuncian cuando la ventana se abre.
 - En las confirmaciones destructivas (desactivar, borrar el historial) el botón predeterminado es
   Cancelar.
 
@@ -327,7 +374,12 @@ depende del sistema:
 - solo las cuentas de administrador pueden leer el historial
   ([permisos](Database.es.md#linux-y-macos));
 - los textos que nombran Windows tienen una variante para Linux y macOS: por ejemplo el tema
-  **Igual que el sistema** o **Igual que macOS** en lugar de **Igual que Windows**.
+  **Igual que el sistema** o **Igual que macOS** en lugar de **Igual que Windows**;
+- **Guía** y F1 abren la guía en el navegador del usuario con `xdg-open` en Linux y con `open` en
+  macOS;
+- en macOS el menú de la aplicación tiene **Ocultar ParentalControl**, **Ocultar otros**, **Mostrar
+  todo** y **Salir de ParentalControl** en el idioma de la interfaz, con los atajos del sistema (⌘H,
+  ⌥⌘H, ⌘Q), porque Avalonia los escribiría en inglés; no hay menú Servicios.
 
 Con Orca 46 los lectores de pantalla leen toda la interfaz, salvo los nuevos mensajes de la barra
 inferior: en Linux Avalonia no anuncia las regiones vivas, así que el resultado de una acción no
@@ -344,7 +396,7 @@ Orca 51 vuelva a leer la interfaz.
 flowchart LR
     subgraph UI["ParentalControl.UI.WPF"]
         Window["MainWindow (solo conexiones)"]
-        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog<br/>WindowsThemeService · WindowTitleBar<br/>DesktopComposition"]
+        Desktop["Desktop/<br/>WpfUserDialogs · WindowsDesktopSession<br/>WindowsUserAccounts · ConfirmationDialog · DetailsDialog<br/>WindowsThemeService · WindowTitleBar<br/>DesktopComposition"]
     end
 
     subgraph Core["ParentalControl.UI.Core"]
@@ -379,8 +431,8 @@ flowchart LR
 protección, historial, captura de pantallas) y recibe todo lo que toca el equipo desde
 `MainViewModelServices`: archivo de configuración, CLI, diálogos, sesión de Windows, cuentas del
 equipo, preferencias, tema de Windows, sonda DNS, reloj y esperas.
-`MainWindow.xaml.cs` solo contiene conexiones: cierre, foco, idioma, barra de título y región
-activa.
+`MainWindow.xaml.cs` solo contiene conexiones: tamaño inicial ajustado a la pantalla, cierre, foco,
+idioma, barra de título y región activa.
 
 ```mermaid
 sequenceDiagram
@@ -468,11 +520,13 @@ salvo con `--ui-theme dark`, usado para `ui-dashboard-dark.png`.
 
 La interfaz de Linux y macOS tiene sus propias pruebas en `src/Tests.Avalonia`, que dibujan la
 ventana sin pantalla en todos los sistemas del CI: cada página en los dos temas sin errores de
-binding, un nombre para cada control que recibe el foco, el cambio de idioma con la ventana
-abierta, el foco en el campo que hay que corregir y el botón seguro de las confirmaciones. Otras
-dos pruebas comprueban que los temas tengan los colores de WPF y que cada texto del XAML exista en
-los cuatro idiomas. Las capturas se generan con las mismas opciones, también en un equipo sin
-pantalla:
+binding, un nombre para cada control que recibe el foco, el cambio de idioma con la ventana abierta,
+el foco en el campo que hay que corregir, el botón seguro y el nombre de las confirmaciones, la
+ventana de detalles de un error, las barras inferiores visibles con la ventana en su tamaño mínimo,
+la espera en el panel de estado y los calendarios y menús de Fluent con los colores de los temas.
+Otras dos pruebas comprueban que los temas tengan los colores de WPF y que cada texto del XAML
+exista en los cuatro idiomas. Las capturas se generan con las mismas opciones, también en un equipo
+sin pantalla:
 
 ```bash
 dotnet run --project src/UI.Avalonia -c Release -- --capture-ui --capture-tab dashboard \
