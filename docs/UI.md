@@ -325,10 +325,14 @@ dipende dal sistema:
 - i testi che nominano Windows hanno una variante per Linux e macOS: per esempio il tema
   **Come il sistema** o **Come macOS** al posto di **Come Windows**.
 
-Con Orca 46 i lettori di schermo leggono tutta l'interfaccia. Con Orca 48 e 50 i menu a tendina non
-annunciano il valore scelto, e Orca 51 non legge le applicazioni Avalonia: sono limiti di Avalonia,
-segnalati in [AvaloniaUI/Avalonia#22251](https://github.com/AvaloniaUI/Avalonia/issues/22251) e
-[AvaloniaUI/Avalonia#22697](https://github.com/AvaloniaUI/Avalonia/issues/22697).
+Con Orca 46 i lettori di schermo leggono tutta l'interfaccia, tranne i nuovi messaggi della barra
+in basso: su Linux Avalonia non annuncia le regioni live, quindi l'esito di un'azione non viene
+letto da solo. Con Orca 48 e 50 i menu a tendina non annunciano il valore scelto, e
+Orca 51 non legge le applicazioni Avalonia: sono limiti di Avalonia, segnalati in
+[AvaloniaUI/Avalonia#22251](https://github.com/AvaloniaUI/Avalonia/issues/22251) e
+[AvaloniaUI/Avalonia#22697](https://github.com/AvaloniaUI/Avalonia/issues/22697). La correzione in
+prova [AvaloniaUI/Avalonia#22705](https://github.com/AvaloniaUI/Avalonia/pull/22705) fa leggere di
+nuovo l'interfaccia a Orca 51.
 
 ## Architettura
 

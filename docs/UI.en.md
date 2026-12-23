@@ -317,11 +317,14 @@ depends on the system changes:
 - the texts that name Windows have a variant for Linux and macOS: for example the theme
   **Same as the system** or **Same as macOS** instead of **Same as Windows**.
 
-With Orca 46, screen readers read the whole interface. With Orca 48 and 50 the drop-down lists do
-not announce the chosen value, and Orca 51 does not read Avalonia applications: these are
-limitations of Avalonia, reported in
-[AvaloniaUI/Avalonia#22251](https://github.com/AvaloniaUI/Avalonia/issues/22251) and
-[AvaloniaUI/Avalonia#22697](https://github.com/AvaloniaUI/Avalonia/issues/22697).
+With Orca 46, screen readers read the whole interface except the new messages of the bar at the
+bottom: on Linux Avalonia does not announce live regions, so the outcome of an action is not read
+out by itself. With Orca 48 and 50 the drop-down lists do not announce the chosen
+value, and Orca 51 does not read Avalonia applications: these are limitations of Avalonia,
+reported in [AvaloniaUI/Avalonia#22251](https://github.com/AvaloniaUI/Avalonia/issues/22251) and
+[AvaloniaUI/Avalonia#22697](https://github.com/AvaloniaUI/Avalonia/issues/22697). The fix under
+test, [AvaloniaUI/Avalonia#22705](https://github.com/AvaloniaUI/Avalonia/pull/22705), makes Orca 51
+read the interface again.
 
 ## Architecture
 

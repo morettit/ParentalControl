@@ -329,11 +329,14 @@ depende del sistema:
 - los textos que nombran Windows tienen una variante para Linux y macOS: por ejemplo el tema
   **Igual que el sistema** o **Igual que macOS** en lugar de **Igual que Windows**.
 
-Con Orca 46 los lectores de pantalla leen toda la interfaz. Con Orca 48 y 50 las listas
-desplegables no anuncian el valor elegido, y Orca 51 no lee las aplicaciones Avalonia: son
-limitaciones de Avalonia, notificadas en
+Con Orca 46 los lectores de pantalla leen toda la interfaz, salvo los nuevos mensajes de la barra
+inferior: en Linux Avalonia no anuncia las regiones vivas, así que el resultado de una acción no
+se lee por sí solo. Con Orca 48 y 50 las listas desplegables no anuncian el valor
+elegido, y Orca 51 no lee las aplicaciones Avalonia: son limitaciones de Avalonia, notificadas en
 [AvaloniaUI/Avalonia#22251](https://github.com/AvaloniaUI/Avalonia/issues/22251) y
-[AvaloniaUI/Avalonia#22697](https://github.com/AvaloniaUI/Avalonia/issues/22697).
+[AvaloniaUI/Avalonia#22697](https://github.com/AvaloniaUI/Avalonia/issues/22697). La corrección en
+prueba [AvaloniaUI/Avalonia#22705](https://github.com/AvaloniaUI/Avalonia/pull/22705) hace que
+Orca 51 vuelva a leer la interfaz.
 
 ## Arquitectura
 
