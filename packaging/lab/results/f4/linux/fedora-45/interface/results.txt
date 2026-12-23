@@ -1,0 +1,13 @@
+headless_capture             PASS  7 images
+virtual_display              PASS  Xvfb :99 1280 800
+accessibility_bus            PASS  unix:path=/tmp/tmp.x3tLiVpEkb/at-spi/bus,guid=1ed57bd98a16070c78dabcb36b2bcc4f
+window_opened                PASS  X11 window 4194324,  Geometry: 1180x760
+x11_screenshot               PASS  x11-window.png, 67804 bytes
+atspi_tree                   PASS  focusable elements: 9; focusable without a name: 0 
+orca_version                 INFO  Orca version 51.2, AT-SPI2 version: 2.62.2
+focus_follows_tab            PASS  focus: combo box "Lingua" | focus: list item "Panoramica" | focus: button "Attiva la protezione" | focus: button "Aggiorna" | focus: button "Vedi tutta la cronologia"
+orca_without_sound           PASS  Failed to connect to Speech Dispatcher
+orca_announces_focus         FAIL  AT-SPI reports the focus, Orca says nothing: it ignores the application (AvaloniaUI/Avalonia#22697)
+orca_reads_combo_values      FAIL  not read: 'Italiano' (AvaloniaUI/Avalonia#22251)
+orca_no_object_text          PASS  no record read as text
+orca_layout_noise            INFO  0 sentences name a layout container (AvaloniaUI/Avalonia#23248)
