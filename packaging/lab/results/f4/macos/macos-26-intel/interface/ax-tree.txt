@@ -72,7 +72,7 @@ AXUnknown |  | unknown
 AXGroup |  | group
 AXStaticText | La protezione non è attiva | text
 AXStaticText | Attivala per filtrare la navigazione su questo computer. Ti verrà chiesto di autenticarti come amministratore. | text
-AXStaticText | Modalità: non installata · controllata alle 13:35 | text
+AXStaticText | Modalità: non installata · controllata alle 14:38 | text
 AXGroup |  | group
 AXButton | Attiva la protezione | button
 AXGroup |  | group
@@ -114,6 +114,7 @@ AXStaticText | Pronto | text
 AXStaticText | Impostazioni: /private/tmp/pc-lab-interface/appsettings.json | text
 AXButton |  | close button
 AXButton |  | full screen button
+AXGroup |  | group
 AXGroup |  | group
 AXButton |  | minimize button
 AXStaticText | ParentalControl | text

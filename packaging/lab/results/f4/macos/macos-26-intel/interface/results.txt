@@ -1,9 +1,10 @@
 publish                          PASS  osx-x64, 111M
 headless_capture                 PASS  7 images
-real_window_running              PASS  pid 3447
-screen_with_window               PASS  230660 bytes
-macos_ax_elements                INFO  119 elements in the window
+real_window_running              PASS  pid 3680
+screen_with_window               PASS  230959 bytes
+macos_ax_elements                INFO  120 elements in the window
 macos_ax_named_controls          PASS  Lingua and the four pages have a name
 macos_ax_no_class_names          PASS  no entry read as a class
 macos_ax_layout_noise            INFO  1 groups named by their class (AvaloniaUI/Avalonia#22786)
+macos_app_menu                   PASS  missing value, Services, missing value, Hide ParentalControl, Hide Others, Show All, missing value, Quit
 macos_focus_follows_tab          PASS  AXPopUpButton | Lingua | pop up button;AXRow | Panoramica | table row;AXButton | Attiva la protezione | button

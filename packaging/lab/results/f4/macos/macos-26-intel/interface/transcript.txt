@@ -1,11 +1,11 @@
 # transcript format 2
 $ run_with_timeout 900 dotnet publish /Users/runner/work/ParentalControl/ParentalControl/src/UI.Avalonia/ParentalControl.UI.Avalonia.csproj -c Release -r osx-x64 --self-contained -o /tmp/pc-lab-interface
   Determining projects to restore...
-  Restored /Users/runner/work/ParentalControl/ParentalControl/src/Configuration/ParentalControl.Configuration.csproj (in 8.16 sec).
-  Restored /Users/runner/work/ParentalControl/ParentalControl/src/Management/ParentalControl.Management.csproj (in 91 ms).
-  Restored /Users/runner/work/ParentalControl/ParentalControl/src/UI.Core/ParentalControl.UI.Core.csproj (in 8.31 sec).
-  Restored /Users/runner/work/ParentalControl/ParentalControl/src/Tracking/ParentalControl.Tracking.csproj (in 8.32 sec).
-  Restored /Users/runner/work/ParentalControl/ParentalControl/src/UI.Avalonia/ParentalControl.UI.Avalonia.csproj (in 18.25 sec).
+  Restored /Users/runner/work/ParentalControl/ParentalControl/src/Configuration/ParentalControl.Configuration.csproj (in 8.11 sec).
+  Restored /Users/runner/work/ParentalControl/ParentalControl/src/Management/ParentalControl.Management.csproj (in 8.22 sec).
+  Restored /Users/runner/work/ParentalControl/ParentalControl/src/Tracking/ParentalControl.Tracking.csproj (in 8.22 sec).
+  Restored /Users/runner/work/ParentalControl/ParentalControl/src/UI.Core/ParentalControl.UI.Core.csproj (in 8.22 sec).
+  Restored /Users/runner/work/ParentalControl/ParentalControl/src/UI.Avalonia/ParentalControl.UI.Avalonia.csproj (in 17.54 sec).
   ParentalControl.Configuration -> /Users/runner/work/ParentalControl/ParentalControl/src/Configuration/bin/Release/net10.0/ParentalControl.Configuration.dll
   ParentalControl.Tracking -> /Users/runner/work/ParentalControl/ParentalControl/src/Tracking/bin/Release/net10.0/ParentalControl.Tracking.dll
   ParentalControl.Management -> /Users/runner/work/ParentalControl/ParentalControl/src/Management/bin/Release/net10.0/ParentalControl.Management.dll
@@ -42,7 +42,7 @@ $ run_with_timeout 120 /tmp/pc-lab-interface/ParentalControl.UI --capture-ui --c
 
 [exit 0]
 
-$ run_with_timeout 120 osascript /Users/runner/work/ParentalControl/ParentalControl/packaging/macos/lab/ax_dump.applescript 3447 5
+$ run_with_timeout 120 osascript /Users/runner/work/ParentalControl/ParentalControl/packaging/macos/lab/ax_dump.applescript 3680 5
 AXWindow | ParentalControl | standard window
 AXGroup | WindowChrome | group
 AXGroup |  | group
@@ -117,7 +117,7 @@ AXUnknown |  | unknown
 AXGroup |  | group
 AXStaticText | La protezione non è attiva | text
 AXStaticText | Attivala per filtrare la navigazione su questo computer. Ti verrà chiesto di autenticarti come amministratore. | text
-AXStaticText | Modalità: non installata · controllata alle 13:35 | text
+AXStaticText | Modalità: non installata · controllata alle 14:38 | text
 AXGroup |  | group
 AXButton | Attiva la protezione | button
 AXGroup |  | group
@@ -160,6 +160,7 @@ AXStaticText | Impostazioni: /private/tmp/pc-lab-interface/appsettings.json | te
 AXButton |  | close button
 AXButton |  | full screen button
 AXGroup |  | group
+AXGroup |  | group
 AXButton |  | minimize button
 AXStaticText | ParentalControl | text
 focus 1: AXPopUpButton | Lingua | pop up button
@@ -167,5 +168,9 @@ focus 2: AXRow | Panoramica | table row
 focus 3: AXButton | Attiva la protezione | button
 focus 4: AXButton | Aggiorna | button
 focus 5: AXButton | Vedi tutta la cronologia | button
+[exit 0]
+
+$ run_with_timeout 60 osascript -e tell\ application\ \"System\ Events\"\ to\ get\ name\ of\ every\ menu\ item\ of\ menu\ 1\ of\ menu\ bar\ item\ 2\ of\ menu\ bar\ 1\ of\ \(first\ process\ whose\ unix\ id\ is\ 3680\)
+missing value, Services, missing value, Hide ParentalControl, Hide Others, Show All, missing value, Quit
 [exit 0]
 
