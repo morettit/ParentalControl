@@ -57,11 +57,19 @@ public sealed partial class MainViewModel
         ? _changingProtectionText
         : UiStrings.Get($"State{_protectionState}Title");
 
-    public string StateDescription => _isChangingProtection
-        ? UiStrings.Get("ChangingProtectionHint")
-        : _protectionState == ProtectionState.Protected
-            ? DescribeActiveBlocks()
-            : UiStrings.Get($"State{_protectionState}Description");
+    public string StateDescription
+    {
+        get
+        {
+            if (_isChangingProtection)
+            {
+                return UiStrings.Get("ChangingProtectionHint");
+            }
+            return _protectionState == ProtectionState.Protected
+                ? DescribeActiveBlocks()
+                : UiStrings.Get($"State{_protectionState}Description");
+        }
+    }
 
     public StatusKind StateKind => _isChangingProtection
         ? StatusKind.Info
@@ -106,13 +114,18 @@ public sealed partial class MainViewModel
 
     // What the installation means for the family, "Starts with the computer by itself · checked at
     // 10:32": its technical name is among the advanced settings. Nothing before the first check.
-    public string StateDetailsText => _isChangingProtection || _lastCheckedAt is not { } checkedAt
-        ? ""
-        : Format(
-            _installation is ProtectionInstallation.Service or ProtectionInstallation.Task
-                ? "StateDetailsInstalled"
-                : "StateDetailsChecked",
-            DisplayTime.TimeOfDay(checkedAt));
+    public string StateDetailsText
+    {
+        get
+        {
+            if (_isChangingProtection || _lastCheckedAt is not { } checkedAt)
+            {
+                return "";
+            }
+            var installed = _installation is ProtectionInstallation.Service or ProtectionInstallation.Task;
+            return Format(installed ? "StateDetailsInstalled" : "StateDetailsChecked", DisplayTime.TimeOfDay(checkedAt));
+        }
+    }
 
     public bool HasStateDetails => StateDetailsText.Length > 0;
 

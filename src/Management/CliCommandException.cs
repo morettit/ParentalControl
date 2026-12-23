@@ -22,9 +22,7 @@ public sealed class CliCommandException(string command, int exitCode, string out
     {
         var printed = result.StandardOutput.Trim();
         var errors = result.StandardError.Trim();
-        var output = errors.Length == 0 || errors == printed
-            ? printed
-            : printed.Length == 0 ? errors : $"{printed}\n{errors}";
+        var output = string.Join('\n', new[] { printed, errors == printed ? "" : errors }.Where(part => part.Length > 0));
         return new CliCommandException(command, result.ExitCode, output);
     }
 
