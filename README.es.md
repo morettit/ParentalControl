@@ -7,13 +7,22 @@
 [![Build](https://github.com/morettit/ParentalControl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/morettit/ParentalControl/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/morettit/ParentalControl?display_name=tag&sort=semver)](https://github.com/morettit/ParentalControl/releases)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4)](#descargas)
+[![Windows](docs/badges/platform-windows.svg)](#descargas)
+[![Linux](docs/badges/platform-linux.svg)](docs/CLI.es.md#linux)
+[![macOS](docs/badges/platform-macos.svg)](docs/CLI.es.md#macos-vista-previa)
 [![Codecov](https://codecov.io/gh/morettit/ParentalControl/graph/badge.svg?branch=main)](https://codecov.io/gh/morettit/ParentalControl)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=morettit_ParentalControl&metric=alert_status)](https://sonarcloud.io/dashboard?id=morettit_ParentalControl)
 [![Errores](https://sonarcloud.io/api/project_badges/measure?project=morettit_ParentalControl&metric=bugs)](https://sonarcloud.io/dashboard?id=morettit_ParentalControl)
 [![Vulnerabilidades](https://sonarcloud.io/api/project_badges/measure?project=morettit_ParentalControl&metric=vulnerabilities)](https://sonarcloud.io/dashboard?id=morettit_ParentalControl)
 [![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=morettit_ParentalControl&metric=code_smells)](https://sonarcloud.io/dashboard?id=morettit_ParentalControl)
+
+<!-- Las insignias de las plataformas y de los sistemas compatibles están en docs/badges: las dibuja scripts/build-badges.ps1. -->
+[![Windows 11](docs/badges/system-windows.svg)](#descargas)
+[![Ubuntu 22.04+](docs/badges/system-ubuntu.svg)](docs/CLI.es.md#linux)
+[![Debian 13](docs/badges/system-debian.svg)](docs/CLI.es.md#linux)
+[![Fedora 43+](docs/badges/system-fedora.svg)](docs/CLI.es.md#linux)
+[![macOS 15+](docs/badges/system-macos.svg)](docs/CLI.es.md#macos-vista-previa)
 
 ## Índice
 
