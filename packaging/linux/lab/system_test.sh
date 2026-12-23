@@ -183,6 +183,12 @@ if printf '%s' "$DOT" | grep -qi refused; then
 else
     record kid_dot_refused FAIL "$(oneline "$DOT")"
 fi
+# The service writes the count of the blocked domains in its status just after it applies the
+# settings, so the status may lag behind the first blocked answer.
+for _ in $(seq 30); do
+    python3 -c "import json, sys; status = json.load(open('$STATUS')); sys.exit(0 if status.get('BlockedDomains', 0) >= 1 else 1)" 2>/dev/null && break
+    sleep 1
+done
 check status_written python3 -c "import json, sys; status = json.load(open('$STATUS')); sys.exit(0 if status.get('BlockedDomains', 0) >= 1 else 1)"
 check status_readable_by_all test "$(stat -c %a "$STATUS")" = 644
 
