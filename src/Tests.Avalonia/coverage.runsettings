@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The glue of Avalonia stays out of the coverage, as in SonarCloud and Codecov: its XAML compiler
+     names some generated types with control characters, which the reports of coverlet cannot
+     write. -->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <Exclude>[ParentalControl.UI]CompiledAvaloniaXaml.*,[ParentalControl.UI]ParentalControl.UI.Avalonia.App*,[ParentalControl.UI]ParentalControl.UI.Avalonia.MainWindow*,[ParentalControl.UI]ParentalControl.UI.Avalonia.Program*,[ParentalControl.UI]ParentalControl.UI.Avalonia.Capture*,[ParentalControl.UI]ParentalControl.UI.Avalonia.Desktop.*</Exclude>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

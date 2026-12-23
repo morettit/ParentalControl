@@ -218,6 +218,7 @@ PARENT=labparent
 id "$PARENT" > /dev/null 2>&1 || useradd --create-home --groups "$ADMINS" "$PARENT"
 check history_of_administrators test "$(stat -c '%a %U:%G' /var/lib/parentalcontrol/data)" = "2750 root:$ADMINS"
 check backups_of_administrators test "$(stat -c '%a %U:%G' /var/lib/parentalcontrol/backups)" = "2750 root:$ADMINS"
+record history_files INFO "$(ls -la /var/lib/parentalcontrol/data 2>&1 | tr '\n' ' ')$(id "$PARENT")"
 check history_open_to_administrators runuser -u "$PARENT" -- test -r /var/lib/parentalcontrol/data/tracking.db
 check_not history_closed_to_others as_kid test -r /var/lib/parentalcontrol/data/tracking.db
 
