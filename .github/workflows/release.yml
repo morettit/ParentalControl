@@ -1,9 +1,10 @@
 name: Release
 
-# A tag such as v2.1.0 builds the assets of every system and publishes the release. A push to a
-# port branch that changes how the release is built, or a run started by hand from a branch,
-# rehearses it: the same jobs build and check every asset, with the version 0.0.<run number>, and
-# nothing is published.
+# A tag such as v2.1.0 builds the assets of every system and publishes the release, if the last
+# tests on Apple silicon, which run every night (macos-arm64.yml), found no fault. A push to a port
+# branch that changes how the release is built, or a run started by hand from a branch, rehearses
+# it: the same jobs build and check every asset, with the version 0.0.<run number>, and nothing is
+# published.
 on:
   push:
     tags:
@@ -14,6 +15,7 @@ on:
     paths:
       - .github/workflows/release.yml
       - scripts/build-release.ps1
+      - scripts/smoke-test-cli.sh
       - packaging/linux/*
   workflow_dispatch:
 
@@ -87,7 +89,7 @@ jobs:
           & "./scripts/cleanup-release.ps1"
 
   # The CLI of Linux: the archive and the .deb and .rpm packages, built on the processor they are
-  # for after the portable tests have passed there.
+  # for after the portable tests have passed there, and the program of the archive started there.
   linux:
     name: Linux assets, ${{ matrix.runtime }}
     strategy:
@@ -123,6 +125,9 @@ jobs:
         shell: pwsh
         run: ./scripts/build-release.ps1 -Tag $env:TAG -Runtime $env:RUNTIME
 
+      - name: Start the program of the archive
+        run: bash scripts/smoke-test-cli.sh "release/$RUNTIME/assets"/ParentalControl-CLI-*.tar.gz
+
       - name: Keep the assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -133,7 +138,8 @@ jobs:
           retention-days: 7
 
   # The CLI of macOS, in preview (D8): the archive with the program and the SQLite library signed
-  # ad hoc, for Apple Silicon and for Intel, each built on its own Mac after the portable tests.
+  # ad hoc, for Apple silicon and for Intel, each built on its own Mac after the portable tests and
+  # started there: Apple silicon refuses a program or a library whose signature is broken (D12).
   macos:
     name: macOS assets, ${{ matrix.runtime }}
     strategy:
@@ -165,6 +171,9 @@ jobs:
         shell: pwsh
         run: ./scripts/build-release.ps1 -Tag $env:TAG -Runtime $env:RUNTIME
 
+      - name: Start the program of the archive
+        run: bash scripts/smoke-test-cli.sh "release/$RUNTIME/assets"/ParentalControl-CLI-*.tar.gz
+
       - name: Keep the assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -173,6 +182,60 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+  # Apple silicon is tested every night rather than at every push (D12 of the Linux and macOS
+  # plan): a tag is published only if the last run on main found no fault there. A Mac that never
+  # got a runner, whose job ends cancelled without steps, is only reported, as is any fault during
+  # a rehearsal.
+  apple-silicon:
+    name: Last tests on Apple silicon
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+
+    steps:
+      - name: Check the last run of macos-arm64.yml on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # The workflow is unknown until it reaches main: GitHub answers 404 for it before then.
+          if ! last="$(gh run list --workflow macos-arm64.yml --branch main --status completed --limit 1 \
+            --json databaseId,conclusion,headSha,createdAt,url \
+            --jq '.[] | "\(.databaseId) \(.conclusion) \(.headSha) \(.createdAt) \(.url)"' 2> "$RUNNER_TEMP/gh.txt")"; then
+            if ! grep -q 'HTTP 404' "$RUNNER_TEMP/gh.txt"; then
+              cat "$RUNNER_TEMP/gh.txt" >&2
+              exit 1
+            fi
+            last=""
+          fi
+          if [ -z "$last" ]; then
+            echo "::warning::macos-arm64.yml has not run on main yet: start it by hand before the next release."
+            exit 0
+          fi
+          read -r id conclusion sha created url <<< "$last"
+          failed="$(gh run view "$id" --json jobs \
+            --jq '[.jobs[] | select(.conclusion == "failure" and (.steps | length) > 0) | .name] | join(", ")')"
+          days=$(( ($(date +%s) - $(date -d "$created" +%s)) / 86400 ))
+          {
+            echo "### Last tests on Apple silicon"
+            echo
+            echo "[Run $id]($url) of $created, on \`${sha:0:7}\`: $conclusion."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$failed" ]; then
+            message="The last tests on Apple silicon failed in $failed: $url."
+            if [ "$GITHUB_REF_TYPE" = tag ]; then
+              echo "::error::$message Once a run of macos-arm64.yml on main succeeds, re-run this job."
+              exit 1
+            fi
+            echo "::warning::$message"
+          elif [ "$conclusion" != success ]; then
+            echo "::warning::The last tests on Apple silicon did not get every Mac ($conclusion): $url."
+          fi
+          if [ "$days" -gt 2 ]; then
+            echo "::warning::The last tests on Apple silicon are $days days old: $url."
+          fi
 
   # One SHA256SUMS for the assets of every system: a missing or unexpected file stops the release
   # before anything is published. A rehearsal ends here.
@@ -239,7 +302,7 @@ jobs:
   publish:
     name: Publish the release
     if: github.ref_type == 'tag'
-    needs: checksums
+    needs: [checksums, apple-silicon]
     runs-on: ubuntu-latest
     permissions:
       contents: write

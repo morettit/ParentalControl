@@ -237,8 +237,9 @@ sudo ./ParentalControl-CLI-v2.1.0-macos-arm64/ParentalControl --install-service
 
 Scaricato con un browser, l'archivio va prima tolto dalla quarantena:
 `xattr -d com.apple.quarantine ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz`. È un'anteprima: le
-prove automatiche girano sui Mac virtuali di GitHub (macOS 15 e 26, Apple Silicon e Intel), non
-ancora su un Mac reale; chi la prova può raccontare com'è andata con il modulo
+prove automatiche girano sui Mac virtuali di GitHub con macOS 15 e 26, su quelli Intel a ogni
+modifica e su quelli Apple Silicon ogni notte e a ogni release, non ancora su un Mac reale; chi la
+prova può raccontare com'è andata con il modulo
 [Prova su macOS](https://github.com/morettit/ParentalControl/issues/new?template=macos.yml).
 
 `--install-service`, come `--install-task`, che su macOS fa lo stesso:

@@ -234,8 +234,9 @@ sudo ./ParentalControl-CLI-v2.1.0-macos-arm64/ParentalControl --install-service
 
 Descargado con un navegador, primero hay que sacar el archivo de la cuarentena:
 `xattr -d com.apple.quarantine ParentalControl-CLI-v2.1.0-macos-arm64.tar.gz`. Es una vista
-previa: las pruebas automáticas se ejecutan en los Mac virtuales de GitHub (macOS 15 y 26, Apple
-silicon e Intel), todavía no en un Mac real; quien la pruebe puede contar cómo le ha ido con
+previa: las pruebas automáticas se ejecutan en los Mac virtuales de GitHub con macOS 15 y 26, en
+los Intel con cada cambio y en los de Apple silicon cada noche y con cada release, todavía no en
+un Mac real; quien la pruebe puede contar cómo le ha ido con
 el formulario
 [Prueba en macOS](https://github.com/morettit/ParentalControl/issues/new?template=macos.yml).
 
