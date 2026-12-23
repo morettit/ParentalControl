@@ -279,5 +279,6 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        RaiseErrorsChanged(propertyName);
     }
 }

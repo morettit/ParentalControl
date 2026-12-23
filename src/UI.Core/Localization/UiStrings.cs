@@ -35,7 +35,11 @@ public static class UiStrings
     public sealed record LanguageDefinition(
         string Culture,
         string Name,
-        string Flag);
+        string Flag)
+    {
+        // Screen readers read the selected entry of a ComboBox through ToString().
+        public override string ToString() => Name;
+    }
 
     // Each interface publishes the texts as resources of its own framework, WPF or Avalonia, so
     // that its XAML reaches them through DynamicResource.

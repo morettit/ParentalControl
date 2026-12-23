@@ -476,7 +476,7 @@ public sealed partial class MainViewModel
     private async Task ExportHistoryAsync()
     {
         var now = _services.UtcNow();
-        var path = _dialogs.ChooseSaveFile(
+        var path = await _dialogs.ChooseSaveFileAsync(
             UiStrings.Get("ExportHistory"),
             UiStrings.Get("CsvFileFilter"),
             string.Create(

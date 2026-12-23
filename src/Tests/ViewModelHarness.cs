@@ -184,19 +184,19 @@ internal sealed class FakeDialogs : IUserDialogs
     public string? LastInitialDirectory { get; private set; }
     public bool? LastConfirmOverwrite { get; private set; }
 
-    public bool Confirm(string title, string message, string confirmText)
+    public Task<bool> ConfirmAsync(string title, string message, string confirmText)
     {
         Confirmations.Add(title);
-        return ConfirmAnswer;
+        return Task.FromResult(ConfirmAnswer);
     }
 
-    public SaveChangesChoice AskToSaveChanges(string title, string message)
+    public Task<SaveChangesChoice> AskToSaveChangesAsync(string title, string message)
     {
         SaveQuestions++;
-        return SaveChoice;
+        return Task.FromResult(SaveChoice);
     }
 
-    public string? ChooseSaveFile(
+    public Task<string?> ChooseSaveFileAsync(
         string title,
         string filter,
         string fileName,
@@ -206,13 +206,13 @@ internal sealed class FakeDialogs : IUserDialogs
         LastFileName = fileName;
         LastInitialDirectory = initialDirectory;
         LastConfirmOverwrite = confirmOverwrite;
-        return SaveFilePath;
+        return Task.FromResult(SaveFilePath);
     }
 
-    public string? ChooseFolder(string title, string? initialDirectory)
+    public Task<string?> ChooseFolderAsync(string title, string? initialDirectory)
     {
         LastInitialDirectory = initialDirectory;
-        return FolderPath;
+        return Task.FromResult(FolderPath);
     }
 }
 

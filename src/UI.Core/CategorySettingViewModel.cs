@@ -1,3 +1,4 @@
+using System.Collections;
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -6,8 +7,10 @@ using ParentalControl.UI.Localization;
 
 namespace ParentalControl.UI;
 
-public sealed partial class CategorySettingViewModel : INotifyPropertyChanged, IDataErrorInfo
+// IDataErrorInfo for WPF, INotifyDataErrorInfo for Avalonia: the same two validations.
+public sealed partial class CategorySettingViewModel : INotifyPropertyChanged, IDataErrorInfo, INotifyDataErrorInfo
 {
+    private static readonly string[] ValidatedFields = [nameof(Name), nameof(UrlsText)];
     private static int _lastId;
     private string _name = "";
     private bool _enabled;
@@ -26,6 +29,8 @@ public sealed partial class CategorySettingViewModel : INotifyPropertyChanged, I
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    public event EventHandler<DataErrorsChangedEventArgs>? ErrorsChanged;
 
     // Identifies the category across renames when looking for unsaved changes.
     public int Id { get; }
@@ -116,12 +121,26 @@ public sealed partial class CategorySettingViewModel : INotifyPropertyChanged, I
             _ => ""
         };
 
+    public bool HasErrors => ValidationErrors.Any();
+
+    public IEnumerable GetErrors(string? propertyName)
+    {
+        return propertyName is not null && this[propertyName] is { Length: > 0 } error
+            ? new[] { error }
+            : Array.Empty<string>();
+    }
+
     public void RefreshTexts()
     {
         OnPropertyChanged(nameof(DisplayName));
         OnPropertyChanged(nameof(Description));
         OnPropertyChanged(nameof(StateText));
         OnPropertyChanged(nameof(SourceCountText));
+        // The messages of the errors follow the language too.
+        foreach (var field in ValidatedFields)
+        {
+            ErrorsChanged?.Invoke(this, new DataErrorsChangedEventArgs(field));
+        }
     }
 
     private string ValidateName()
@@ -174,5 +193,9 @@ public sealed partial class CategorySettingViewModel : INotifyPropertyChanged, I
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        if (propertyName is not null && ValidatedFields.Contains(propertyName))
+        {
+            ErrorsChanged?.Invoke(this, new DataErrorsChangedEventArgs(propertyName));
+        }
     }
 }
