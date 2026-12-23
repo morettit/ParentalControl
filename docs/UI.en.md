@@ -464,4 +464,8 @@ dotnet run --project src/UI.Avalonia -c Release -- --capture-ui --capture-tab da
 
 In the lab, `packaging/linux/lab/run_ui.sh` tries the real window on X11 with AT-SPI and Orca, in
 WSL and in containers of Ubuntu 24.04, Debian 13 and Fedora 44 and 45; the `interface` scenario of
-the macOS lab does the same on the runners with the accessibility API of macOS.
+the macOS lab does the same on the runners with the accessibility API of macOS. In the desktop
+VMs of Ubuntu 26.04 and Fedora 44, `packaging/linux/lab/hyperv/Invoke-InterfaceTest.ps1` uses the
+interface in the GNOME session of the child as a parent would, with the real polkit dialog: it
+closes the dialog, then authenticates, turns the protection on, saves a category and turns the
+protection off, without a second password prompt within the five minutes of `auth_admin_keep`.

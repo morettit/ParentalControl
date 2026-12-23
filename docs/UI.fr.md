@@ -488,3 +488,8 @@ dotnet run --project src/UI.Avalonia -c Release -- --capture-ui --capture-tab da
 Dans le laboratoire, `packaging/linux/lab/run_ui.sh` essaie la vraie fenêtre sur X11 avec AT-SPI et
 Orca, dans WSL et dans des conteneurs d'Ubuntu 24.04, Debian 13 et Fedora 44 et 45 ; le scénario
 `interface` du laboratoire macOS fait de même sur les runners avec l'API d'accessibilité de macOS.
+Dans les VM de bureau d'Ubuntu 26.04 et Fedora 44, `packaging/linux/lab/hyperv/Invoke-InterfaceTest.ps1`
+utilise l'interface dans la session GNOME de l'enfant comme le ferait un parent, avec la vraie
+fenêtre de polkit : il la ferme, puis s'authentifie, active la protection, enregistre une
+catégorie et la désactive, sans redemander le mot de passe dans les cinq minutes
+d'`auth_admin_keep`.
