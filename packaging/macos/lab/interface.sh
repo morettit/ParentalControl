@@ -79,7 +79,24 @@ if [ "$(printf '%s\n' "$AX" | grep '^focus' | grep -cE 'Lingua|Panoramica|Protez
 else
     record macos_focus_follows_tab FAIL "$(oneline "$FOCUS")"
 fi
-kill "$APP_PID" 2>/dev/null
+# The actions of that menu: Hide asks NSApplication through the runtime of Objective-C, Quit closes
+# the interface through Avalonia.
+PROCESS="(first process whose unix id is $APP_PID)"
+capture run_with_timeout 30 osascript -e "tell application \"System Events\" to click menu item \"Nascondi ParentalControl\" of menu 1 of menu bar item 2 of menu bar 1 of $PROCESS" > /dev/null
+sleep 2
+VISIBLE="$(capture run_with_timeout 30 osascript -e "tell application \"System Events\" to get visible of $PROCESS")"
+if [ "$VISIBLE" = false ]; then record macos_menu_hide PASS "the interface is hidden"; else record macos_menu_hide FAIL "visible: $VISIBLE"; fi
+capture run_with_timeout 30 osascript -e "tell application \"System Events\" to set visible of $PROCESS to true" \
+    -e "tell application \"System Events\" to set frontmost of $PROCESS to true" > /dev/null
+sleep 2
+capture run_with_timeout 30 osascript -e "tell application \"System Events\" to click menu item \"Esci da ParentalControl\" of menu 1 of menu bar item 2 of menu bar 1 of $PROCESS" > /dev/null
+for _ in $(seq 15); do kill -0 "$APP_PID" 2>/dev/null || break; sleep 1; done
+if kill -0 "$APP_PID" 2>/dev/null; then
+    record macos_menu_quit FAIL "still running after 15 s"
+    kill "$APP_PID" 2>/dev/null
+else
+    record macos_menu_quit PASS "the interface quit"
+fi
 
 # Small copies for the log: the artifacts need a signed-in download.
 for image in screen-with-app headless/ui-dashboard headless/ui-dashboard-dark; do

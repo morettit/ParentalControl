@@ -13,7 +13,7 @@ namespace ParentalControl.UI.Avalonia.Desktop;
 // own in English, so Program leaves them out and they are made again here, with the shortcuts of
 // the system. Services needs a menu of the system that Avalonia does not let an application build.
 [SupportedOSPlatform("macos")]
-internal sealed class MacApplicationMenu
+internal sealed partial class MacApplicationMenu
 {
     private const string ObjectiveC = "/usr/lib/libobjc.A.dylib";
 
@@ -52,23 +52,37 @@ internal sealed class MacApplicationMenu
     // [NSApp selector:nil], the action of the items of the system.
     private static void SendToApplication(string selector)
     {
-        var application = Send(GetClass("NSApplication"), RegisterSelector("sharedApplication"));
-        Send(application, RegisterSelector(selector), IntPtr.Zero);
+        var application = Send(WithName("NSApplication", GetClass), WithName("sharedApplication", RegisterSelector));
+        Send(application, WithName(selector, RegisterSelector), IntPtr.Zero);
     }
 
-    [DllImport(ObjectiveC, EntryPoint = "objc_getClass")]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
-    private static extern IntPtr GetClass([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
+    // The runtime of Objective-C reads names as UTF-8 strings, alive only for the call.
+    private static IntPtr WithName(string name, Func<IntPtr, IntPtr> call)
+    {
+        var text = Marshal.StringToCoTaskMemUTF8(name);
+        try
+        {
+            return call(text);
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(text);
+        }
+    }
 
-    [DllImport(ObjectiveC, EntryPoint = "sel_registerName")]
+    [LibraryImport(ObjectiveC, EntryPoint = "objc_getClass")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
-    private static extern IntPtr RegisterSelector([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
+    private static partial IntPtr GetClass(IntPtr name);
 
-    [DllImport(ObjectiveC, EntryPoint = "objc_msgSend")]
+    [LibraryImport(ObjectiveC, EntryPoint = "sel_registerName")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
-    private static extern IntPtr Send(IntPtr receiver, IntPtr selector);
+    private static partial IntPtr RegisterSelector(IntPtr name);
 
-    [DllImport(ObjectiveC, EntryPoint = "objc_msgSend")]
+    [LibraryImport(ObjectiveC, EntryPoint = "objc_msgSend")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
-    private static extern void Send(IntPtr receiver, IntPtr selector, IntPtr argument);
+    private static partial IntPtr Send(IntPtr receiver, IntPtr selector);
+
+    [LibraryImport(ObjectiveC, EntryPoint = "objc_msgSend")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    private static partial void Send(IntPtr receiver, IntPtr selector, IntPtr argument);
 }
