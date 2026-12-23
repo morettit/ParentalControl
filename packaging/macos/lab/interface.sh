@@ -6,7 +6,7 @@
 . "$(dirname "$0")/common.sh"
 init_scenario interface
 APP_DIR=/tmp/pc-lab-interface
-REPO="$(cd "$LAB/../.." && pwd)"
+REPO="$(cd "$LAB/../../.." && pwd)"
 case "$(uname -m)" in arm64) RID=osx-arm64 ;; *) RID=osx-x64 ;; esac
 
 if capture run_with_timeout 900 dotnet publish "$REPO/src/UI.Avalonia/ParentalControl.UI.Avalonia.csproj" -c Release \
