@@ -5,6 +5,11 @@
              RequestedThemeVariant="Default">
   <!-- Name is what screen readers announce and what the application menu of macOS shows:
        without it Orca reads "Avalonia Application". -->
+  <!-- The application menu of macOS keeps only the items of the system, such as Hide and Quit:
+       without a menu of its own, Avalonia adds "About Avalonia", which opens a window of Avalonia. -->
+  <NativeMenu.Menu>
+    <NativeMenu/>
+  </NativeMenu.Menu>
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>

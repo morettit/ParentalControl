@@ -61,6 +61,16 @@ RAW="$(printf '%s\n' "$AX" | grep -c 'ParentalControl\.UI\.')"
 if [ "$RAW" -eq 0 ]; then record macos_ax_no_class_names PASS "no entry read as a class"; else record macos_ax_no_class_names FAIL "$RAW entries read as a class"; fi
 NOISE="$(printf '%s\n' "$AX" | grep -cE '^AXGroup \| (WindowChrome|Panel|Border|Grid|StackPanel|DockPanel|WrapPanel|ContentControl|ContentPresenter|ScrollContentPresenter|VisualLayerManager|DataValidationErrors) ')"
 record macos_ax_layout_noise INFO "$NOISE groups named by their class (AvaloniaUI/Avalonia#22786)"
+# The application menu: the items of the system, without the "About Avalonia" that Avalonia adds
+# to an application with no menu of its own.
+MENU="$(capture run_with_timeout 60 osascript -e "tell application \"System Events\" to get name of every menu item of menu 1 of menu bar item 2 of menu bar 1 of (first process whose unix id is $APP_PID)")"
+if [ -z "$MENU" ]; then
+    record macos_app_menu FAIL "no application menu"
+elif printf '%s' "$MENU" | grep -q 'About Avalonia'; then
+    record macos_app_menu FAIL "$(oneline "$MENU")"
+else
+    record macos_app_menu PASS "$(oneline "$MENU")"
+fi
 FOCUS="$(printf '%s\n' "$AX" | grep '^focus' | sed 's/^focus [0-9]*: //' | tr '\n' ';')"
 if [ "$(printf '%s\n' "$AX" | grep '^focus' | grep -cE 'Lingua|Panoramica|Protezione|Cronologia|Impostazioni|Attiva')" -ge 3 ]; then
     record macos_focus_follows_tab PASS "$(oneline "$FOCUS")"
