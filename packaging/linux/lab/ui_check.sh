@@ -116,6 +116,10 @@ if [ -n "$WINDOW" ]; then
         echo "Tab $step: $FOCUS" >> "$TRANSCRIPT"
         FOCUS_PATH="$FOCUS_PATH | ${FOCUS##*> }"
     done
+    # The status bar is a polite live region (AutomationProperties.LiveSetting): its new text
+    # should be read without moving the focus, as after "Aggiorna".
+    { echo "\$ atspi_dump.py press ParentalControl Aggiorna"; DUMP press ParentalControl Aggiorna; } >> "$TRANSCRIPT"
+    sleep 2
 fi
 # The focus indicator must be visible on the last element reached with Tab.
 xwd -root -silent | xwdtopnm 2>/dev/null | pnmtopng > "$OUT/x11-window-focus.png" 2>/dev/null
@@ -128,9 +132,12 @@ else
 fi
 
 # Orca first: it releases its key grab on the window, which must still exist (BadWindow otherwise).
+# Orca may not end on SIGTERM while the application sends it events: then it is killed.
 if [ -n "$ORCA" ]; then
     sleep 1
     kill "$ORCA" 2>/dev/null
+    for _ in $(seq 20); do kill -0 "$ORCA" 2>/dev/null || break; sleep 0.25; done
+    kill -9 "$ORCA" 2>/dev/null
     wait "$ORCA" 2>/dev/null
 fi
 kill "$APP_PID" 2>/dev/null
@@ -164,6 +171,11 @@ if [ -n "$ORCA" ]; then
         record orca_reads_combo_values PASS "Italiano"
     else
         record orca_reads_combo_values FAIL "not read: 'Italiano' (AvaloniaUI/Avalonia#22251)"
+    fi
+    if grep -q "Stato della protezione aggiornato" "$OUT/orca-speech.txt"; then
+        record orca_announces_status PASS "Stato della protezione aggiornato."
+    else
+        record orca_announces_status FAIL "the new text of the status bar, a polite live region, was not read"
     fi
     # A selected item read as its type ("LanguageDefinition { ... }") instead of its text.
     RAW_OBJECTS="$(grep -E "\{ .* = .* \}|ParentalControl\.UI\." "$OUT/orca-speech.txt" | tr '\n' ' ')"
