@@ -273,11 +273,17 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     private void ReportError(Exception exception)
     {
         UseSelectedLanguage();
+        if (exception is AuthenticationCancelledException)
+        {
+            ShowStatus(UiStrings.Get("AuthenticationCancelled"), StatusKind.Warning);
+            return;
+        }
         ShowStatus($"{UiStrings.Get("OperationFailed")}: {exception.Message}", StatusKind.Error);
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        RaiseErrorsChanged(propertyName);
     }
 }

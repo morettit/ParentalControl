@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Xml.Linq;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ParentalControl.Application;
@@ -141,6 +142,76 @@ public sealed class LinuxAdapterTests
 
     // The unit that the packages install is the one the archive installation writes, and both
     // keep the line endings of Linux, also when the program is built on Windows.
+    // The administrators read the history from the interface (I25): its folders take their
+    // group, with the setgid bit for the files to come, and nobody else may enter them.
+    [Fact]
+    public async Task History_BelongsToTheGroupOfTheAdministrators()
+    {
+        using var state = new TemporaryDirectory();
+        var tracking = new TrackingOptions
+        {
+            DatabasePath = state.Combine(Path.Combine("data", "tracking.db")),
+            BackupDirectory = state.Combine("backups")
+        };
+        Directory.CreateDirectory(state.Combine("data"));
+        File.WriteAllText(tracking.DatabasePath, "");
+        var commands = new RecordingCommands()
+            .Returning($"{HistoryAccess.Getent} group sudo", new CommandResult(2, "", ""));
+
+        Assert.Equal("wheel", await new HistoryAccess(commands, state.Path).ShareAsync(tracking));
+
+        Assert.Equal(
+        [
+            $"{HistoryAccess.Getent} group sudo",
+            $"{HistoryAccess.Getent} group wheel",
+            $"{HistoryAccess.Chgrp} -R wheel {state.Combine("data")}",
+            $"{HistoryAccess.Chgrp} -R wheel {state.Combine("backups")}"
+        ], commands.Calls);
+        Assert.True(Directory.Exists(tracking.BackupDirectory));
+        if (OperatingSystem.IsLinux())
+        {
+            Assert.Equal(
+                UnixFileMode.SetGroup | UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
+                UnixFileMode.GroupRead | UnixFileMode.GroupExecute,
+                File.GetUnixFileMode(state.Combine("data")));
+            Assert.Equal(
+                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead,
+                File.GetUnixFileMode(tracking.DatabasePath));
+        }
+    }
+
+    // A history moved elsewhere keeps the rights of its folder; without a group of administrators
+    // nothing changes.
+    [Fact]
+    public async Task History_OutsideTheFolderOfTheProtectionKeepsItsRights()
+    {
+        using var state = new TemporaryDirectory();
+        using var elsewhere = new TemporaryDirectory();
+        var tracking = new TrackingOptions
+        {
+            DatabasePath = elsewhere.Combine("tracking.db"),
+            BackupDirectory = state.Combine("backups")
+        };
+        var commands = new RecordingCommands();
+
+        Assert.Equal("sudo", await new HistoryAccess(commands, state.Path).ShareAsync(tracking));
+        Assert.Equal(
+            [$"{HistoryAccess.Getent} group sudo", $"{HistoryAccess.Chgrp} -R sudo {state.Combine("backups")}"],
+            commands.Calls);
+
+        var none = new RecordingCommands()
+            .Returning($"{HistoryAccess.Getent} group sudo", new CommandResult(2, "", ""))
+            .Returning($"{HistoryAccess.Getent} group wheel", new CommandResult(2, "", ""));
+        Assert.Null(await new HistoryAccess(none, elsewhere.Path).ShareAsync(tracking));
+        Assert.Equal(2, none.Calls.Count);
+
+        var failing = new RecordingCommands()
+            .Returning($"{HistoryAccess.Chgrp} -R sudo {state.Combine("backups")}", new CommandResult(1, "", "Operation not permitted"));
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => new HistoryAccess(failing, state.Path).ShareAsync(tracking));
+        Assert.Contains("Operation not permitted", failure.Message);
+    }
+
     [Fact]
     public void Systemd_PackagedUnitIsTheUnitOfTheInstalledProgram()
     {
@@ -150,6 +221,28 @@ public sealed class LinuxAdapterTests
         Assert.Equal(unit, packaged.ReplaceLineEndings("\n"));
         Assert.DoesNotContain('\r', unit);
         Assert.DoesNotContain('\r', NftablesDnsRedirect.BuildRuleset(PlatformDefaults.LinuxDnsPort));
+    }
+
+    // pkexec asks for the action whose program is the one it runs, the installed CLI (M13); the
+    // dialog speaks the four languages of the interface.
+    [Fact]
+    public void Polkit_ActionRunsTheInstalledCli()
+    {
+        var policy = XDocument.Load(
+            Path.Combine(RepositoryRoot(), "packaging", "linux", "io.github.morettit.parentalcontrol.policy"));
+        var action = Assert.Single(policy.Root!.Elements("action"));
+
+        Assert.Equal("io.github.morettit.parentalcontrol.manage", (string?)action.Attribute("id"));
+        Assert.Equal(
+            $"{InstallationLayout.Linux.ApplicationDirectory}/{InstallationLayout.Linux.CliExecutableName}",
+            action.Elements("annotate").Single(note => (string?)note.Attribute("key") == "org.freedesktop.policykit.exec.path").Value);
+        Assert.Equal("auth_admin_keep", action.Element("defaults")!.Element("allow_active")!.Value);
+        foreach (var name in new[] { "description", "message" })
+        {
+            Assert.Equal(
+                [null, "es", "fr", "it"],
+                action.Elements(name).Select(text => (string?)text.Attribute(XNamespace.Xml + "lang")).Order());
+        }
     }
 
     [Fact]

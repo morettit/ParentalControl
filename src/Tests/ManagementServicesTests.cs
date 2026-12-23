@@ -103,6 +103,40 @@ public sealed class ManagementServicesTests
         Assert.Equal(0L, await columns.ExecuteScalarAsync());
     }
 
+    // With the protection stopped SQLite removes the -wal and -shm files, which an administrator
+    // who may only read the folder of the history cannot create again (I25, C4): the interface
+    // then reads the database as immutable.
+    [OSFact("linux", "macos")]
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public async Task TrackingQuery_ReadsAStoppedHistoryFromAFolderItCannotWrite()
+    {
+        using var directory = new TemporaryDirectory();
+        var options = CreateOptions(directory);
+        var timestamp = DateTimeOffset.UtcNow.AddMinutes(-5);
+        await using (var store = new SQLiteTrackingStore(options))
+        {
+            await store.InitializeAsync();
+            await store.WriteAsync([new TrackingRecord(timestamp, "one.example", "adult", "oisd", true)]);
+        }
+        SqliteConnection.ClearAllPools();
+        var data = Path.GetDirectoryName(options.DatabasePath)!;
+        Assert.False(File.Exists(options.DatabasePath + "-wal"));
+        var writable = File.GetUnixFileMode(data);
+        File.SetUnixFileMode(data, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        try
+        {
+            var result = await new TrackingQueryService(options)
+                .QueryAsync(new HistoryFilter(timestamp.AddMinutes(-1), DateTimeOffset.UtcNow), 25, 0);
+
+            Assert.Equal("one.example", Assert.Single(result.Records).Domain);
+            Assert.False(File.Exists(options.DatabasePath + "-shm"));
+        }
+        finally
+        {
+            File.SetUnixFileMode(data, writable);
+        }
+    }
+
     private static TrackingOptions CreateOptions(TemporaryDirectory directory)
     {
         return new TrackingOptions

@@ -43,8 +43,27 @@ public sealed class DirectSettingsWriter : ISettingsWriter
 // first: polkit on Linux (M13), the authentication window of macOS (M18).
 public interface IElevatedCli
 {
-    // The exit code of the CLI, or null when the user cancelled the authentication.
-    Task<int?> RunAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken = default);
+    // The exit code and the output of the CLI, or null when the user cancelled the authentication.
+    Task<CommandResult?> RunAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken = default);
+}
+
+// Linux and macOS: the settings of a copy that the user owns, such as an extracted archive, are
+// written directly; the installed ones belong to root and go through the elevated CLI, which
+// would otherwise leave files of root among those of the user.
+public sealed class UnixSettingsWriter(ISettingsWriter elevated, Func<string, bool> canModify) : ISettingsWriter
+{
+    public bool RequiresElevation => true;
+
+    public Task<bool> WriteAsync(
+        string settingsPath,
+        string json,
+        string? expectedSha256,
+        CancellationToken cancellationToken = default)
+    {
+        return canModify(settingsPath)
+            ? DirectSettingsWriter.Instance.WriteAsync(settingsPath, json, expectedSha256, cancellationToken)
+            : elevated.WriteAsync(settingsPath, json, expectedSha256, cancellationToken);
+    }
 }
 
 // Linux and macOS: the edited settings go to a file of the user, which the elevated CLI checks
@@ -87,9 +106,10 @@ public sealed class ElevatedSettingsWriter(IElevatedCli cli, Func<string> tempor
                 await writer.WriteAsync(json.AsMemory(), cancellationToken);
             }
 
-            var exitCode = await cli.RunAsync(
+            var result = await cli.RunAsync(
                 ["--save-settings", file, "--expected-sha256", expectedSha256],
                 cancellationToken);
+            var exitCode = result?.ExitCode;
             return exitCode switch
             {
                 null => false,

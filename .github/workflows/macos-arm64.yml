@@ -1,7 +1,8 @@
 # Apple silicon every night (D12 of the Linux and macOS plan). Every push and pull request tests
 # macOS on the Intel runners, which are always available; the Apple silicon runners, often busy for
-# hours, run the same tests here without holding anything up: the portable tests, then the
-# protection installed for real from the archive that build-release.ps1 builds and signs ad hoc.
+# hours, run the same tests here without holding anything up: the portable tests and those of the
+# Avalonia interface, then the protection installed for real from the archive that
+# build-release.ps1 builds and signs ad hoc.
 # Only Apple silicon refuses a program or a library whose signature is missing or broken. A Mac
 # that never gets a runner tries again the next night; a release checks the last run on main.
 # Every night, by hand, and on pushes to port/** branches that change this workflow.
@@ -45,6 +46,11 @@ jobs:
 
       - name: Portable tests
         run: dotnet test src/Tests/ParentalControl.Tests.csproj --configuration Release --verbosity normal
+
+      # The Avalonia interface of Linux and macOS, drawn without a screen, as in the CI.
+      - name: Avalonia tests
+        if: ${{ !cancelled() }}
+        run: dotnet test src/Tests.Avalonia/ParentalControl.Tests.Avalonia.csproj --configuration Release --verbosity normal
 
       # The system test runs even when a portable test fails: one runner gives both results.
       - name: Build the archive of the CLI

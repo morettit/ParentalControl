@@ -1,0 +1,162 @@
+$ atspi_dump.py apps
+applications: ['ParentalControl']
+$ atspi_dump.py tree ParentalControl
+application "ParentalControl"
+  frame "ParentalControl"
+    panel "WindowChrome"
+    panel "Panel"
+      panel "Border"
+      panel "Border"
+      panel "Panel"
+      panel "VisualLayerManager"
+        panel "ContentPresenter"
+          panel "Grid"
+            panel "Border"
+              panel "Grid"
+                panel "StackPanel"
+                  image "Image"
+                  label "ParentalControl"
+                panel "StackPanel"
+                  label "Lingua"
+                  combo box "Lingua" [focusable]
+                    panel "DataValidationErrors"
+                      panel "DockPanel"
+                        panel "ContentPresenter"
+                          panel "Grid"
+                            panel "Border"
+                            panel "ContentControl"
+                              panel "ContentPresenter"
+                                panel "StackPanel"
+                                  image "Image"
+                                  label "Italiano"
+                            panel "PathIcon"
+                              panel "Border"
+                                panel "Viewbox"
+                                  panel "ViewboxContainer"
+                                    panel "Path"
+                            unknown "Popup"
+            panel "Border"
+              list "Navigazione"
+                list item "Panoramica" [focusable]
+                  panel "ContentPresenter"
+                    panel "StackPanel"
+                      unknown "LineIcon"
+                      label "Panoramica"
+                list item "Protezione" [focusable]
+                  panel "ContentPresenter"
+                    panel "StackPanel"
+                      unknown "LineIcon"
+                      label "Protezione"
+                list item "Cronologia" [focusable]
+                  panel "ContentPresenter"
+                    panel "StackPanel"
+                      unknown "LineIcon"
+                      label "Cronologia"
+                list item "Impostazioni" [focusable]
+                  panel "ContentPresenter"
+                    panel "StackPanel"
+                      unknown "LineIcon"
+                      label "Impostazioni"
+            panel "Panel"
+              scroll pane "ScrollViewer"
+                panel "Grid"
+                  panel "ScrollContentPresenter"
+                    panel "StackPanel"
+                      panel "Border"
+                        panel "Grid"
+                          panel "Border"
+                            unknown "LineIcon"
+                          panel "StackPanel"
+                            heading "La protezione non è attiva"
+                            label "Attivala per filtrare la navigazione su questo computer. Ti verrà chiesto di autenticarti come amministratore."
+                            label "Modalità: non installata · controllata alle 14:23"
+                          panel "WrapPanel"
+                            push button "Attiva la protezione" [focusable]
+                              panel "ContentPresenter"
+                                panel "AccessText"
+                            push button "Aggiorna" [focusable]
+                              panel "ContentPresenter"
+                                panel "AccessText"
+                      panel "Border"
+                        panel "StackPanel"
+                          panel "DockPanel"
+                            push button "Vedi tutta la cronologia" [focusable]
+                              panel "ContentPresenter"
+                                panel "AccessText"
+                            heading "Attività degli ultimi 7 giorni"
+                          panel "Grid"
+                            panel "StackPanel"
+                              label "Bloccati oggi"
+                              label "0"
+                            panel "StackPanel"
+                              label "Bloccati in 7 giorni"
+                              label "0"
+                            panel "StackPanel"
+                              label "Categoria più bloccata"
+                              label "Nessuna"
+                              label "TextBlock"
+                          panel "Rectangle"
+                          label "Ultimi siti bloccati"
+                          label "Nessun sito bloccato negli ultimi 7 giorni."
+                          push button "Blocca un sito" [focusable]
+                            panel "ContentPresenter"
+                              panel "AccessText"
+                  panel "Panel"
+            panel "StackPanel"
+            panel "Border"
+              panel "Grid"
+                panel "DockPanel"
+                  unknown "LineIcon"
+                  label "Pronto"
+                label "Impostazioni: /tmp/pc-ui-linux-run/appsettings.json"
+focusable elements: 9; focusable without a name: 0 
+Tab 1: focus: combo box "Lingua"
+Tab 2: focus: list item "Panoramica"
+Tab 3: focus: push button "Attiva la protezione"
+Tab 4: focus: push button "Aggiorna"
+Tab 5: focus: push button "Vedi tutta la cronologia"
+Orca, what it would say:
+'Screen reader on.'
+'ParentalControl frame.'
+'tab'
+'Panel panel.'
+'VisualLayerManager panel.'
+'ContentPresenter panel.'
+'Grid panel.'
+'Border panel.'
+'Grid panel.'
+'StackPanel panel.'
+'Lingua combo box.'
+'Italiano.'
+'tab'
+'Border panel.'
+'Navigazione.'
+'List with 4 items.'
+'Panoramica.'
+'Ctrl+1.'
+'tab'
+'Panel panel.'
+'Grid panel.'
+'Attivala per filtrare la navigazione su questo computer. Ti verrà chiesto di autenticarti come amministratore. Modalità: non installata · controllata alle 14:23 Bloccati in 7 giorni Categoria più bloccata Ultimi siti bloccati Nessun sito bloccato negli ultimi 7 giorni.'
+'ScrollContentPresenter panel.'
+'Attivala per filtrare la navigazione su questo computer. Ti verrà chiesto di autenticarti come amministratore. Modalità: non installata · controllata alle 14:23 Bloccati in 7 giorni Categoria più bloccata Ultimi siti bloccati Nessun sito bloccato negli ultimi 7 giorni.'
+'StackPanel panel.'
+'Attivala per filtrare la navigazione su questo computer. Ti verrà chiesto di autenticarti come amministratore. Modalità: non installata · controllata alle 14:23 Bloccati in 7 giorni Categoria più bloccata Ultimi siti bloccati Nessun sito bloccato negli ultimi 7 giorni.'
+'Border panel.'
+'Attivala per filtrare la navigazione su questo computer. Ti verrà chiesto di autenticarti come amministratore. Modalità: non installata · controllata alle 14:23'
+'Grid panel.'
+'Attivala per filtrare la navigazione su questo computer. Ti verrà chiesto di autenticarti come amministratore. Modalità: non installata · controllata alle 14:23'
+'WrapPanel panel.'
+'Attiva la protezione push button.'
+'tab'
+'Aggiorna push button.'
+'F5.'
+'tab'
+'Border panel.'
+'Bloccati in 7 giorni Categoria più bloccata Ultimi siti bloccati Nessun sito bloccato negli ultimi 7 giorni.'
+'StackPanel panel.'
+'Bloccati in 7 giorni Categoria più bloccata Ultimi siti bloccati Nessun sito bloccato negli ultimi 7 giorni.'
+'DockPanel panel.'
+'Vedi tutta la cronologia push button.'
+'Screen reader off.'
+summary: 11 pass, 0 fail

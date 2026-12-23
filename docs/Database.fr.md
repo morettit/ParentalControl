@@ -299,6 +299,32 @@ ne peuvent ni modifier ni supprimer ceux créés par la protection. Par conséqu
   erreur), les migrations, la restauration et la recréation lancées par **Réparer**, et
   **Effacer l'historique**.
 
+### Linux et macOS
+
+| Élément | Linux | macOS |
+|---|---|---|
+| Base de données | `/var/lib/parentalcontrol/data/tracking.db` | `/Library/Application Support/ParentalControl/data/tracking.db` |
+| Sauvegardes | `/var/lib/parentalcontrol/backups` | `/Library/Application Support/ParentalControl/backups` |
+
+La protection s'exécute en tant que root et seuls root et le groupe des administrateurs peuvent
+lire l'historique, plus confidentiel que sous Windows :
+
+- sous Linux, l'installation (`--install-service`) donne les dossiers `data` et `backups` au
+  groupe `sudo` (Debian, Ubuntu) ou `wheel` (Fedora), avec les autorisations `2750` : les fichiers
+  que la protection y crée, avec les autorisations `0640`, prennent le même groupe. Un historique
+  déplacé ailleurs garde les autorisations de son dossier ;
+- sous macOS, les dossiers héritent du groupe `admin` et la protection crée ses fichiers avec
+  `Umask` 027 ;
+- les autres comptes, comme ceux des enfants, ne peuvent pas ouvrir l'historique.
+
+L'interface lit l'historique sans devenir root. Protection arrêtée, SQLite supprime
+`tracking.db-wal` et `tracking.db-shm`, qu'un administrateur ne peut pas recréer dans le dossier :
+l'interface ouvre alors la base comme immuable, ce qui est sûr puisque personne ne l'écrit. La
+vérification, la sauvegarde, la réparation et l'effacement depuis l'interface lancent en revanche
+la CLI en tant qu'administrateur, après l'authentification
+([interface de Linux et macOS](UI.fr.md#linux-et-macos)) ; la réparation et l'effacement arrêtent
+la protection et la redémarrent.
+
 ## Migrations SQL
 
 Le schéma est défini par des scripts SQL versionnés, pas par le code C# :

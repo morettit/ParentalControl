@@ -432,7 +432,7 @@
                   <TextBox x:Name="CategoryNameBox"
                            MaxWidth="360"
                            HorizontalAlignment="Stretch"
-                           Text="{Binding Name, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                           Text="{Binding Name, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, ValidatesOnNotifyDataErrors=False}"
                            IsEnabled="{Binding DataContext.CanEditSettings, RelativeSource={RelativeSource AncestorType=Window}}"
                            AutomationProperties.LabeledBy="{Binding ElementName=CategoryNameLabel}"/>
                   <TextBlock Style="{StaticResource FieldError}"
@@ -450,7 +450,7 @@
                          VerticalScrollBarVisibility="Auto"
                          FontFamily="Cascadia Mono, Consolas"
                          FontSize="12"
-                         Text="{Binding UrlsText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                         Text="{Binding UrlsText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, ValidatesOnNotifyDataErrors=False}"
                          IsEnabled="{Binding DataContext.CanEditSettings, RelativeSource={RelativeSource AncestorType=Window}}"
                          AutomationProperties.LabeledBy="{Binding ElementName=CategorySourcesLabel}"/>
                 <TextBlock Style="{StaticResource FieldError}"
@@ -480,7 +480,7 @@
                   <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="BlockedDomainBox"
-                         Text="{Binding BlockedDomain, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                         Text="{Binding BlockedDomain, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, ValidatesOnNotifyDataErrors=False}"
                          IsEnabled="{Binding CanEditSettings}"
                          AutomationProperties.LabeledBy="{Binding ElementName=BlockedDomainLabel}">
                   <TextBox.InputBindings>
@@ -715,7 +715,7 @@
                   <TextBox x:Name="RefreshIntervalTextBox"
                            Width="140"
                            HorizontalAlignment="Left"
-                           Text="{Binding RefreshIntervalText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                           Text="{Binding RefreshIntervalText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, ValidatesOnNotifyDataErrors=False}"
                            AutomationProperties.LabeledBy="{Binding ElementName=RefreshIntervalLabel}"/>
                   <TextBlock Style="{StaticResource FieldError}"
                              Text="{Binding ElementName=RefreshIntervalTextBox, Path=(Validation.Errors).CurrentItem.ErrorContent}"
@@ -849,7 +849,7 @@
                 <TextBox x:Name="UpstreamDnsBox"
                          Width="280"
                          HorizontalAlignment="Left"
-                         Text="{Binding UpstreamDns, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                         Text="{Binding UpstreamDns, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, ValidatesOnNotifyDataErrors=False}"
                          AutomationProperties.LabeledBy="{Binding ElementName=UpstreamDnsLabel}"/>
                 <TextBlock Style="{StaticResource FieldError}"
                            Text="{Binding ElementName=UpstreamDnsBox, Path=(Validation.Errors).CurrentItem.ErrorContent}"
@@ -863,7 +863,7 @@
                     <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
                   <TextBox x:Name="DatabasePathBox"
-                           Text="{Binding DatabasePath, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                           Text="{Binding DatabasePath, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, ValidatesOnNotifyDataErrors=False}"
                            AutomationProperties.LabeledBy="{Binding ElementName=DatabasePathLabel}"/>
                   <Button Grid.Column="1"
                           Margin="8,0,0,0"
@@ -882,7 +882,7 @@
                     <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
                   <TextBox x:Name="BackupDirectoryBox"
-                           Text="{Binding BackupDirectory, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                           Text="{Binding BackupDirectory, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, ValidatesOnNotifyDataErrors=False}"
                            AutomationProperties.LabeledBy="{Binding ElementName=BackupDirectoryLabel}"/>
                   <Button Grid.Column="1"
                           Margin="8,0,0,0"
@@ -898,7 +898,7 @@
                 <TextBox x:Name="BackupCountTextBox"
                          Width="140"
                          HorizontalAlignment="Left"
-                         Text="{Binding BackupCountText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                         Text="{Binding BackupCountText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, ValidatesOnNotifyDataErrors=False}"
                          AutomationProperties.LabeledBy="{Binding ElementName=BackupCountLabel}"/>
                 <TextBlock Style="{StaticResource FieldError}"
                            Text="{Binding ElementName=BackupCountTextBox, Path=(Validation.Errors).CurrentItem.ErrorContent}"

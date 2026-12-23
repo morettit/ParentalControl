@@ -293,6 +293,30 @@ modificar ni borrar los creados por la protección. Por lo tanto:
   elevación **Crear copia de seguridad** crea la copia pero termina con un error), las
   migraciones, la restauración y la recreación que ejecuta **Reparar**, y **Borrar historial**.
 
+### Linux y macOS
+
+| Elemento | Linux | macOS |
+|---|---|---|
+| Base de datos | `/var/lib/parentalcontrol/data/tracking.db` | `/Library/Application Support/ParentalControl/data/tracking.db` |
+| Copias de seguridad | `/var/lib/parentalcontrol/backups` | `/Library/Application Support/ParentalControl/backups` |
+
+La protección se ejecuta como root y solo root y el grupo de los administradores pueden leer el
+historial, más reservado que en Windows:
+
+- en Linux la instalación (`--install-service`) da las carpetas `data` y `backups` al grupo
+  `sudo` (Debian, Ubuntu) o `wheel` (Fedora), con permisos `2750`: los archivos que la protección
+  crea en ellas, con permisos `0640`, toman el mismo grupo. Un historial movido a otro lugar
+  conserva los permisos de su carpeta;
+- en macOS las carpetas heredan el grupo `admin` y la protección crea los archivos con `Umask` 027;
+- las demás cuentas, como las de los hijos, no pueden abrir el historial.
+
+La interfaz lee el historial sin pasar a ser root. Con la protección detenida SQLite borra
+`tracking.db-wal` y `tracking.db-shm`, que un administrador no puede volver a crear en la carpeta:
+la interfaz abre entonces la base de datos como inmutable, lo que es seguro porque nadie la
+escribe. En cambio, comprobar, copiar, reparar y borrar desde la interfaz inician la CLI como
+administrador, tras la autenticación ([interfaz de Linux y macOS](UI.es.md#linux-y-macos));
+reparar y borrar detienen la protección y la vuelven a iniciar.
+
 ## Migraciones SQL
 
 El esquema lo definen scripts SQL versionados, no el código C#:

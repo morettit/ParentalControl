@@ -35,7 +35,7 @@ internal sealed class ViewModelHarness : IDisposable
     public FakeDnsProbe Dns { get; } = new();
     public FakeTheme Theme { get; } = new();
     public FakeHistory? History { get; set; }
-    public FakeMaintenance? Maintenance { get; set; }
+    public ITrackingMaintenanceService? Maintenance { get; set; }
     public Func<string>? ResolveSettingsPath { get; set; }
     // The settings shipped with the interface, as JSON; none by default.
     public string? DefaultSettings { get; set; }
@@ -66,8 +66,7 @@ internal sealed class ViewModelHarness : IDisposable
             StartupTheme = StartupTheme,
             CanModifySettings = path => CanModify && InstallationPaths.CanModifySettings(path),
             SettingsWriter = SettingsWriter ?? DirectSettingsWriter.Instance,
-            CreateMaintenance = options =>
-                (ITrackingMaintenanceService?)Maintenance ?? new TrackingMaintenanceService(options),
+            CreateMaintenance = options => Maintenance ?? new TrackingMaintenanceService(options),
             CreateHistory = options => (ITrackingQueryService?)History ?? new TrackingQueryService(options),
             UtcNow = () => Now,
             Delay = (delay, cancellationToken) => Delay(delay, cancellationToken)
@@ -184,19 +183,19 @@ internal sealed class FakeDialogs : IUserDialogs
     public string? LastInitialDirectory { get; private set; }
     public bool? LastConfirmOverwrite { get; private set; }
 
-    public bool Confirm(string title, string message, string confirmText)
+    public Task<bool> ConfirmAsync(string title, string message, string confirmText)
     {
         Confirmations.Add(title);
-        return ConfirmAnswer;
+        return Task.FromResult(ConfirmAnswer);
     }
 
-    public SaveChangesChoice AskToSaveChanges(string title, string message)
+    public Task<SaveChangesChoice> AskToSaveChangesAsync(string title, string message)
     {
         SaveQuestions++;
-        return SaveChoice;
+        return Task.FromResult(SaveChoice);
     }
 
-    public string? ChooseSaveFile(
+    public Task<string?> ChooseSaveFileAsync(
         string title,
         string filter,
         string fileName,
@@ -206,13 +205,13 @@ internal sealed class FakeDialogs : IUserDialogs
         LastFileName = fileName;
         LastInitialDirectory = initialDirectory;
         LastConfirmOverwrite = confirmOverwrite;
-        return SaveFilePath;
+        return Task.FromResult(SaveFilePath);
     }
 
-    public string? ChooseFolder(string title, string? initialDirectory)
+    public Task<string?> ChooseFolderAsync(string title, string? initialDirectory)
     {
         LastInitialDirectory = initialDirectory;
-        return FolderPath;
+        return Task.FromResult(FolderPath);
     }
 }
 

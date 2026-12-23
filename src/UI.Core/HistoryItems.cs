@@ -31,6 +31,9 @@ public sealed class FilterOption(string key, Func<string, string> describe) : IN
 
     public string DisplayName => describe(Key);
 
+    // Screen readers read the selected entry of a ComboBox through ToString().
+    public override string ToString() => DisplayName;
+
     public void RefreshTexts()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DisplayName)));

@@ -183,6 +183,12 @@ if printf '%s' "$DOT" | grep -qi refused; then
 else
     record kid_dot_refused FAIL "$(oneline "$DOT")"
 fi
+# The service writes the count of the blocked domains in its status just after it applies the
+# settings, so the status may lag behind the first blocked answer.
+for _ in $(seq 30); do
+    python3 -c "import json, sys; status = json.load(open('$STATUS')); sys.exit(0 if status.get('BlockedDomains', 0) >= 1 else 1)" 2>/dev/null && break
+    sleep 1
+done
 check status_written python3 -c "import json, sys; status = json.load(open('$STATUS')); sys.exit(0 if status.get('BlockedDomains', 0) >= 1 else 1)"
 check status_readable_by_all test "$(stat -c %a "$STATUS")" = 644
 
@@ -209,6 +215,19 @@ check table_back_with_service nft list table inet parentalcontrol
 # A repair of the database stops the protection and starts it again.
 check repair_db "$INSTALLED" --repair-db
 check unit_active_after_repair systemctl is-active --quiet "$UNIT"
+
+# The history belongs to root and to the group of the administrators, who read it from the
+# interface (I25); the other accounts cannot open it. The file is read for real: the test -r of
+# the Rust coreutils of Ubuntu 26.04 ignores the groups of the account.
+ADMINS=sudo
+getent group sudo > /dev/null || ADMINS=wheel
+PARENT=labparent
+HISTORY=/var/lib/parentalcontrol/data/tracking.db
+id "$PARENT" > /dev/null 2>&1 || useradd --create-home --groups "$ADMINS" "$PARENT"
+check history_of_administrators test "$(stat -c '%a %U:%G' /var/lib/parentalcontrol/data)" = "2750 root:$ADMINS"
+check backups_of_administrators test "$(stat -c '%a %U:%G' /var/lib/parentalcontrol/backups)" = "2750 root:$ADMINS"
+check history_open_to_administrators test "$(runuser -u "$PARENT" -- head -c 15 "$HISTORY")" = "SQLite format 3"
+check_not history_closed_to_others as_kid head -c 15 "$HISTORY"
 
 if [ "$FLOW" = archive ]; then
     # Removal: everything goes back.

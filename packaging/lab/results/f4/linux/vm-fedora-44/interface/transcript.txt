@@ -1,0 +1,51 @@
+Updating and loading repositories:
+ Fedora 44 - x86_64 - Updates           100% |  16.3 KiB/s |   5.3 KiB |  00m00s
+ google-chrome                          100% |   4.6 KiB/s |   3.3 KiB |  00m01s
+Repositories loaded.
+Package              Arch   Version   Repository        Size
+Installing:
+ parentalcontrol-cli x86_64 0:2.2.0-1 @commandline  73.7 MiB
+
+Transaction Summary:
+ Installing:         1 package
+
+Total size of inbound packages is 29 MiB. Need to download 0 B.
+After this operation, 74 MiB extra will be used (install 74 MiB, remove 0 B).
+Running transaction
+[1/3] Verify package files              100% |  22.0   B/s |   1.0   B |  00m00s
+[2/3] Prepare transaction               100% |  20.0   B/s |   1.0   B |  00m00s
+[3/3] Installing parentalcontrol-cli-0: 100% |  42.2 MiB/s |  73.7 MiB |  00m02s
+>>> Running %post scriptlet: parentalcontrol-cli-0:2.2.0-1.x86_64
+>>> Finished %post scriptlet: parentalcontrol-cli-0:2.2.0-1.x86_64
+>>> Scriptlet output:
+>>> ParentalControl is installed. To turn the protection on: sudo parentalcontrol --install-service
+>>> 
+Warning: skipped OpenPGP checks for 1 package from repository: @commandline
+Complete!
+io.github.morettit.parentalcontrol.manage:
+  description:       Manage the parental control protection
+  message:           Changing the protection of this computer requires the authentication of an administrator
+  vendor:            ParentalControl
+  vendor_url:        https://github.com/morettit/ParentalControl
+  icon:              
+  implicit any:      auth_admin
+  implicit inactive: auth_admin
+  implicit active:   auth_admin_keep
+  annotation:        org.freedesktop.policykit.exec.path -> /opt/parentalcontrol/ParentalControl
+Running as unit: pc-interface.service; invocation ID: 1bd219a0b4774d5abe042a30e7ed2680
+$ press Attiva la protezione 
+pressed button "Attiva la protezione"
+$ press Attiva la protezione 
+pressed button "Attiva la protezione"
+$ press Protezione 
+pressed list item "Protezione"
+$ press Elusione del filtro check box
+pressed check box "Elusione del filtro"
+$ press Salva e applica 
+pressed button "Salva e applica"
+$ press Panoramica 
+pressed list item "Panoramica"
+$ press Disattiva 
+pressed button "Disattiva"
+$ press Disattiva la protezione 
+pressed button "Disattiva la protezione"

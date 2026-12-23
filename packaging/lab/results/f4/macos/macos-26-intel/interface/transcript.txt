@@ -1,0 +1,176 @@
+# transcript format 2
+$ run_with_timeout 900 dotnet publish /Users/runner/work/ParentalControl/ParentalControl/src/UI.Avalonia/ParentalControl.UI.Avalonia.csproj -c Release -r osx-x64 --self-contained -o /tmp/pc-lab-interface
+  Determining projects to restore...
+  Restored /Users/runner/work/ParentalControl/ParentalControl/src/Configuration/ParentalControl.Configuration.csproj (in 8.11 sec).
+  Restored /Users/runner/work/ParentalControl/ParentalControl/src/Management/ParentalControl.Management.csproj (in 8.22 sec).
+  Restored /Users/runner/work/ParentalControl/ParentalControl/src/Tracking/ParentalControl.Tracking.csproj (in 8.22 sec).
+  Restored /Users/runner/work/ParentalControl/ParentalControl/src/UI.Core/ParentalControl.UI.Core.csproj (in 8.22 sec).
+  Restored /Users/runner/work/ParentalControl/ParentalControl/src/UI.Avalonia/ParentalControl.UI.Avalonia.csproj (in 17.54 sec).
+  ParentalControl.Configuration -> /Users/runner/work/ParentalControl/ParentalControl/src/Configuration/bin/Release/net10.0/ParentalControl.Configuration.dll
+  ParentalControl.Tracking -> /Users/runner/work/ParentalControl/ParentalControl/src/Tracking/bin/Release/net10.0/ParentalControl.Tracking.dll
+  ParentalControl.Management -> /Users/runner/work/ParentalControl/ParentalControl/src/Management/bin/Release/net10.0/ParentalControl.Management.dll
+  ParentalControl.UI.Core -> /Users/runner/work/ParentalControl/ParentalControl/src/UI.Core/bin/Release/net10.0/ParentalControl.UI.Core.dll
+  ParentalControl.UI.Avalonia -> /Users/runner/work/ParentalControl/ParentalControl/src/UI.Avalonia/bin/Release/net10.0/osx-x64/ParentalControl.UI.dll
+  ParentalControl.UI.Avalonia -> /tmp/pc-lab-interface/
+[exit 0]
+
+$ run_with_timeout 120 /tmp/pc-lab-interface/ParentalControl.UI --capture-ui --capture-tab dashboard --ui-language it-IT --capture-output /Users/runner/work/ParentalControl/ParentalControl/lab-output/interface/headless/ui-dashboard.png
+
+[exit 0]
+
+$ run_with_timeout 120 /tmp/pc-lab-interface/ParentalControl.UI --capture-ui --capture-tab protezione --ui-language it-IT --capture-output /Users/runner/work/ParentalControl/ParentalControl/lab-output/interface/headless/ui-protezione.png
+
+[exit 0]
+
+$ run_with_timeout 120 /tmp/pc-lab-interface/ParentalControl.UI --capture-ui --capture-tab cronologia --ui-language it-IT --capture-output /Users/runner/work/ParentalControl/ParentalControl/lab-output/interface/headless/ui-cronologia.png
+
+[exit 0]
+
+$ run_with_timeout 120 /tmp/pc-lab-interface/ParentalControl.UI --capture-ui --capture-tab impostazioni --ui-language it-IT --capture-output /Users/runner/work/ParentalControl/ParentalControl/lab-output/interface/headless/ui-impostazioni.png
+
+[exit 0]
+
+$ run_with_timeout 120 /tmp/pc-lab-interface/ParentalControl.UI --capture-ui --capture-tab utenti --ui-language it-IT --capture-output /Users/runner/work/ParentalControl/ParentalControl/lab-output/interface/headless/ui-utenti.png
+
+[exit 0]
+
+$ run_with_timeout 120 /tmp/pc-lab-interface/ParentalControl.UI --capture-ui --capture-tab manutenzione --ui-language it-IT --capture-output /Users/runner/work/ParentalControl/ParentalControl/lab-output/interface/headless/ui-manutenzione.png
+
+[exit 0]
+
+$ run_with_timeout 120 /tmp/pc-lab-interface/ParentalControl.UI --capture-ui --capture-tab dashboard --ui-language it-IT --ui-theme dark --capture-output /Users/runner/work/ParentalControl/ParentalControl/lab-output/interface/headless/ui-dashboard-dark.png
+
+[exit 0]
+
+$ run_with_timeout 120 osascript /Users/runner/work/ParentalControl/ParentalControl/packaging/macos/lab/ax_dump.applescript 3680 5
+AXWindow | ParentalControl | standard window
+AXGroup | WindowChrome | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXImage |  | image
+AXStaticText | ParentalControl | text
+AXGroup |  | group
+AXStaticText | Lingua | text
+AXPopUpButton | Lingua | pop up button
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXImage |  | image
+AXStaticText | Italiano | text
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXGroup |  | group
+AXList | Navigazione | content list
+AXGroup |  | group
+AXScrollArea |  | scroll area
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXRow | Panoramica | table row
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXStaticText | Panoramica | text
+AXRow | Protezione | table row
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXStaticText | Protezione | text
+AXRow | Cronologia | table row
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXStaticText | Cronologia | text
+AXRow | Impostazioni | table row
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXStaticText | Impostazioni | text
+AXGroup |  | group
+AXGroup |  | group
+AXScrollArea |  | scroll area
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXGroup |  | group
+AXStaticText | La protezione non è attiva | text
+AXStaticText | Attivala per filtrare la navigazione su questo computer. Ti verrà chiesto di autenticarti come amministratore. | text
+AXStaticText | Modalità: non installata · controllata alle 14:38 | text
+AXGroup |  | group
+AXButton | Attiva la protezione | button
+AXGroup |  | group
+AXGroup |  | group
+AXButton | Aggiorna | button
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXButton | Vedi tutta la cronologia | button
+AXGroup |  | group
+AXGroup |  | group
+AXStaticText | Attività degli ultimi 7 giorni | text
+AXGroup |  | group
+AXGroup |  | group
+AXStaticText | Bloccati oggi | text
+AXStaticText | 0 | text
+AXGroup |  | group
+AXStaticText | Bloccati in 7 giorni | text
+AXStaticText | 0 | text
+AXGroup |  | group
+AXStaticText | Categoria più bloccata | text
+AXStaticText | Nessuna | text
+AXStaticText |  | text
+AXGroup |  | group
+AXStaticText | Ultimi siti bloccati | text
+AXStaticText | Nessun sito bloccato negli ultimi 7 giorni. | text
+AXButton | Blocca un sito | button
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXStaticText | Pronto | text
+AXStaticText | Impostazioni: /private/tmp/pc-lab-interface/appsettings.json | text
+AXButton |  | close button
+AXButton |  | full screen button
+AXGroup |  | group
+AXGroup |  | group
+AXButton |  | minimize button
+AXStaticText | ParentalControl | text
+focus 1: AXPopUpButton | Lingua | pop up button
+focus 2: AXRow | Panoramica | table row
+focus 3: AXButton | Attiva la protezione | button
+focus 4: AXButton | Aggiorna | button
+focus 5: AXButton | Vedi tutta la cronologia | button
+[exit 0]
+
+$ run_with_timeout 60 osascript -e tell\ application\ \"System\ Events\"\ to\ get\ name\ of\ every\ menu\ item\ of\ menu\ 1\ of\ menu\ bar\ item\ 2\ of\ menu\ bar\ 1\ of\ \(first\ process\ whose\ unix\ id\ is\ 3680\)
+missing value, Services, missing value, Hide ParentalControl, Hide Others, Show All, missing value, Quit
+[exit 0]
+

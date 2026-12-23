@@ -95,13 +95,7 @@ public static class ProtectionRunner
 
     public static string DescribeRepair(SQLiteRecoveryResult result)
     {
-        return result switch
-        {
-            SQLiteRecoveryResult.Created => "Database repaired: OK (missing database created)",
-            SQLiteRecoveryResult.Restored => "Database repaired: OK (restored from the newest valid backup)",
-            SQLiteRecoveryResult.Recreated => "Database repaired: OK (no valid backup, empty database recreated)",
-            _ => "Database repaired: OK"
-        };
+        return TrackingMaintenanceService.DescribeRepair(result);
     }
 
     public static async Task<int> ApplyNowAsync(ProtectionOptions? options = null)

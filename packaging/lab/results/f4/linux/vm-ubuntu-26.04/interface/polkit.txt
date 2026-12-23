@@ -1,0 +1,4 @@
+2026-12-23T14:11:08+00:00 pc-ubuntu systemd[1]: Starting polkit.service - Authorization Manager...
+2026-12-23T14:11:08+00:00 pc-ubuntu polkitd[1211]: Started polkitd version 127
+2026-12-23T14:11:08+00:00 pc-ubuntu systemd[1]: Started polkit.service - Authorization Manager.
+2026-12-23T14:11:40+00:00 pc-ubuntu polkitd[1211]: Operator of unix-session:7 FAILED to authenticate to gain authorization for action io.github.morettit.parentalcontrol.manage for unix-process:3753:2447 [/opt/parentalcontrol/ParentalControl.UI --ui-language it-IT] (owned by unix-user:labkid)

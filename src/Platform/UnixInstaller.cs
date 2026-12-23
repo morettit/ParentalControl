@@ -1,5 +1,6 @@
 using System.Net;
 using ParentalControl.Application;
+using ParentalControl.Configuration;
 using ParentalControl.Management;
 
 namespace ParentalControl.Platform;
@@ -43,6 +44,10 @@ public sealed class UnixInstaller
         () => Task.FromResult(new BrowserPolicyCleanup(0, []));
 
     public Func<Task> RemoveHostsEntries { get; init; } = () => Task.CompletedTask;
+
+    // Lets the administrators read the history from the interface (I25): on Linux its folders
+    // take their group; on macOS they inherit the group admin of their parent folder.
+    public Func<TrackingOptions, Task> ShareHistory { get; init; } = _ => Task.CompletedTask;
 
     // Anything left for the parents to do after the installation, such as a profile that only
     // System Settings can install on macOS.
@@ -115,6 +120,8 @@ public sealed class UnixInstaller
         }
 
         var tracking = AppConfiguration.LoadOptions(Layout.SettingsDirectory).Tracking;
+        // Before the service starts, so that the files it creates take the group of the folders.
+        await ShareHistory(tracking);
         await Registrar.RegisterAsync(installed);
         await Redirect.ApplyAsync(tracking);
         await Registrar.StartAsync();

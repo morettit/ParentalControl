@@ -89,3 +89,64 @@ function Copy-FromLabVm([string]$Folder, [string]$Name, [string]$Address, [strin
         throw "Could not copy $Source from $Name."
     }
 }
+
+function Get-LabVmSystem([string]$Name) {
+    return Get-CimInstance -Namespace root\virtualization\v2 -ClassName Msvm_ComputerSystem -Filter "ElementName='$Name'"
+}
+
+# The screen of the VM as the console of Hyper-V shows it, saved as PNG. Nothing runs in the guest,
+# so the picture also has what GNOME Shell draws over the windows, such as the dialog of polkit.
+function Save-LabVmScreen([string]$Name, [string]$Path) {
+    $system = Get-LabVmSystem $Name
+    $head = Get-CimInstance -Namespace root\virtualization\v2 -ClassName Msvm_VideoHead |
+        Where-Object SystemName -eq $system.Name | Select-Object -First 1
+    $width = [int]$head.CurrentHorizontalResolution
+    $height = [int]$head.CurrentVerticalResolution
+    $settings = Get-CimAssociatedInstance -InputObject $system -ResultClassName Msvm_VirtualSystemSettingData |
+        Where-Object VirtualSystemType -eq "Microsoft:Hyper-V:System:Realized"
+    $service = Get-CimInstance -Namespace root\virtualization\v2 -ClassName Msvm_VirtualSystemManagementService
+    $image = Invoke-CimMethod -InputObject $service -MethodName GetVirtualSystemThumbnailImage -Arguments @{
+        TargetSystem = $settings; WidthPixels = [uint16]$width; HeightPixels = [uint16]$height
+    }
+    if ($image.ReturnValue -ne 0 -or -not $image.ImageData) {
+        throw "Hyper-V gave no picture of the screen of $Name ($($image.ReturnValue))."
+    }
+    # 16 bits per pixel, RGB 5-6-5, one row after the other.
+    Add-Type -AssemblyName System.Drawing
+    $format = [System.Drawing.Imaging.PixelFormat]::Format16bppRgb565
+    $bitmap = [System.Drawing.Bitmap]::new($width, $height, $format)
+    try {
+        $data = $bitmap.LockBits([System.Drawing.Rectangle]::new(0, 0, $width, $height), "WriteOnly", $format)
+        for ($row = 0; $row -lt $height; $row++) {
+            [Runtime.InteropServices.Marshal]::Copy([byte[]]$image.ImageData, $row * $width * 2, [IntPtr]::Add($data.Scan0, $row * $data.Stride), $width * 2)
+        }
+        $bitmap.UnlockBits($data)
+        $bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
+    }
+    finally {
+        $bitmap.Dispose()
+    }
+}
+
+# Types on the keyboard of the VM, as a person at its console would: the characters go to the
+# window that has the focus, such as the dialog of polkit. One key at a time, because the keyboard
+# driver of Linux ignores the Unicode characters that TypeText sends; so only lowercase letters
+# and digits, which are on the same keys in every layout of the lab.
+function Send-LabVmText([string]$Name, [string]$Text) {
+    if ($Text -cnotmatch '^[a-z0-9]*$') {
+        throw "Only lowercase letters and digits can be typed on the keyboard of $Name."
+    }
+    foreach ($character in $Text.ToCharArray()) {
+        # The virtual-key code of a letter is its capital, without Shift; a digit is itself.
+        Send-LabVmKey $Name ([int][char]::ToUpperInvariant($character))
+    }
+}
+
+# Presses a key by its Windows virtual-key code, for example 13 for Enter or 27 for Escape.
+function Send-LabVmKey([string]$Name, [int]$KeyCode) {
+    $keyboard = Get-CimAssociatedInstance -InputObject (Get-LabVmSystem $Name) -ResultClassName Msvm_Keyboard
+    $pressed = Invoke-CimMethod -InputObject $keyboard -MethodName TypeKey -Arguments @{ keyCode = $KeyCode }
+    if ($pressed.ReturnValue -ne 0) {
+        throw "The keyboard of $Name did not press the key $KeyCode ($($pressed.ReturnValue))."
+    }
+}

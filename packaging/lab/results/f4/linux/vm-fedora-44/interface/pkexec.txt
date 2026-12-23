@@ -1,0 +1,10 @@
+2026-12-23T14:13:12+00:00 pc-fedora pkexec[3312]: labkid: Error executing command as another user: Request dismissed [USER=root] [TTY=unknown] [CWD=/home/labkid] [COMMAND=/opt/parentalcontrol/ParentalControl --install-service]
+2026-12-23T14:13:25+00:00 pc-fedora pkexec[3553]: pam_systemd(polkit-1:session): Failed to check if /run/user/0/bus exists, ignoring: Permission denied
+2026-12-23T14:13:25+00:00 pc-fedora pkexec[3553]: pam_unix(polkit-1:session): session opened for user root(uid=0) by labkid(uid=1002)
+2026-12-23T14:13:25+00:00 pc-fedora pkexec[3553]: labkid: Executing command [USER=root] [TTY=unknown] [CWD=/home/labkid] [COMMAND=/opt/parentalcontrol/ParentalControl --install-service]
+2026-12-23T14:13:32+00:00 pc-fedora pkexec[4216]: pam_systemd(polkit-1:session): Failed to check if /run/user/0/bus exists, ignoring: Permission denied
+2026-12-23T14:13:32+00:00 pc-fedora pkexec[4216]: pam_unix(polkit-1:session): session opened for user root(uid=0) by labkid(uid=1002)
+2026-12-23T14:13:32+00:00 pc-fedora pkexec[4216]: labkid: Executing command [USER=root] [TTY=unknown] [CWD=/home/labkid] [COMMAND=/opt/parentalcontrol/ParentalControl --save-settings /run/user/1002/parentalcontrol-settings-e19eed63249348aca0a3f5ac0255bf07.json --expected-sha256 65CD057C6140B968A37B9FB180D45B69EDF3366612F4BB311D38BADE14E2631C]
+2026-12-23T14:13:39+00:00 pc-fedora pkexec[4500]: pam_systemd(polkit-1:session): Failed to check if /run/user/0/bus exists, ignoring: Permission denied
+2026-12-23T14:13:39+00:00 pc-fedora pkexec[4500]: pam_unix(polkit-1:session): session opened for user root(uid=0) by labkid(uid=1002)
+2026-12-23T14:13:39+00:00 pc-fedora pkexec[4500]: labkid: Executing command [USER=root] [TTY=unknown] [CWD=/home/labkid] [COMMAND=/opt/parentalcontrol/ParentalControl --uninstall-service]

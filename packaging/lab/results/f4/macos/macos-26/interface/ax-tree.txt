@@ -1,0 +1,124 @@
+AXWindow | ParentalControl | standard window
+AXGroup | WindowChrome | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXImage |  | image
+AXStaticText | ParentalControl | text
+AXGroup |  | group
+AXStaticText | Lingua | text
+AXPopUpButton | Lingua | pop up button
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXImage |  | image
+AXStaticText | Italiano | text
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXGroup |  | group
+AXList | Navigazione | content list
+AXGroup |  | group
+AXScrollArea |  | scroll area
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXRow | Panoramica | table row
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXStaticText | Panoramica | text
+AXRow | Protezione | table row
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXStaticText | Protezione | text
+AXRow | Cronologia | table row
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXStaticText | Cronologia | text
+AXRow | Impostazioni | table row
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXStaticText | Impostazioni | text
+AXGroup |  | group
+AXGroup |  | group
+AXScrollArea |  | scroll area
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXGroup |  | group
+AXStaticText | La protezione non è attiva | text
+AXStaticText | Attivala per filtrare la navigazione su questo computer. Ti verrà chiesto di autenticarti come amministratore. | text
+AXStaticText | Modalità: non installata · controllata alle 13:44 | text
+AXGroup |  | group
+AXButton | Attiva la protezione | button
+AXGroup |  | group
+AXGroup |  | group
+AXButton | Aggiorna | button
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXButton | Vedi tutta la cronologia | button
+AXGroup |  | group
+AXGroup |  | group
+AXStaticText | Attività degli ultimi 7 giorni | text
+AXGroup |  | group
+AXGroup |  | group
+AXStaticText | Bloccati oggi | text
+AXStaticText | 0 | text
+AXGroup |  | group
+AXStaticText | Bloccati in 7 giorni | text
+AXStaticText | 0 | text
+AXGroup |  | group
+AXStaticText | Categoria più bloccata | text
+AXStaticText | Nessuna | text
+AXStaticText |  | text
+AXGroup |  | group
+AXStaticText | Ultimi siti bloccati | text
+AXStaticText | Nessun sito bloccato negli ultimi 7 giorni. | text
+AXButton | Blocca un sito | button
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXGroup |  | group
+AXUnknown |  | unknown
+AXStaticText | Pronto | text
+AXStaticText | Impostazioni: /private/tmp/pc-lab-interface/appsettings.json | text
+AXButton |  | close button
+AXButton |  | full screen button
+AXGroup |  | group
+AXButton |  | minimize button
+AXStaticText | ParentalControl | text
+focus 1: AXPopUpButton | Lingua | pop up button
+focus 2: AXRow | Panoramica | table row
+focus 3: AXButton | Attiva la protezione | button
+focus 4: AXButton | Aggiorna | button
+focus 5: AXButton | Vedi tutta la cronologia | button

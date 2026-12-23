@@ -11,6 +11,7 @@
 - [Language](#language)
 - [Theme](#theme)
 - [Keyboard and accessibility](#keyboard-and-accessibility)
+- [Linux and macOS](#linux-and-macos)
 - [Architecture](#architecture)
 - [Tests](#tests)
 
@@ -293,6 +294,38 @@ and borders, icons and focus indicators at least 3:1.
   least 3:1, and states always use an icon and text besides colour.
 - In destructive confirmations (turning off, deleting the history) the default button is Cancel.
 
+## Linux and macOS
+
+On Linux and macOS the interface is `src/UI.Avalonia`: it replicates this one with Avalonia, on the
+same view model, with the same pages, colours, themes, languages and shortcuts. It will come with
+the packages of phase 5b of the plan; to try it: `dotnet run --project src/UI.Avalonia`. Only what
+depends on the system changes:
+
+- the font is Inter, built into the program, and the icons are line drawings: Segoe UI and its
+  glyphs exist only on Windows;
+- the interface never becomes root and never restarts as administrator. The installed settings,
+  which belong to root, stay editable, and a bar warns that saving will ask an administrator to
+  authenticate. **Save and apply**, **Turn on protection**, **Turn off** and the maintenance of the
+  history start the CLI next to the interface with `pkexec` on Linux, which shows the polkit
+  dialog, and with the authentication window of macOS; closing the window without authenticating
+  changes nothing. The settings of a copy extracted from the archive, which belong to the user, are
+  saved without authentication;
+- the accounts are those of `getent passwd` on Linux and of `dscl` on macOS, with the SIDs
+  `S-1-22-1-<uid>`; the account running the interface is always listed;
+- only administrator accounts can read the history
+  ([permissions](Database.en.md#linux-and-macos));
+- the texts that name Windows have a variant for Linux and macOS: for example the theme
+  **Same as the system** or **Same as macOS** instead of **Same as Windows**.
+
+With Orca 46, screen readers read the whole interface except the new messages of the bar at the
+bottom: on Linux Avalonia does not announce live regions, so the outcome of an action is not read
+out by itself. With Orca 48 and 50 the drop-down lists do not announce the chosen
+value, and Orca 51 does not read Avalonia applications: these are limitations of Avalonia,
+reported in [AvaloniaUI/Avalonia#22251](https://github.com/AvaloniaUI/Avalonia/issues/22251) and
+[AvaloniaUI/Avalonia#22697](https://github.com/AvaloniaUI/Avalonia/issues/22697). The fix under
+test, [AvaloniaUI/Avalonia#22705](https://github.com/AvaloniaUI/Avalonia/pull/22705), makes Orca 51
+read the interface again.
+
 ## Architecture
 
 ```mermaid
@@ -406,7 +439,9 @@ and the styles of tooltips, menus, the calendar and scroll bars, which the scree
 build without errors.
 
 Only the thin desktop adapters are excluded from coverage, as in SonarCloud and Codecov:
-`App.xaml.cs`, `MainWindow.xaml.cs` and the `src/UI.WPF/Desktop/` folder.
+`App.xaml.cs`, `MainWindow.xaml.cs` and the `src/UI.WPF/Desktop/` folder; for Avalonia,
+`Program.cs`, `App.axaml.cs`, `MainWindow.axaml.cs`, `Capture.cs` and the
+`src/UI.Avalonia/Desktop/` folder.
 
 Screenshots are regenerated with sample data, without reading or changing the computer:
 
@@ -417,3 +452,23 @@ Screenshots are regenerated with sample data, without reading or changing the co
 
 Screenshots ignore the preferences and the Windows theme of the computer that captures them: they
 are light unless `--ui-theme dark` is passed, as for `ui-dashboard-dark.png`.
+
+The interface of Linux and macOS has its own tests in `src/Tests.Avalonia`, which draw the window
+without a screen on every system of the CI: each page in both themes without binding errors, a name
+for every control that takes the focus, a change of language with the window open, the focus on a
+field to correct and the safe button of the confirmations. Two more tests check that the themes
+have the colours of WPF and that every text of the XAML exists in the four languages. The
+screenshots are generated with the same options, also on a computer without a screen:
+
+```bash
+dotnet run --project src/UI.Avalonia -c Release -- --capture-ui --capture-tab dashboard \
+  --capture-output ui-dashboard.png --ui-language it-IT
+```
+
+In the lab, `packaging/linux/lab/run_ui.sh` tries the real window on X11 with AT-SPI and Orca, in
+WSL and in containers of Ubuntu 24.04, Debian 13 and Fedora 44 and 45; the `interface` scenario of
+the macOS lab does the same on the runners with the accessibility API of macOS. In the desktop
+VMs of Ubuntu 26.04 and Fedora 44, `packaging/linux/lab/hyperv/Invoke-InterfaceTest.ps1` uses the
+interface in the GNOME session of the child as a parent would, with the real polkit dialog: it
+closes the dialog, then authenticates, turns the protection on, saves a category and turns the
+protection off, without a second password prompt within the five minutes of `auth_admin_keep`.

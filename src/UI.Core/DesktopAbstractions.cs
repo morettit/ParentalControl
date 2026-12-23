@@ -7,22 +7,23 @@ public enum SaveChangesChoice
     Cancel
 }
 
-// Dialogs shown by the view model; tests replace them with scripted answers.
+// Dialogs shown by the view model; tests replace them with scripted answers. Asynchronous because
+// the dialogs of Avalonia are; the modal dialogs of WPF answer before returning.
 public interface IUserDialogs
 {
     // Asks for confirmation before an action with lasting consequences.
-    bool Confirm(string title, string message, string confirmText);
+    Task<bool> ConfirmAsync(string title, string message, string confirmText);
 
-    SaveChangesChoice AskToSaveChanges(string title, string message);
+    Task<SaveChangesChoice> AskToSaveChangesAsync(string title, string message);
 
-    string? ChooseSaveFile(
+    Task<string?> ChooseSaveFileAsync(
         string title,
         string filter,
         string fileName,
         string? initialDirectory,
         bool confirmOverwrite);
 
-    string? ChooseFolder(string title, string? initialDirectory);
+    Task<string?> ChooseFolderAsync(string title, string? initialDirectory);
 }
 
 // The Windows session running the interface.

@@ -220,7 +220,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
             return true;
         }
 
-        var choice = _dialogs.AskToSaveChanges(
+        var choice = await _dialogs.AskToSaveChangesAsync(
             UiStrings.Get("UnsavedChangesTitle"),
             UnsavedChangesText + Environment.NewLine + Environment.NewLine +
             UiStrings.Get("UnsavedChangesQuestion"));
@@ -439,9 +439,9 @@ public sealed partial class MainViewModel : IDataErrorInfo
         return Task.CompletedTask;
     }
 
-    private Task BrowseDatabaseAsync()
+    private async Task BrowseDatabaseAsync()
     {
-        var path = _dialogs.ChooseSaveFile(
+        var path = await _dialogs.ChooseSaveFileAsync(
             UiStrings.Get("ChooseDatabaseTitle"),
             UiStrings.Get("DatabaseFileFilter"),
             IsValidAbsolutePath(DatabasePath) ? Path.GetFileName(DatabasePath.Trim()) : "tracking.db",
@@ -451,19 +451,17 @@ public sealed partial class MainViewModel : IDataErrorInfo
         {
             DatabasePath = path;
         }
-        return Task.CompletedTask;
     }
 
-    private Task BrowseBackupDirectoryAsync()
+    private async Task BrowseBackupDirectoryAsync()
     {
-        var path = _dialogs.ChooseFolder(
+        var path = await _dialogs.ChooseFolderAsync(
             UiStrings.Get("ChooseBackupFolderTitle"),
             IsValidAbsolutePath(BackupDirectory) ? BackupDirectory.Trim() : null);
         if (path is not null)
         {
             BackupDirectory = path;
         }
-        return Task.CompletedTask;
     }
 
     private Task RestoreDefaultsAsync()
@@ -513,7 +511,7 @@ public sealed partial class MainViewModel : IDataErrorInfo
 
     private async Task ResetAsync()
     {
-        if (!_dialogs.Confirm(
+        if (!await _dialogs.ConfirmAsync(
                 UiStrings.Get("ResetTitle"),
                 UiStrings.Get("ResetConfirm"),
                 UiStrings.Get("ResetConfirmButton")))

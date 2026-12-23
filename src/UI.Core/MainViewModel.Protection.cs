@@ -282,7 +282,7 @@ public sealed partial class MainViewModel
 
     private async Task DeactivateProtectionAsync()
     {
-        if (!_dialogs.Confirm(
+        if (!await _dialogs.ConfirmAsync(
                 UiStrings.Get("DeactivateTitle"),
                 UiStrings.Get("DeactivateMessage"),
                 UiStrings.Get("DeactivateConfirm")) ||

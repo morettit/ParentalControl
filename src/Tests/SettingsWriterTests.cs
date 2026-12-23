@@ -156,7 +156,7 @@ public sealed class SettingsWriterTests
         public List<string> Contents { get; } = [];
         public List<UnixFileMode> Modes { get; } = [];
 
-        public Task<int?> RunAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken = default)
+        public Task<CommandResult?> RunAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken = default)
         {
             Calls.Add(arguments.ToArray());
             Contents.Add(File.ReadAllText(arguments[1]));
@@ -164,7 +164,7 @@ public sealed class SettingsWriterTests
             {
                 Modes.Add(File.GetUnixFileMode(arguments[1]));
             }
-            return Task.FromResult(exitCode);
+            return Task.FromResult(exitCode is { } code ? new CommandResult(code, "", "") : null);
         }
     }
 

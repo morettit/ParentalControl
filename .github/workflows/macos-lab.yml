@@ -11,13 +11,14 @@ on:
       - "packaging/lab/*.py"
       - "packaging/lab/avalonia/**"
       - "packaging/macos/lab/**"
+      - "src/UI.Avalonia/**"
   workflow_dispatch:
     inputs:
       scenario:
         description: Scenario to run
         type: choice
         default: all
-        options: [all, sonda, dns, wal, browser, pkg, ui]
+        options: [all, sonda, dns, wal, browser, pkg, ui, interface]
       debug:
         description: Open an SSH session on the runner after the scenarios
         type: boolean

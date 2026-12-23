@@ -5,19 +5,20 @@ using ParentalControl.UI.Localization;
 
 namespace ParentalControl.UI.WPF.Desktop;
 
+// The modal dialogs of WPF answer before returning: each task is complete.
 public sealed class WpfUserDialogs : IUserDialogs
 {
     private static Window? Owner =>
         Application.Current?.MainWindow is { IsLoaded: true } window ? window : null;
 
-    public bool Confirm(string title, string message, string confirmText)
+    public Task<bool> ConfirmAsync(string title, string message, string confirmText)
     {
-        return Show(title, message, confirmText, null, destructive: true) == ConfirmationResult.Confirm;
+        return Task.FromResult(Show(title, message, confirmText, null, destructive: true) == ConfirmationResult.Confirm);
     }
 
-    public SaveChangesChoice AskToSaveChanges(string title, string message)
+    public Task<SaveChangesChoice> AskToSaveChangesAsync(string title, string message)
     {
-        return Show(
+        return Task.FromResult(Show(
                 title,
                 message,
                 UiStrings.Get("SaveChoice"),
@@ -27,10 +28,10 @@ public sealed class WpfUserDialogs : IUserDialogs
                 ConfirmationResult.Confirm => SaveChangesChoice.Save,
                 ConfirmationResult.Secondary => SaveChangesChoice.Discard,
                 _ => SaveChangesChoice.Cancel
-            };
+            });
     }
 
-    public string? ChooseSaveFile(
+    public Task<string?> ChooseSaveFileAsync(
         string title,
         string filter,
         string fileName,
@@ -49,17 +50,17 @@ public sealed class WpfUserDialogs : IUserDialogs
         {
             dialog.InitialDirectory = initialDirectory;
         }
-        return ShowCommonDialog(dialog) ? dialog.FileName : null;
+        return Task.FromResult(ShowCommonDialog(dialog) ? dialog.FileName : null);
     }
 
-    public string? ChooseFolder(string title, string? initialDirectory)
+    public Task<string?> ChooseFolderAsync(string title, string? initialDirectory)
     {
         var dialog = new OpenFolderDialog { Title = title };
         if (initialDirectory is not null && Directory.Exists(initialDirectory))
         {
             dialog.InitialDirectory = initialDirectory;
         }
-        return ShowCommonDialog(dialog) ? dialog.FolderName : null;
+        return Task.FromResult(ShowCommonDialog(dialog) ? dialog.FolderName : null);
     }
 
     private static bool ShowCommonDialog(CommonDialog dialog)

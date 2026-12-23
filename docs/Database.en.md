@@ -287,6 +287,31 @@ As a consequence:
   elevation **Create backup** creates the copy but ends with an error), the migrations, restore and
   recreation run by **Repair**, and **Delete history**.
 
+### Linux and macOS
+
+| Item | Linux | macOS |
+|---|---|---|
+| Database | `/var/lib/parentalcontrol/data/tracking.db` | `/Library/Application Support/ParentalControl/data/tracking.db` |
+| Backups | `/var/lib/parentalcontrol/backups` | `/Library/Application Support/ParentalControl/backups` |
+
+The protection runs as root and only root and the group of the administrators can read the
+history, which is more private than on Windows:
+
+- on Linux the installation (`--install-service`) gives the `data` and `backups` folders to the
+  `sudo` group (Debian, Ubuntu) or `wheel` (Fedora), with permissions `2750`: the files the
+  protection creates in them, with permissions `0640`, take the same group. A history moved
+  elsewhere keeps the permissions of its folder;
+- on macOS the folders inherit the `admin` group and the protection creates its files with
+  `Umask` 027;
+- the other accounts, such as those of the children, cannot open the history.
+
+The interface reads the history without becoming root. With the protection stopped SQLite deletes
+`tracking.db-wal` and `tracking.db-shm`, which an administrator cannot create again in the folder:
+the interface then opens the database as immutable, which is safe because nobody writes it. Check,
+backup, repair and deletion from the interface instead start the CLI as administrator, after the
+authentication ([interface of Linux and macOS](UI.en.md#linux-and-macos)); repair and deletion
+stop the protection and start it again.
+
 ## SQL migrations
 
 The schema is defined by versioned SQL scripts, not by C# code:

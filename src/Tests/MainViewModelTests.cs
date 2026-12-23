@@ -409,7 +409,7 @@ public sealed class MainViewModelTests
         Assert.Equal("Bloccato per: Marco, S-1-5-21-100-200-300-1009.", viewModel.BrowserLockStatusText);
         Assert.True(viewModel.IsBrowserLockApplied);
         Assert.Equal("Browser trovati: Chrome, Opera.", viewModel.BrowsersFoundText);
-        Assert.StartsWith("Non si possono bloccare: Opera.", viewModel.UnmanagedBrowsersText);
+        Assert.Equal(string.Format(CultureInfo.CurrentCulture, UiStrings.Get("BrowserLockUnmanaged"), "Opera"), viewModel.UnmanagedBrowsersText);
         Assert.False(viewModel.HasBrowserLockFailures);
 
         // Nothing is said to be on its way while the lock fails for a filtered account.
@@ -1642,7 +1642,7 @@ public sealed class MainViewModelTests
         Assert.Equal(UiStrings.Get("ExemptNoticeSelf"), viewModel.ExemptNoticeText);
         Assert.Equal("Bloccato per: Marco, Giulia.", viewModel.BrowserLockStatusText);
         Assert.Equal("Browser trovati: Chrome, Edge, Firefox, Opera.", viewModel.BrowsersFoundText);
-        Assert.StartsWith("Non si possono bloccare: Opera.", viewModel.UnmanagedBrowsersText);
+        Assert.Equal(string.Format(CultureInfo.CurrentCulture, UiStrings.Get("BrowserLockUnmanaged"), "Opera"), viewModel.UnmanagedBrowsersText);
         Assert.Equal("Tutti gli utenti, Giulia, Marco", string.Join(", ", viewModel.HistoryUserOptions.Select(option => option.DisplayName)));
         Assert.Equal("Marco", viewModel.History[0].UserText);
         Assert.Equal(original, File.ReadAllText(harness.SettingsPath));

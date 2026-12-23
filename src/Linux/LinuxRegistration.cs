@@ -69,7 +69,9 @@ public static class LinuxRegistration
                 "/",
                 Path.Combine(layout.StateDirectory, BrowserPolicyStateFile.FileName),
                 NullLogger<LinuxBrowserPolicies>.Instance).RemoveAll()),
-            RemoveHostsEntries = () => HostsBlocker.RemoveAsync()
+            RemoveHostsEntries = () => HostsBlocker.RemoveAsync(),
+            ShareHistory = tracking => new HistoryAccess(SystemCommandRunner.Instance, layout.StateDirectory)
+                .ShareAsync(tracking)
         };
     }
 }
