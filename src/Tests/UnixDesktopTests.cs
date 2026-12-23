@@ -136,7 +136,7 @@ public sealed class UnixDesktopTests
     }
 
     // Reading the installation needs no right; installing and removing go through the elevated
-    // CLI and fail when nobody authenticates.
+    // CLI, which may fail or find nobody to authenticate.
     [Fact]
     public async Task ProtectionInstaller_ReadsTheServiceAndChangesItThroughTheElevatedCli()
     {
@@ -165,7 +165,8 @@ public sealed class UnixDesktopTests
         Assert.True(await installer.RemoveAsync());
         Assert.Equal([["--install-service"], ["--uninstall-service"]], cli.Calls);
 
-        Assert.False(await new UnixProtectionInstaller(new ScriptedElevatedCli(_ => null), enabled, macOS: false).InstallAsync());
+        await Assert.ThrowsAsync<AuthenticationCancelledException>(
+            () => new UnixProtectionInstaller(new ScriptedElevatedCli(_ => null), enabled, macOS: false).InstallAsync());
         Assert.False(await new UnixProtectionInstaller(
             new ScriptedElevatedCli(_ => new CommandResult(1, "", "failed")), enabled, macOS: true).RemoveAsync());
     }
@@ -216,6 +217,7 @@ public sealed class UnixDesktopTests
         await Assert.ThrowsAsync<AuthenticationCancelledException>(() => maintenance.ResetAsync());
     }
 
+    // Closing the dialog of polkit is not a failure of the CLI, whatever it was asked to do.
     [Fact]
     public async Task ViewModel_SaysThatNothingChangedWhenTheAuthenticationIsCancelled()
     {
@@ -223,12 +225,20 @@ public sealed class UnixDesktopTests
         {
             Maintenance = new ElevatedMaintenanceService(new ScriptedElevatedCli(_ => null))
         };
+        harness.Scheduler.OnInstall = () => throw new AuthenticationCancelledException();
         var viewModel = harness.Create();
 
         await viewModel.IntegrityCommand.ExecuteAsync();
 
         Assert.Equal(StatusKind.Warning, viewModel.StatusKind);
         Assert.Equal(UiStrings.Get("AuthenticationCancelled"), viewModel.StatusText);
+
+        await viewModel.ActivateProtectionCommand.ExecuteAsync();
+
+        Assert.Equal(1, harness.Scheduler.InstallCalls);
+        Assert.Equal(StatusKind.Warning, viewModel.StatusKind);
+        Assert.Equal(UiStrings.Get("AuthenticationCancelled"), viewModel.StatusText);
+        Assert.True(viewModel.ActivateProtectionCommand.CanExecute(null));
     }
 
     // Settings that the user owns, such as those of an extracted archive, are saved directly: the

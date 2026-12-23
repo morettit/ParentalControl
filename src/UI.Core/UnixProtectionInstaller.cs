@@ -39,11 +39,12 @@ public sealed class UnixProtectionInstaller(
         return RunCliAsync("--uninstall-service", cancellationToken);
     }
 
-    // False when the administrator does not authenticate or the CLI fails: the view model then
-    // reads the state again and says that nothing changed.
+    // False when the CLI fails: the view model then reads the state again and says that nothing
+    // changed. A cancelled authentication is said as such, as for the maintenance of the history.
     private async Task<bool> RunCliAsync(string command, CancellationToken cancellationToken)
     {
-        var result = await cli.RunAsync([command], cancellationToken);
-        return result?.ExitCode == 0;
+        var result = await cli.RunAsync([command], cancellationToken)
+                     ?? throw new AuthenticationCancelledException();
+        return result.ExitCode == 0;
     }
 }
