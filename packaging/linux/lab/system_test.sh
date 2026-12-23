@@ -211,16 +211,17 @@ check repair_db "$INSTALLED" --repair-db
 check unit_active_after_repair systemctl is-active --quiet "$UNIT"
 
 # The history belongs to root and to the group of the administrators, who read it from the
-# interface (I25); the other accounts cannot open it.
+# interface (I25); the other accounts cannot open it. The file is read for real: the test -r of
+# the Rust coreutils of Ubuntu 26.04 ignores the groups of the account.
 ADMINS=sudo
 getent group sudo > /dev/null || ADMINS=wheel
 PARENT=labparent
+HISTORY=/var/lib/parentalcontrol/data/tracking.db
 id "$PARENT" > /dev/null 2>&1 || useradd --create-home --groups "$ADMINS" "$PARENT"
 check history_of_administrators test "$(stat -c '%a %U:%G' /var/lib/parentalcontrol/data)" = "2750 root:$ADMINS"
 check backups_of_administrators test "$(stat -c '%a %U:%G' /var/lib/parentalcontrol/backups)" = "2750 root:$ADMINS"
-record history_files INFO "$(ls -la /var/lib/parentalcontrol/data 2>&1 | tr '\n' ' ')$(id "$PARENT")"
-check history_open_to_administrators runuser -u "$PARENT" -- test -r /var/lib/parentalcontrol/data/tracking.db
-check_not history_closed_to_others as_kid test -r /var/lib/parentalcontrol/data/tracking.db
+check history_open_to_administrators test "$(runuser -u "$PARENT" -- head -c 15 "$HISTORY")" = "SQLite format 3"
+check_not history_closed_to_others as_kid head -c 15 "$HISTORY"
 
 if [ "$FLOW" = archive ]; then
     # Removal: everything goes back.

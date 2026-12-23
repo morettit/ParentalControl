@@ -147,10 +147,11 @@ if [ -n "$ORCA" ]; then
         record orca_without_sound FAIL "a speech server was available"
     fi
     MISSING=""
-    for expected in Lingua Panoramica Protezione; do
-        grep -q "$expected" "$OUT/orca-speech.txt" || MISSING="$MISSING $expected"
+    # The first stops of Tab: the language, the navigation and the buttons of the state.
+    for expected in Lingua Panoramica "Attiva la protezione" Aggiorna; do
+        grep -q "$expected" "$OUT/orca-speech.txt" || MISSING="$MISSING '$expected'"
     done
-    SPOKEN="$(grep -E "Lingua|Panoramica|Protezione|Cronologia|Impostazioni" "$OUT/orca-speech.txt" | tr '\n' ' ')"
+    SPOKEN="$(grep -E "^'(Lingua|Panoramica|Attiva la protezione|Aggiorna)" "$OUT/orca-speech.txt" | tr '\n' ' ')"
     if [ -z "$MISSING" ]; then
         record orca_announces_focus PASS "$SPOKEN"
     elif [ -z "$SPOKEN" ] && grep -q '^focus_follows_tab .* PASS ' "$RESULTS"; then
