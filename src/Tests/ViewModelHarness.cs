@@ -35,7 +35,7 @@ internal sealed class ViewModelHarness : IDisposable
     public FakeDnsProbe Dns { get; } = new();
     public FakeTheme Theme { get; } = new();
     public FakeHistory? History { get; set; }
-    public FakeMaintenance? Maintenance { get; set; }
+    public ITrackingMaintenanceService? Maintenance { get; set; }
     public Func<string>? ResolveSettingsPath { get; set; }
     // The settings shipped with the interface, as JSON; none by default.
     public string? DefaultSettings { get; set; }
@@ -66,8 +66,7 @@ internal sealed class ViewModelHarness : IDisposable
             StartupTheme = StartupTheme,
             CanModifySettings = path => CanModify && InstallationPaths.CanModifySettings(path),
             SettingsWriter = SettingsWriter ?? DirectSettingsWriter.Instance,
-            CreateMaintenance = options =>
-                (ITrackingMaintenanceService?)Maintenance ?? new TrackingMaintenanceService(options),
+            CreateMaintenance = options => Maintenance ?? new TrackingMaintenanceService(options),
             CreateHistory = options => (ITrackingQueryService?)History ?? new TrackingQueryService(options),
             UtcNow = () => Now,
             Delay = (delay, cancellationToken) => Delay(delay, cancellationToken)

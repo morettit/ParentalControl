@@ -45,6 +45,10 @@ public static class UiStrings
     // that its XAML reaches them through DynamicResource.
     public static Action<IReadOnlyDictionary<string, string>>? Publisher { get; set; }
 
+    // The system whose variants of the texts apply: null on Windows, whose texts have no suffix.
+    public static string? CurrentSystem { get; } =
+        OperatingSystem.IsLinux() ? "linux" : OperatingSystem.IsMacOS() ? "macos" : null;
+
     public static IReadOnlyCollection<string> SupportedCultures =>
         LanguageDefinitions.Keys.ToArray();
 
@@ -240,6 +244,7 @@ public static class UiStrings
 
                 values.Remove("Name");
                 values.Remove("Flag");
+                ApplySystemVariants(values, CurrentSystem);
                 Translations[culture] = values;
             }
             catch (JsonException)
@@ -248,6 +253,27 @@ public static class UiStrings
             }
         }
     }
+
+    // A text that names something of Windows has variants for the other systems: "<key>@linux"
+    // and "<key>@macos" replace it on their system, "<key>@unix" on both, the specific one first.
+    // The variants then leave the dictionary, so the interfaces see only the keys they use.
+    public static void ApplySystemVariants(Dictionary<string, string> texts, string? system)
+    {
+        var variants = texts.Keys.Where(key => key.Contains(VariantSeparator)).ToArray();
+        foreach (var suffix in system is null ? [] : new[] { "unix", system })
+        {
+            foreach (var key in variants.Where(key => key.EndsWith(VariantSeparator + suffix, StringComparison.OrdinalIgnoreCase)))
+            {
+                texts[key[..key.LastIndexOf(VariantSeparator)]] = texts[key];
+            }
+        }
+        foreach (var key in variants)
+        {
+            texts.Remove(key);
+        }
+    }
+
+    private const char VariantSeparator = '@';
 
     private static Dictionary<string, string> CreateItalianFallback()
     {
