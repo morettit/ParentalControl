@@ -101,6 +101,40 @@ public sealed class UnixDesktopTests
         Assert.Same(unexpected, UnixElevatedCli.ReadOsascriptResult(unexpected));
     }
 
+    // On a Mac the script compiles as it is, and runs without the administrator privileges that
+    // would open the authentication window: words with spaces, quotes and dollars reach the CLI
+    // unchanged, and its errors and exit code come back.
+    [OSFact("macos")]
+    [System.Runtime.Versioning.SupportedOSPlatform("macos")]
+    public async Task ElevatedCli_OnMacOS_RunsInTheShellOfTheMac()
+    {
+        using var directory = new TemporaryDirectory();
+        var folder = directory.Combine("Parental \"Control\" $HOME");
+        Directory.CreateDirectory(folder);
+        var cli = Path.Combine(folder, "ParentalControl");
+        File.WriteAllText(cli, "#!/bin/sh\nfor word in \"$@\"; do printf '[%s]\\n' \"$word\"; done\necho failed >&2\nexit 3\n");
+        File.SetUnixFileMode(cli, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        var script = UnixElevatedCli.BuildAppleScript(cli, ["--save-settings", "a b/'c' \"d\" \\e $f", ""]);
+
+        var compiled = await SystemCommandRunner.Instance.RunAsync(
+            "/usr/bin/osacompile", ["-o", directory.Combine("elevated.scpt"), "-e", script]);
+        var result = UnixElevatedCli.ReadOsascriptResult(await SystemCommandRunner.Instance.RunAsync(
+            UnixElevatedCli.Osascript,
+            ["-e", script.Replace(" with administrator privileges", "", StringComparison.Ordinal)]));
+
+        Assert.Equal(0, compiled.ExitCode);
+        const string printed = "[--save-settings]\n[a b/'c' \"d\" \\e $f]\n[]\nfailed\n";
+        Assert.Equal(new CommandResult(3, printed, printed), result);
+    }
+
+    [OSFact("macos")]
+    public async Task ElevatedCli_OnMacOS_KnowsTheCancellationOfOsascript()
+    {
+        var cancelled = await SystemCommandRunner.Instance.RunAsync(UnixElevatedCli.Osascript, ["-e", "error number -128"]);
+
+        Assert.Null(UnixElevatedCli.ReadOsascriptResult(cancelled));
+    }
+
     // Reading the installation needs no right; installing and removing go through the elevated
     // CLI and fail when nobody authenticates.
     [Fact]
