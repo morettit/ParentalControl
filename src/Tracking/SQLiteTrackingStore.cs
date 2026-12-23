@@ -7,6 +7,9 @@ namespace ParentalControl.Tracking;
 public sealed class SQLiteTrackingStore : IAsyncDisposable
 {
     private const int MaxPageSize = 500;
+
+    // SQLITE_READONLY: "attempt to write a readonly database".
+    private const int ReadOnlyError = 8;
     private const int TopValuesLimit = 8;
 
     // History reads go through this temporary view, so that a database the protection has not
@@ -70,15 +73,31 @@ public sealed class SQLiteTrackingStore : IAsyncDisposable
             return false;
         }
 
+        try
+        {
+            await OpenReadOnlyAsync(_databasePath, cancellationToken);
+        }
+        catch (SqliteException exception) when (exception.SqliteErrorCode == ReadOnlyError)
+        {
+            // With the protection stopped, SQLite has removed the -wal and -shm files, which an
+            // administrator who may only read the folder of the history cannot create again (I25,
+            // C4): the file is read as immutable, which is safe because nobody writes it.
+            await DisposeAsync();
+            await OpenReadOnlyAsync(new Uri(_databasePath).AbsoluteUri + "?immutable=1", cancellationToken);
+        }
+        return true;
+    }
+
+    private async Task OpenReadOnlyAsync(string dataSource, CancellationToken cancellationToken)
+    {
         _connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
-            DataSource = _databasePath,
+            DataSource = dataSource,
             Mode = SqliteOpenMode.ReadOnly,
             Pooling = false
         }.ToString());
         await _connection.OpenAsync(cancellationToken);
         await CreateHistoryViewAsync(cancellationToken);
-        return true;
     }
 
     // The view lives in the temporary database of the connection, which stays writable when the

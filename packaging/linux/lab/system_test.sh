@@ -210,6 +210,17 @@ check table_back_with_service nft list table inet parentalcontrol
 check repair_db "$INSTALLED" --repair-db
 check unit_active_after_repair systemctl is-active --quiet "$UNIT"
 
+# The history belongs to root and to the group of the administrators, who read it from the
+# interface (I25); the other accounts cannot open it.
+ADMINS=sudo
+getent group sudo > /dev/null || ADMINS=wheel
+PARENT=labparent
+id "$PARENT" > /dev/null 2>&1 || useradd --create-home --groups "$ADMINS" "$PARENT"
+check history_of_administrators test "$(stat -c '%a %U:%G' /var/lib/parentalcontrol/data)" = "2750 root:$ADMINS"
+check backups_of_administrators test "$(stat -c '%a %U:%G' /var/lib/parentalcontrol/backups)" = "2750 root:$ADMINS"
+check history_open_to_administrators runuser -u "$PARENT" -- test -r /var/lib/parentalcontrol/data/tracking.db
+check_not history_closed_to_others as_kid test -r /var/lib/parentalcontrol/data/tracking.db
+
 if [ "$FLOW" = archive ]; then
     # Removal: everything goes back.
     check uninstall "$INSTALLED" --uninstall-service
