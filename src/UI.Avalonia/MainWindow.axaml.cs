@@ -18,9 +18,10 @@ public partial class MainWindow : Window
 
     public MainWindow(MainViewModel viewModel)
     {
-        InitializeComponent();
+        // Before the controls exist: their bindings to the window find the view model at once.
         _viewModel = viewModel;
         DataContext = viewModel;
+        InitializeComponent();
         // The theme applied before the window existed, as the window keeps its own once set.
         RequestedThemeVariant = Application.Current?.RequestedThemeVariant;
         viewModel.FocusRequested += OnFocusRequested;

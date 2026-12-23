@@ -94,7 +94,7 @@ jobs:
             /d:sonar.host.url="https://sonarcloud.io" `
             /d:sonar.token="$env:SONAR_TOKEN" `
             /d:sonar.cs.opencover.reportsPaths="TestResults/sonar/**/coverage.opencover.xml,TestResults/unix/**/coverage.opencover.xml" `
-            /d:sonar.coverage.exclusions="src/Application/Program.cs,src/Launcher/Program.cs,src/UI.WPF/App.xaml.cs,src/UI.WPF/MainWindow.xaml.cs,src/UI.WPF/Desktop/**,src/Windows/WindowsRegistration.cs,src/Linux/LinuxRegistration.cs,src/Linux/LogindUserSessions.cs,src/Linux/UnixUserNames.cs,src/MacOS/MacRegistration.cs,src/MacOS/MacConsoleSessions.cs,src/Tests/**,src/Tests.SAST/**,src/Tests.Windows/**,docs/**,scripts/**,.github/**" `
+            /d:sonar.coverage.exclusions="src/Application/Program.cs,src/Launcher/Program.cs,src/UI.WPF/App.xaml.cs,src/UI.WPF/MainWindow.xaml.cs,src/UI.WPF/Desktop/**,src/UI.Avalonia/Program.cs,src/UI.Avalonia/App.axaml.cs,src/UI.Avalonia/MainWindow.axaml.cs,src/UI.Avalonia/Capture.cs,src/UI.Avalonia/Desktop/**,src/Windows/WindowsRegistration.cs,src/Linux/LinuxRegistration.cs,src/Linux/LogindUserSessions.cs,src/Linux/UnixUserNames.cs,src/MacOS/MacRegistration.cs,src/MacOS/MacConsoleSessions.cs,src/Tests/**,src/Tests.SAST/**,src/Tests.Windows/**,src/Tests.Avalonia/**,docs/**,scripts/**,.github/**" `
             /d:sonar.exclusions="docs/coverage/**,**/bin/**,**/obj/**,packaging/lab/**,packaging/linux/lab/**,packaging/macos/lab/**"
 
       - name: Restore
@@ -108,6 +108,9 @@ jobs:
 
       - name: Windows tests with OpenCover
         run: dotnet test src/Tests.Windows/ParentalControl.Tests.Windows.csproj --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --settings coverage.opencover.runsettings --results-directory TestResults/sonar
+
+      - name: Avalonia tests with OpenCover
+        run: dotnet test src/Tests.Avalonia/ParentalControl.Tests.Avalonia.csproj --configuration Release --no-build --verbosity normal --collect:"XPlat Code Coverage" --settings coverage.opencover.runsettings --results-directory TestResults/sonar
 
       - name: SAST tests
         run: dotnet test src/Tests.SAST/ParentalControl.Tests.SAST.csproj --configuration Release --no-build --verbosity normal

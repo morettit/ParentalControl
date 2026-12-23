@@ -34,6 +34,7 @@
     <Compile Remove="src/Tests.Windows/**/*.cs" />
     <Compile Remove="src/Launcher/**/*.cs" />
     <Compile Remove="src/Tests.SAST/**/*.cs" />
+    <Compile Remove="src/Tests.Avalonia/**/*.cs" />
     <!-- Lab prototypes of the Linux and macOS plan build on their own. -->
     <Compile Remove="packaging/**/*.cs" />
   </ItemGroup>

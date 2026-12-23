@@ -60,6 +60,9 @@ public sealed partial class CategorySettingViewModel : INotifyPropertyChanged, I
         ? CategoryCatalog.GetDisplayName(Name)
         : Name;
 
+    // Screen readers read an entry of the list of categories through ToString().
+    public override string ToString() => DisplayName;
+
     public string Description => CategoryCatalog.GetDescription(IsPredefined ? Name : "");
 
     public bool Enabled
