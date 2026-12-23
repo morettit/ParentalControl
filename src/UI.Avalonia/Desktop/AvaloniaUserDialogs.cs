@@ -54,7 +54,7 @@ public sealed class AvaloniaUserDialogs : IUserDialogs
             SuggestedFileName = fileName,
             DefaultExtension = Path.GetExtension(fileName).TrimStart('.'),
             FileTypeChoices = types,
-            SuggestedFileType = types.FirstOrDefault(),
+            SuggestedFileType = types.Count > 0 ? types[0] : null,
             ShowOverwritePrompt = confirmOverwrite,
             SuggestedStartLocation = await FolderAsync(storage, initialDirectory)
         });
