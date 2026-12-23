@@ -135,7 +135,7 @@ gzip ou Brotli : les listes de GitHub arrivent avec environ un quart des donnée
 ### Utilisateurs filtrés
 
 Par défaut, le filtre s'applique à tous les comptes de l'ordinateur. La section `Users` indique qui
-en est exempté, comme **Paramètres > Utilisateurs de l'ordinateur** dans l'interface :
+en est exempté, comme la page **Utilisateurs** de l'interface :
 
 ```json
 "Users": {
@@ -202,9 +202,9 @@ Les comptes exemptés ne reçoivent pas de stratégies. Quand un compte devient 
 `LockBrowsers` est désactivé, la protection n'annule que ses propres modifications et rétablit les
 valeurs et autorisations précédentes, en 5 secondes ou à la prochaine connexion du compte. Les
 modifications sont notées dans `browser-policies.json` à côté des paramètres, et la désinstallation
-les annule aussi dans les comptes non connectés. **Paramètres > Utilisateurs de l'ordinateur**
-indique les comptes déjà protégés, ceux où le verrouillage n'a pas pu être appliqué, les
-navigateurs trouvés et ceux qui n'acceptent pas de stratégies.
+les annule aussi dans les comptes non connectés. La page **Utilisateurs** de l'interface indique
+les comptes déjà protégés, ceux où le verrouillage n'a pas pu être appliqué, les navigateurs
+trouvés et ceux qui n'acceptent pas de stratégies.
 
 Quelques limites demeurent : un service DoH joignable uniquement par adresse IP ne passe pas par le
 DNS et n'est pas bloqué ; les comptes des enfants doivent être des comptes standard, car un
@@ -507,16 +507,16 @@ sc.exe, firewall, DNS ou hosts. Pages, enregistrement, autorisations, accessibil
 sont dans [docs/UI.fr.md](docs/UI.fr.md), [docs/UI.md](docs/UI.md),
 [docs/UI.en.md](docs/UI.en.md) et [docs/UI.es.md](docs/UI.es.md).
 
-L'interface comporte quatre pages : Vue d'ensemble, Protection, Historique et Paramètres, qui
-inclut la maintenance de l'historique. Les modifications s'enregistrent explicitement avec
-**Enregistrer et appliquer** (Ctrl+S) et la protection les applique sans redémarrage, en le
-confirmant dans la barre des messages. Sans droits d'administrateur, les paramètres sont en lecture
-seule, avec le bouton **Redémarrer en tant qu'administrateur**. La langue (italien, anglais,
-espagnol ou français) et le thème (comme Windows, clair ou sombre) sont des préférences
-personnelles de chaque utilisateur Windows et ne modifient pas `appsettings.json`.
-**Paramètres > Utilisateurs de l'ordinateur** choisit les comptes exemptés
-du filtre et le verrouillage du DNS chiffré des navigateurs, la page Protection les catégories
-bloquées aussi pour les comptes exemptés, et l'historique indique l'utilisateur de chaque blocage.
+L'interface comporte cinq pages : Vue d'ensemble, Protection, Utilisateurs, Historique et
+Paramètres, qui inclut la maintenance de l'historique. Les modifications s'enregistrent
+explicitement avec **Enregistrer et appliquer** (Ctrl+S) et la protection les applique sans
+redémarrage, en le confirmant dans la barre des messages. Sans droits d'administrateur, les
+paramètres sont en lecture seule, avec le bouton **Redémarrer en tant qu'administrateur**. La langue
+(italien, anglais, espagnol ou français) et le thème (comme Windows, clair ou sombre) sont des
+préférences personnelles de chaque utilisateur Windows et ne modifient pas `appsettings.json`. La
+page **Utilisateurs** choisit les comptes exemptés du filtre et le verrouillage du DNS chiffré des
+navigateurs, la page Protection les catégories bloquées aussi pour les comptes exemptés, et
+l'historique indique l'utilisateur de chaque blocage.
 
 ### Captures WPF
 
@@ -524,17 +524,17 @@ bloquées aussi pour les comptes exemptés, et l'historique indique l'utilisateu
 
 ![Vue d'ensemble WPF](docs/screenshots/ui-dashboard.png)
 
-**Protection et historique**
+**Protection, utilisateurs et historique**
 
 ![Protection WPF](docs/screenshots/ui-protection.png)
+
+![Utilisateurs WPF](docs/screenshots/ui-users.png)
 
 ![Historique WPF](docs/screenshots/ui-history.png)
 
 **Paramètres et maintenance**
 
 ![Paramètres WPF](docs/screenshots/ui-settings.png)
-
-![Utilisateurs de l'ordinateur WPF](docs/screenshots/ui-users.png)
 
 ![Maintenance WPF](docs/screenshots/ui-maintenance.png)
 

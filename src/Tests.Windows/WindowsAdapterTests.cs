@@ -111,8 +111,8 @@ public sealed class WindowsAdapterTests
             return Task.FromResult(startInfo.FileName == cli ? 0 : 1);
         });
 
-        Assert.True(await scheduler.InstallAsync());
-        Assert.True(await scheduler.RemoveAsync());
+        await scheduler.InstallAsync();
+        await scheduler.RemoveAsync();
 
         var cliRuns = started.Where(info => info.FileName == cli).ToArray();
         Assert.Equal(["--install-task", "--uninstall-task"], cliRuns.Select(info => info.Arguments).ToArray());
@@ -121,6 +121,24 @@ public sealed class WindowsAdapterTests
             Assert.Equal("runas", info.Verb);
             Assert.True(info.UseShellExecute);
         });
+    }
+
+    // Windows returns 1223 when the elevation is declined, and only the exit code of an elevated
+    // command: a failure has no output to show.
+    [Fact]
+    public async Task TaskScheduler_TellsADeclinedElevationFromAFailedCli()
+    {
+        using var directory = new TemporaryDirectory();
+        var cli = directory.Combine(TaskSchedulerService.CliExecutableName);
+        await File.WriteAllTextAsync(cli, "");
+        var exitCode = 1223;
+        var scheduler = new TaskSchedulerService(cli, (startInfo, _) =>
+            Task.FromResult(startInfo.FileName == cli ? exitCode : 1));
+
+        await Assert.ThrowsAsync<AuthenticationCancelledException>(() => scheduler.InstallAsync());
+        exitCode = 1;
+        var failure = await Assert.ThrowsAsync<CliCommandException>(() => scheduler.RemoveAsync());
+        Assert.Equal(("--uninstall-task", 1, ""), (failure.Command, failure.ExitCode, failure.Output));
     }
 
     [Theory]
@@ -151,7 +169,7 @@ public sealed class WindowsAdapterTests
         });
 
         Assert.Equal(expected, await scheduler.GetInstallationAsync());
-        Assert.True(await scheduler.RemoveAsync());
+        await scheduler.RemoveAsync();
         Assert.Equal(expectedRemoval, removal);
     }
 

@@ -1,0 +1,47 @@
+<Window x:Class="ParentalControl.UI.WPF.Desktop.DetailsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="560"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource SurfaceBrush}"
+        FontFamily="Segoe UI"
+        FontSize="13"
+        TextOptions.TextFormattingMode="Display">
+  <Grid Margin="24,22,24,20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <TextBlock x:Name="TitleText"
+               FontSize="18"
+               FontWeight="SemiBold"
+               TextWrapping="Wrap"
+               Foreground="{DynamicResource TextBrush}"/>
+    <TextBlock x:Name="DescriptionText"
+               Grid.Row="1"
+               Margin="0,6,0,14"
+               TextWrapping="Wrap"
+               Foreground="{DynamicResource MutedBrush}"/>
+    <!-- The text of the program that failed, as it wrote it: selectable, and copied whole. -->
+    <TextBox x:Name="DetailsBox"
+             Grid.Row="2"
+             MaxHeight="260"
+             Padding="10,8"
+             IsReadOnly="True"
+             TextWrapping="Wrap"
+             VerticalContentAlignment="Top"
+             VerticalScrollBarVisibility="Auto"
+             FontFamily="Consolas"
+             FontSize="12"
+             Background="{DynamicResource SubtleBrush}"/>
+    <StackPanel Grid.Row="3" Margin="0,20,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+      <Button x:Name="CopyButton" Click="Copy_Click" Margin="0,0,8,0"/>
+      <Button x:Name="CloseButton" IsCancel="True" IsDefault="True" Style="{DynamicResource PrimaryButton}"/>
+    </StackPanel>
+  </Grid>
+</Window>

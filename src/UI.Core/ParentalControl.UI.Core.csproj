@@ -26,4 +26,9 @@
       <TargetPath>Localization\Locales\%(Filename)%(Extension)</TargetPath>
     </None>
   </ItemGroup>
+  <!-- The tag of a release, from scripts/build-release.ps1: the interface opens the guide of its own
+       version, and that of main when built from the sources. -->
+  <ItemGroup Condition="'$(ReleaseTag)' != ''">
+    <AssemblyMetadata Include="ReleaseTag" Value="$(ReleaseTag)" />
+  </ItemGroup>
 </Project>

@@ -5,8 +5,9 @@
              RequestedThemeVariant="Default">
   <!-- Name is what screen readers announce and what the application menu of macOS shows:
        without it Orca reads "Avalonia Application". -->
-  <!-- The application menu of macOS keeps only the items of the system, such as Hide and Quit:
-       without a menu of its own, Avalonia adds "About Avalonia", which opens a window of Avalonia. -->
+  <!-- The application menu of macOS: without a menu of its own, Avalonia adds "About Avalonia",
+       which opens a window of Avalonia. Its items, in the language of the interface, come from
+       Desktop/MacApplicationMenu.cs. -->
   <NativeMenu.Menu>
     <NativeMenu/>
   </NativeMenu.Menu>
@@ -18,14 +19,8 @@
     </ResourceDictionary>
   </Application.Resources>
   <Application.Styles>
-    <!-- The controls that keep the look of Fluent, such as the calendars and the menus, take the
-         accent of the interface in both themes. -->
-    <FluentTheme>
-      <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Light" Accent="#0A78A8" RegionColor="#F3F6F8" ErrorText="#B63A3A"/>
-        <ColorPaletteResources x:Key="Dark" Accent="#4BAFDC" RegionColor="#141B20" ErrorText="#F28F8F"/>
-      </FluentTheme.Palettes>
-    </FluentTheme>
+    <!-- Its palettes take the colours of Themes.axaml in App.axaml.cs. -->
+    <FluentTheme/>
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
     <StyleInclude Source="avares://ParentalControl.UI/Styles.axaml"/>
   </Application.Styles>

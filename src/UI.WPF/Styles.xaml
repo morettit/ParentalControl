@@ -73,6 +73,15 @@
     <Setter Property="Padding" Value="20"/>
   </Style>
 
+  <!-- A wait of unknown length, in the accent colour, on any panel of the theme. -->
+  <Style TargetType="ProgressBar">
+    <Setter Property="Height" Value="4"/>
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource AccentBorderBrush}"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Focusable" Value="False"/>
+  </Style>
+
   <!-- Buttons -->
   <Style TargetType="Button">
     <Setter Property="MinHeight" Value="36"/>

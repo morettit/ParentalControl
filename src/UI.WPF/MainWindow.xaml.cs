@@ -31,11 +31,13 @@ public partial class MainWindow : Window
         MaintenanceSection.BringIntoView();
     }
 
-    public void ScrollToBrowserLock()
+    // On a laptop at 125 or 150% the usual size is taller than the screen: the bars at the bottom
+    // would start out of sight. The screenshots keep the usual size.
+    public void FitToWorkArea()
     {
-        // With the end of the users panel, so that the last line does not touch the window edge.
-        BrowserLockSection.BringIntoView(new Rect(
-            new Size(BrowserLockSection.ActualWidth, BrowserLockSection.ActualHeight + 24)));
+        var area = SystemParameters.WorkArea;
+        Width = Math.Max(MinWidth, Math.Min(Width, area.Width));
+        Height = Math.Max(MinHeight, Math.Min(Height, area.Height));
     }
 
     // Unsaved changes are saved or discarded first. Windows saves them at once, so the answer is

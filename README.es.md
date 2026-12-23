@@ -134,7 +134,7 @@ alrededor de una cuarta parte de los datos.
 ### Usuarios filtrados
 
 De forma predeterminada el filtro se aplica a todas las cuentas del equipo. La sección `Users`
-indica quién está exento, como **Configuración > Usuarios del equipo** en la interfaz:
+indica quién está exento, como la página **Usuarios** de la interfaz:
 
 ```json
 "Users": {
@@ -199,7 +199,7 @@ Las cuentas exentas no reciben directivas. Cuando una cuenta pasa a estar exenta
 `LockBrowsers`, la protección deshace solo sus propios cambios y restaura los valores y permisos
 anteriores, en 5 segundos o la próxima vez que la cuenta inicie sesión. Los cambios se anotan en
 `browser-policies.json` junto a la configuración, y la desinstalación también los deshace en las
-cuentas sin sesión iniciada. **Configuración > Usuarios del equipo** muestra las cuentas ya
+cuentas sin sesión iniciada. La página **Usuarios** de la interfaz muestra las cuentas ya
 protegidas, aquellas en las que el bloqueo no se pudo aplicar, los navegadores encontrados y los
 que no aceptan directivas.
 
@@ -501,16 +501,15 @@ firewall, DNS o hosts. Páginas, guardado, permisos, accesibilidad y diagramas e
 [docs/UI.es.md](docs/UI.es.md), [docs/UI.md](docs/UI.md),
 [docs/UI.en.md](docs/UI.en.md) y [docs/UI.fr.md](docs/UI.fr.md).
 
-La interfaz tiene cuatro páginas: Resumen, Protección, Historial y Configuración, que incluye el
-mantenimiento del historial. Los cambios se guardan de forma explícita con **Guardar y aplicar**
-(Ctrl+S) y la protección los aplica sin reinicios, confirmándolo en la barra de mensajes. Sin
-permisos de administrador la configuración es de solo lectura, con el botón **Reiniciar como
-administrador**. El idioma (italiano, inglés, español o francés) y el tema (igual que Windows,
-claro u oscuro) son preferencias personales de cada usuario de Windows y no modifican
-`appsettings.json`. En **Configuración > Usuarios del equipo** se
-eligen las cuentas exentas del filtro y el bloqueo del DNS cifrado de los navegadores, en la página
-Protección las categorías bloqueadas también para las cuentas exentas, y el historial indica el
-usuario de cada bloqueo.
+La interfaz tiene cinco páginas: Resumen, Protección, Usuarios, Historial y Configuración, que
+incluye el mantenimiento del historial. Los cambios se guardan de forma explícita con **Guardar y
+aplicar** (Ctrl+S) y la protección los aplica sin reinicios, confirmándolo en la barra de mensajes.
+Sin permisos de administrador la configuración es de solo lectura, con el botón **Reiniciar como
+administrador**. El idioma (italiano, inglés, español o francés) y el tema (igual que Windows, claro
+u oscuro) son preferencias personales de cada usuario de Windows y no modifican `appsettings.json`.
+En la página **Usuarios** se eligen las cuentas exentas del filtro y el bloqueo del DNS cifrado de
+los navegadores, en la página Protección las categorías bloqueadas también para las cuentas exentas,
+y el historial indica el usuario de cada bloqueo.
 
 ### Capturas WPF
 
@@ -518,17 +517,17 @@ usuario de cada bloqueo.
 
 ![Resumen WPF](docs/screenshots/ui-dashboard.png)
 
-**Protección e historial**
+**Protección, usuarios e historial**
 
 ![Protección WPF](docs/screenshots/ui-protection.png)
+
+![Usuarios WPF](docs/screenshots/ui-users.png)
 
 ![Historial WPF](docs/screenshots/ui-history.png)
 
 **Configuración y mantenimiento**
 
 ![Configuración WPF](docs/screenshots/ui-settings.png)
-
-![Usuarios del equipo WPF](docs/screenshots/ui-users.png)
 
 ![Mantenimiento WPF](docs/screenshots/ui-maintenance.png)
 

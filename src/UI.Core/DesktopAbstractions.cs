@@ -24,6 +24,9 @@ public interface IUserDialogs
         bool confirmOverwrite);
 
     Task<string?> ChooseFolderAsync(string title, string? initialDirectory);
+
+    // The original text of an error, to read and copy; message is what the interface said of it.
+    Task ShowDetailsAsync(string message, string details);
 }
 
 // The Windows session running the interface.
@@ -34,6 +37,10 @@ public interface IDesktopSession
     // Starts the interface again with administrator rights, in the same language and theme;
     // false when the user declines UAC.
     bool RestartAsAdministrator(string language, string theme);
+
+    // Opens a page in the browser of the user, never with the rights of an administrator; false
+    // when no browser opened it.
+    Task<bool> OpenInBrowserAsync(Uri address);
 
     void Shutdown();
 }

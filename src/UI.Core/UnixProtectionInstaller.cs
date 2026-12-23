@@ -29,22 +29,25 @@ public sealed class UnixProtectionInstaller(
         return enabled.ExitCode == 0 ? ProtectionInstallation.Service : ProtectionInstallation.None;
     }
 
-    public Task<bool> InstallAsync(CancellationToken cancellationToken = default)
+    public Task InstallAsync(CancellationToken cancellationToken = default)
     {
         return RunCliAsync("--install-service", cancellationToken);
     }
 
-    public Task<bool> RemoveAsync(CancellationToken cancellationToken = default)
+    public Task RemoveAsync(CancellationToken cancellationToken = default)
     {
         return RunCliAsync("--uninstall-service", cancellationToken);
     }
 
-    // False when the CLI fails: the view model then reads the state again and says that nothing
-    // changed. A cancelled authentication is said as such, as for the maintenance of the history.
-    private async Task<bool> RunCliAsync(string command, CancellationToken cancellationToken)
+    // The view model then reads the state again: a failure carries what the CLI wrote, and a
+    // cancelled authentication is said as such, as for the maintenance of the history.
+    private async Task RunCliAsync(string command, CancellationToken cancellationToken)
     {
         var result = await cli.RunAsync([command], cancellationToken)
                      ?? throw new AuthenticationCancelledException();
-        return result.ExitCode == 0;
+        if (result.ExitCode != 0)
+        {
+            throw CliCommandException.From(command, result);
+        }
     }
 }

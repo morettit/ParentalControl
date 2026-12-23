@@ -77,6 +77,15 @@ public sealed class AvaloniaUserDialogs : IUserDialogs
         return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
     }
 
+    public async Task ShowDetailsAsync(string message, string details)
+    {
+        if (Owner is { } owner)
+        {
+            await new DetailsDialog(message, details) { RequestedThemeVariant = owner.RequestedThemeVariant }
+                .ShowDialog(owner);
+        }
+    }
+
     // The filters of the texts follow the syntax of Windows: "Name|*.ext;*.other|Name|*.*".
     public static IReadOnlyList<FilePickerFileType> ParseFilter(string filter)
     {

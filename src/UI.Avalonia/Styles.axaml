@@ -120,6 +120,15 @@
     <Setter Property="Padding" Value="9,2"/>
   </Style>
 
+  <!-- A wait of unknown length, in the accent colour, on any panel of the theme. -->
+  <Style Selector="ProgressBar">
+    <Setter Property="MinHeight" Value="4"/>
+    <Setter Property="Height" Value="4"/>
+    <Setter Property="CornerRadius" Value="2"/>
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource AccentBorderBrush}"/>
+  </Style>
+
   <!-- Buttons: the state colours go to the presenter of the Fluent template, which draws them. -->
   <Style Selector="Button">
     <Setter Property="MinHeight" Value="36"/>

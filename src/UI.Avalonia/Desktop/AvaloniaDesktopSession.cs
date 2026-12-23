@@ -14,6 +14,14 @@ public sealed class AvaloniaDesktopSession : IDesktopSession
         return false;
     }
 
+    // xdg-open on Linux and open on macOS, through the launcher of Avalonia: the interface, and so
+    // the browser, runs as the user.
+    public async Task<bool> OpenInBrowserAsync(Uri address)
+    {
+        var window = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+        return window is not null && await window.Launcher.LaunchUriAsync(address);
+    }
+
     public void Shutdown()
     {
         (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();

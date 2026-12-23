@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Security.Principal;
 using System.Windows;
 
@@ -38,6 +39,26 @@ public sealed class WindowsDesktopSession : IDesktopSession
         {
             // The user declined the UAC prompt.
             return false;
+        }
+    }
+
+    // Explorer hands the address to the browser of the signed-in user: a browser started directly
+    // by an interface restarted as administrator would run with its rights.
+    public Task<bool> OpenInBrowserAsync(Uri address)
+    {
+        try
+        {
+            using var process = Process.Start(new ProcessStartInfo
+            {
+                FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
+                ArgumentList = { address.AbsoluteUri },
+                UseShellExecute = false
+            });
+            return Task.FromResult(process is not null);
+        }
+        catch (Win32Exception)
+        {
+            return Task.FromResult(false);
         }
     }
 

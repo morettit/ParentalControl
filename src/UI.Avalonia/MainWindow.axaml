@@ -9,17 +9,21 @@
         Width="1180"
         Height="760"
         MinWidth="980"
-        MinHeight="680"
+        MinHeight="540"
         WindowStartupLocation="CenterScreen">
-  <!-- The window of src/UI.WPF/MainWindow.xaml: the same header, navigation, four pages and
-       bars, bound to the same view model. -->
+  <!-- The window of src/UI.WPF/MainWindow.xaml: the same header, navigation, five pages and
+       bars, bound to the same view model. The minimum height is that of the content, without
+       the title bar: the window fits a laptop at 125%, about 580 pixels high under the bar of
+       GNOME, and the pages scroll. -->
   <Window.KeyBindings>
     <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveSettingsCommand}"/>
     <KeyBinding Gesture="F5" Command="{Binding RefreshCurrentPageCommand}"/>
+    <KeyBinding Gesture="F1" Command="{Binding OpenGuideCommand}"/>
     <KeyBinding Gesture="Ctrl+D1" Command="{Binding NavigateCommand}" CommandParameter="0"/>
     <KeyBinding Gesture="Ctrl+D2" Command="{Binding NavigateCommand}" CommandParameter="1"/>
     <KeyBinding Gesture="Ctrl+D3" Command="{Binding NavigateCommand}" CommandParameter="2"/>
     <KeyBinding Gesture="Ctrl+D4" Command="{Binding NavigateCommand}" CommandParameter="3"/>
+    <KeyBinding Gesture="Ctrl+D5" Command="{Binding NavigateCommand}" CommandParameter="4"/>
   </Window.KeyBindings>
 
   <Grid ColumnDefinitions="216,*" RowDefinitions="60,*,Auto,Auto" Background="{DynamicResource CanvasBrush}">
@@ -39,6 +43,11 @@
           <TextBlock Text="{DynamicResource AppTitle}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Classes="link"
+                  Margin="0,0,24,0"
+                  Content="{DynamicResource Guide}"
+                  ToolTip.Tip="F1"
+                  Command="{Binding OpenGuideCommand}"/>
           <TextBlock x:Name="LanguageLabel"
                      Text="{DynamicResource Language}"
                      Margin="0,0,10,0"
@@ -89,13 +98,19 @@
             <TextBlock Text="{DynamicResource NavProtection}" VerticalAlignment="Center"/>
           </StackPanel>
         </ListBoxItem>
-        <ListBoxItem ToolTip.Tip="Ctrl+3" AutomationProperties.Name="{DynamicResource NavHistory}">
+        <ListBoxItem ToolTip.Tip="Ctrl+3" AutomationProperties.Name="{DynamicResource NavUsers}">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <local:LineIcon Data="{x:Static local:Icons.Users}"/>
+            <TextBlock Text="{DynamicResource NavUsers}" VerticalAlignment="Center"/>
+          </StackPanel>
+        </ListBoxItem>
+        <ListBoxItem ToolTip.Tip="Ctrl+4" AutomationProperties.Name="{DynamicResource NavHistory}">
           <StackPanel Orientation="Horizontal" Spacing="12">
             <local:LineIcon Data="{x:Static local:Icons.History}"/>
             <TextBlock Text="{DynamicResource NavHistory}" VerticalAlignment="Center"/>
           </StackPanel>
         </ListBoxItem>
-        <ListBoxItem ToolTip.Tip="Ctrl+4" AutomationProperties.Name="{DynamicResource NavSettings}">
+        <ListBoxItem ToolTip.Tip="Ctrl+5" AutomationProperties.Name="{DynamicResource NavSettings}">
           <StackPanel Orientation="Horizontal" Spacing="12">
             <local:LineIcon Data="{x:Static local:Icons.Settings}"/>
             <TextBlock Text="{DynamicResource NavSettings}" VerticalAlignment="Center"/>
@@ -132,7 +147,17 @@
               <StackPanel Grid.Column="1" Margin="16,0,16,0" VerticalAlignment="Center">
                 <TextBlock Text="{Binding StateTitle}" Classes="pageTitle"/>
                 <TextBlock Text="{Binding StateDescription}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                <TextBlock Text="{Binding StateDetailsText}" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap"/>
+                <!-- The CLI is turning the protection on or off: how long it takes is unknown. -->
+                <ProgressBar Margin="0,12,0,0"
+                             Width="320"
+                             HorizontalAlignment="Left"
+                             IsIndeterminate="{Binding IsChangingProtection}"
+                             IsVisible="{Binding IsChangingProtection}"/>
+                <TextBlock Text="{Binding StateDetailsText}"
+                           Margin="0,8,0,0"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding HasStateDetails}"/>
                 <TextBlock Text="{Binding ExemptNoticeText}"
                            Margin="0,4,0,0"
                            FontSize="12"
@@ -160,7 +185,7 @@
                         Content="{DynamicResource Refresh}"
                         ToolTip.Tip="F5"
                         Command="{Binding RefreshStatusCommand}"
-                        IsVisible="{Binding !ShowCheckAgain}"/>
+                        IsVisible="{Binding ShowRefresh}"/>
                 <Button Margin="8,4,0,4"
                         Content="{DynamicResource DeactivateProtection}"
                         Command="{Binding DeactivateProtectionCommand}"
@@ -422,10 +447,120 @@
         </StackPanel>
       </ScrollViewer>
 
+      <!-- Users: who is filtered, and the secure DNS of their browsers -->
+      <ScrollViewer IsVisible="{Binding SelectedPageIndex, Converter={x:Static local:Pages.Is}, ConverterParameter=2}">
+        <Grid Margin="28,24,28,28">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="880"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock Text="{DynamicResource UsersTitle}" Classes="pageTitle"/>
+            <TextBlock Text="{DynamicResource UsersDescription}" Classes="pageDescription"/>
+
+            <Border x:Name="UsersSection" Classes="panel" Margin="0,20,0,0">
+              <StackPanel>
+                <TextBlock Text="{DynamicResource UsersSection}" Classes="sectionTitle"/>
+                <ItemsControl Margin="0,12,0,0"
+                              ItemsSource="{Binding Users}"
+                              AutomationProperties.Name="{DynamicResource UsersSection}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="ui:UserAccountViewModel">
+                      <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding DetailText}"
+                                       Margin="0,2,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource MutedBrush}"
+                                       IsVisible="{Binding HasDetail}"/>
+                          </StackPanel>
+                          <CheckBox Classes="switch"
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Content="{Binding StateText}"
+                                    IsChecked="{Binding IsFiltered}"
+                                    IsEnabled="{Binding $parent[Window].((ui:MainViewModel)DataContext).CanEditSettings}"
+                                    AutomationProperties.Name="{Binding Name}"/>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel IsEnabled="{Binding CanEditSettings}">
+                  <TextBlock x:Name="UserFilterModeLabel" Text="{DynamicResource UserFilterModeLabel}" Classes="fieldLabel spaced"/>
+                  <ComboBox MaxWidth="460"
+                            HorizontalAlignment="Left"
+                            ItemsSource="{Binding UserFilterModeOptions}"
+                            SelectedItem="{Binding SelectedUserFilterMode}"
+                            AutomationProperties.LabeledBy="{Binding #UserFilterModeLabel}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="ui:FilterOption">
+                        <TextBlock Text="{Binding DisplayName}"/>
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBlock Text="{DynamicResource UserFilterModeHint}" Classes="hint"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="panel" Margin="0,16,0,0">
+              <StackPanel>
+                <TextBlock Text="{DynamicResource BrowsersSection}" Classes="sectionTitle"/>
+                <StackPanel IsEnabled="{Binding CanEditSettings}">
+                  <CheckBox Classes="switch"
+                            Margin="0,16,0,0"
+                            HorizontalAlignment="Left"
+                            Content="{DynamicResource LockBrowsersLabel}"
+                            AutomationProperties.Name="{DynamicResource LockBrowsersLabel}"
+                            IsChecked="{Binding LockBrowsers}"/>
+                  <TextBlock Text="{DynamicResource LockBrowsersHint}" Classes="hint"/>
+                </StackPanel>
+                <StackPanel x:Name="BrowserLockSection"
+                            Margin="0,12,0,0"
+                            IsVisible="{Binding HasBrowserLockDetails}">
+                  <DockPanel IsVisible="{Binding HasBrowserLockStatus}">
+                    <local:LineIcon Classes="state"
+                                    Classes.success="{Binding IsBrowserLockApplied}"
+                                    Foreground="{DynamicResource MutedBrush}"
+                                    Data="{Binding IsBrowserLockApplied, Converter={x:Static local:IconConverters.FromBrowserLock}}"
+                                    Margin="0,1,8,0"
+                                    VerticalAlignment="Top"/>
+                    <TextBlock Text="{Binding BrowserLockStatusText}" TextWrapping="Wrap"/>
+                  </DockPanel>
+                  <DockPanel Margin="0,6,0,0" IsVisible="{Binding HasBrowserLockFailures}">
+                    <local:LineIcon Data="{x:Static local:Icons.Error}"
+                                    Foreground="{DynamicResource ErrorBrush}"
+                                    Margin="0,1,8,0"
+                                    VerticalAlignment="Top"/>
+                    <TextBlock Text="{Binding BrowserLockFailedText}" TextWrapping="Wrap"/>
+                  </DockPanel>
+                  <DockPanel Margin="0,6,0,0" IsVisible="{Binding HasBrowsersFound}">
+                    <local:LineIcon Data="{x:Static local:Icons.Globe}"
+                                    Foreground="{DynamicResource MutedBrush}"
+                                    Margin="0,1,8,0"
+                                    VerticalAlignment="Top"/>
+                    <TextBlock Text="{Binding BrowsersFoundText}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+                  </DockPanel>
+                  <DockPanel Margin="0,6,0,0" IsVisible="{Binding HasUnmanagedBrowsers}">
+                    <local:LineIcon Data="{x:Static local:Icons.Warning}"
+                                    Foreground="{DynamicResource WarningBrush}"
+                                    Margin="0,1,8,0"
+                                    VerticalAlignment="Top"/>
+                    <TextBlock Text="{Binding UnmanagedBrowsersText}" TextWrapping="Wrap"/>
+                  </DockPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+
       <!-- History -->
       <Grid Margin="28,24,28,20"
             RowDefinitions="Auto,Auto,Auto,*"
-            IsVisible="{Binding SelectedPageIndex, Converter={x:Static local:Pages.Is}, ConverterParameter=2}">
+            IsVisible="{Binding SelectedPageIndex, Converter={x:Static local:Pages.Is}, ConverterParameter=3}">
         <DockPanel>
           <Button DockPanel.Dock="Right"
                   VerticalAlignment="Top"
@@ -582,7 +717,7 @@
 
       <!-- Settings -->
       <ScrollViewer x:Name="SettingsPage"
-                    IsVisible="{Binding SelectedPageIndex, Converter={x:Static local:Pages.Is}, ConverterParameter=3}">
+                    IsVisible="{Binding SelectedPageIndex, Converter={x:Static local:Pages.Is}, ConverterParameter=4}">
         <!-- A readable column, aligned with the other pages whatever the window width. -->
         <Grid Margin="28,24,28,28">
           <Grid.ColumnDefinitions>
@@ -628,96 +763,6 @@
               </StackPanel>
             </Border>
 
-            <Border x:Name="UsersSection" Classes="panel" Margin="0,16,0,0">
-              <StackPanel>
-                <TextBlock Text="{DynamicResource UsersSection}" Classes="sectionTitle"/>
-                <TextBlock Text="{DynamicResource UsersDescription}" Classes="pageDescription"/>
-                <ItemsControl Margin="0,12,0,0"
-                              ItemsSource="{Binding Users}"
-                              AutomationProperties.Name="{DynamicResource UsersSection}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="ui:UserAccountViewModel">
-                      <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
-                        <Grid ColumnDefinitions="*,Auto">
-                          <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding DetailText}"
-                                       Margin="0,2,0,0"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource MutedBrush}"
-                                       IsVisible="{Binding HasDetail}"/>
-                          </StackPanel>
-                          <CheckBox Classes="switch"
-                                    Grid.Column="1"
-                                    VerticalAlignment="Center"
-                                    Content="{Binding StateText}"
-                                    IsChecked="{Binding IsFiltered}"
-                                    IsEnabled="{Binding $parent[Window].((ui:MainViewModel)DataContext).CanEditSettings}"
-                                    AutomationProperties.Name="{Binding Name}"/>
-                        </Grid>
-                      </Border>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <StackPanel IsEnabled="{Binding CanEditSettings}">
-                  <TextBlock x:Name="UserFilterModeLabel" Text="{DynamicResource UserFilterModeLabel}" Classes="fieldLabel spaced"/>
-                  <ComboBox MaxWidth="460"
-                            HorizontalAlignment="Left"
-                            ItemsSource="{Binding UserFilterModeOptions}"
-                            SelectedItem="{Binding SelectedUserFilterMode}"
-                            AutomationProperties.LabeledBy="{Binding #UserFilterModeLabel}">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate x:DataType="ui:FilterOption">
-                        <TextBlock Text="{Binding DisplayName}"/>
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
-                  <TextBlock Text="{DynamicResource UserFilterModeHint}" Classes="hint"/>
-                  <CheckBox Classes="switch"
-                            Margin="0,18,0,0"
-                            HorizontalAlignment="Left"
-                            Content="{DynamicResource LockBrowsersLabel}"
-                            AutomationProperties.Name="{DynamicResource LockBrowsersLabel}"
-                            IsChecked="{Binding LockBrowsers}"/>
-                  <TextBlock Text="{DynamicResource LockBrowsersHint}" Classes="hint"/>
-                </StackPanel>
-                <StackPanel x:Name="BrowserLockSection"
-                            Margin="0,12,0,0"
-                            IsVisible="{Binding HasBrowserLockDetails}">
-                  <DockPanel IsVisible="{Binding HasBrowserLockStatus}">
-                    <local:LineIcon Classes="state"
-                                    Classes.success="{Binding IsBrowserLockApplied}"
-                                    Foreground="{DynamicResource MutedBrush}"
-                                    Data="{Binding IsBrowserLockApplied, Converter={x:Static local:IconConverters.FromBrowserLock}}"
-                                    Margin="0,1,8,0"
-                                    VerticalAlignment="Top"/>
-                    <TextBlock Text="{Binding BrowserLockStatusText}" TextWrapping="Wrap"/>
-                  </DockPanel>
-                  <DockPanel Margin="0,6,0,0" IsVisible="{Binding HasBrowserLockFailures}">
-                    <local:LineIcon Data="{x:Static local:Icons.Error}"
-                                    Foreground="{DynamicResource ErrorBrush}"
-                                    Margin="0,1,8,0"
-                                    VerticalAlignment="Top"/>
-                    <TextBlock Text="{Binding BrowserLockFailedText}" TextWrapping="Wrap"/>
-                  </DockPanel>
-                  <DockPanel Margin="0,6,0,0" IsVisible="{Binding HasBrowsersFound}">
-                    <local:LineIcon Data="{x:Static local:Icons.Globe}"
-                                    Foreground="{DynamicResource MutedBrush}"
-                                    Margin="0,1,8,0"
-                                    VerticalAlignment="Top"/>
-                    <TextBlock Text="{Binding BrowsersFoundText}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
-                  </DockPanel>
-                  <DockPanel Margin="0,6,0,0" IsVisible="{Binding HasUnmanagedBrowsers}">
-                    <local:LineIcon Data="{x:Static local:Icons.Warning}"
-                                    Foreground="{DynamicResource WarningBrush}"
-                                    Margin="0,1,8,0"
-                                    VerticalAlignment="Top"/>
-                    <TextBlock Text="{Binding UnmanagedBrowsersText}" TextWrapping="Wrap"/>
-                  </DockPanel>
-                </StackPanel>
-              </StackPanel>
-            </Border>
-
             <Border Classes="panel" Margin="0,16,0,0" Padding="0">
               <Expander Classes="section"
                         IsExpanded="{Binding IsAdvancedExpanded}"
@@ -728,53 +773,65 @@
                     <TextBlock Text="{DynamicResource AdvancedHint}" Classes="hint"/>
                   </StackPanel>
                 </Expander.Header>
-                <StackPanel IsEnabled="{Binding CanEditSettings}">
-                  <TextBlock x:Name="UpstreamDnsLabel" Text="{DynamicResource DnsUpstreamLabel}" Classes="fieldLabel"/>
-                  <TextBox x:Name="UpstreamDnsBox"
-                           Width="280"
-                           HorizontalAlignment="Left"
-                           Text="{Binding UpstreamDns}"
-                           AutomationProperties.LabeledBy="{Binding #UpstreamDnsLabel}"/>
-                  <TextBlock Text="{DynamicResource DnsAddressHint}" Classes="hint"/>
-
-                  <TextBlock x:Name="DatabasePathLabel" Text="{DynamicResource DatabasePathLabel}" Classes="fieldLabel spaced"/>
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBox x:Name="DatabasePathBox"
-                             Text="{Binding DatabasePath}"
-                             AutomationProperties.LabeledBy="{Binding #DatabasePathLabel}"/>
-                    <Button Grid.Column="1"
-                            Margin="8,0,0,0"
-                            VerticalAlignment="Top"
-                            Content="{DynamicResource Browse}"
-                            AutomationProperties.Name="{DynamicResource ChooseDatabaseTitle}"
-                            Command="{Binding BrowseDatabaseCommand}"/>
+                <StackPanel>
+                  <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" Margin="0,0,0,20">
+                    <TextBlock Text="{DynamicResource InstallationLabel}" Margin="0,0,16,6" Foreground="{DynamicResource MutedBrush}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding InstallationText}" Margin="0,0,0,6" TextWrapping="Wrap"/>
+                    <TextBlock Grid.Row="1" Text="{DynamicResource SettingsFileLabel}" Margin="0,0,16,0" Foreground="{DynamicResource MutedBrush}"/>
+                    <TextBlock Grid.Row="1"
+                               Grid.Column="1"
+                               Text="{Binding SettingsPath}"
+                               TextWrapping="Wrap"
+                               ToolTip.Tip="{Binding SettingsPath}"/>
                   </Grid>
+                  <StackPanel IsEnabled="{Binding CanEditSettings}">
+                    <TextBlock x:Name="UpstreamDnsLabel" Text="{DynamicResource DnsUpstreamLabel}" Classes="fieldLabel"/>
+                    <TextBox x:Name="UpstreamDnsBox"
+                             Width="280"
+                             HorizontalAlignment="Left"
+                             Text="{Binding UpstreamDns}"
+                             AutomationProperties.LabeledBy="{Binding #UpstreamDnsLabel}"/>
+                    <TextBlock Text="{DynamicResource DnsAddressHint}" Classes="hint"/>
 
-                  <TextBlock x:Name="BackupDirectoryLabel" Text="{DynamicResource BackupDirectoryLabel}" Classes="fieldLabel spaced"/>
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBox x:Name="BackupDirectoryBox"
-                             Text="{Binding BackupDirectory}"
-                             AutomationProperties.LabeledBy="{Binding #BackupDirectoryLabel}"/>
-                    <Button Grid.Column="1"
-                            Margin="8,0,0,0"
-                            VerticalAlignment="Top"
-                            Content="{DynamicResource Browse}"
-                            AutomationProperties.Name="{DynamicResource ChooseBackupFolderTitle}"
-                            Command="{Binding BrowseBackupDirectoryCommand}"/>
-                  </Grid>
+                    <TextBlock x:Name="DatabasePathLabel" Text="{DynamicResource DatabasePathLabel}" Classes="fieldLabel spaced"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBox x:Name="DatabasePathBox"
+                               Text="{Binding DatabasePath}"
+                               AutomationProperties.LabeledBy="{Binding #DatabasePathLabel}"/>
+                      <Button Grid.Column="1"
+                              Margin="8,0,0,0"
+                              VerticalAlignment="Top"
+                              Content="{DynamicResource Browse}"
+                              AutomationProperties.Name="{DynamicResource ChooseDatabaseTitle}"
+                              Command="{Binding BrowseDatabaseCommand}"/>
+                    </Grid>
 
-                  <TextBlock x:Name="BackupCountLabel" Text="{DynamicResource BackupCountLabel}" Classes="fieldLabel spaced"/>
-                  <TextBox x:Name="BackupCountTextBox"
-                           Width="140"
-                           HorizontalAlignment="Left"
-                           Text="{Binding BackupCountText}"
-                           AutomationProperties.LabeledBy="{Binding #BackupCountLabel}"/>
-                  <TextBlock Text="{DynamicResource BackupCountHint}" Classes="hint"/>
+                    <TextBlock x:Name="BackupDirectoryLabel" Text="{DynamicResource BackupDirectoryLabel}" Classes="fieldLabel spaced"/>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBox x:Name="BackupDirectoryBox"
+                               Text="{Binding BackupDirectory}"
+                               AutomationProperties.LabeledBy="{Binding #BackupDirectoryLabel}"/>
+                      <Button Grid.Column="1"
+                              Margin="8,0,0,0"
+                              VerticalAlignment="Top"
+                              Content="{DynamicResource Browse}"
+                              AutomationProperties.Name="{DynamicResource ChooseBackupFolderTitle}"
+                              Command="{Binding BrowseBackupDirectoryCommand}"/>
+                    </Grid>
 
-                  <Button HorizontalAlignment="Left"
-                          Margin="0,20,0,0"
-                          Content="{DynamicResource RestoreDefaults}"
-                          Command="{Binding RestoreDefaultsCommand}"/>
+                    <TextBlock x:Name="BackupCountLabel" Text="{DynamicResource BackupCountLabel}" Classes="fieldLabel spaced"/>
+                    <TextBox x:Name="BackupCountTextBox"
+                             Width="140"
+                             HorizontalAlignment="Left"
+                             Text="{Binding BackupCountText}"
+                             AutomationProperties.LabeledBy="{Binding #BackupCountLabel}"/>
+                    <TextBlock Text="{DynamicResource BackupCountHint}" Classes="hint"/>
+
+                    <Button HorizontalAlignment="Left"
+                            Margin="0,20,0,0"
+                            Content="{DynamicResource RestoreDefaults}"
+                            Command="{Binding RestoreDefaultsCommand}"/>
+                  </StackPanel>
                 </StackPanel>
               </Expander>
             </Border>
@@ -876,16 +933,13 @@
                      VerticalAlignment="Center"
                      AutomationProperties.LiveSetting="Polite"/>
         </DockPanel>
-        <TextBlock Grid.Column="1"
-                   MaxWidth="420"
-                   Margin="20,0,0,0"
-                   VerticalAlignment="Center"
-                   FontSize="12"
-                   Foreground="{DynamicResource MutedBrush}"
-                   TextTrimming="CharacterEllipsis"
-                   ToolTip.Tip="{Binding SettingsPath}">
-          <Run Text="{DynamicResource SettingsFileLabel}"/><Run Text=": "/><Run Text="{Binding SettingsPath, Mode=OneWay}"/>
-        </TextBlock>
+        <Button Grid.Column="1"
+                Margin="20,0,0,0"
+                VerticalAlignment="Center"
+                Classes="link"
+                Content="{DynamicResource StatusDetails}"
+                Command="{Binding ShowStatusDetailsCommand}"
+                IsVisible="{Binding HasStatusDetails}"/>
       </Grid>
     </Border>
   </Grid>

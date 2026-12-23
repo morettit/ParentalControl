@@ -135,7 +135,7 @@ Per una categoria possono essere specificate più fonti dentro `Urls`.
 ### Utenti filtrati
 
 Per impostazione predefinita il filtro vale per tutti gli account del computer. La sezione `Users`
-indica chi ne è esente, come **Impostazioni > Utenti del computer** nell'interfaccia:
+indica chi ne è esente, come la pagina **Utenti** dell'interfaccia:
 
 ```json
 "Users": {
@@ -200,7 +200,7 @@ Gli account esenti non ricevono criteri. Quando un account diventa esente o `Loc
 disattivato, la protezione annulla solo le proprie modifiche e ripristina i valori e i permessi
 precedenti, entro 5 secondi o al successivo accesso dell'account. Le modifiche sono annotate in
 `browser-policies.json` accanto alle impostazioni e la disinstallazione le annulla anche negli
-account non collegati. **Impostazioni > Utenti del computer** indica gli account già protetti,
+account non collegati. La pagina **Utenti** dell'interfaccia indica gli account già protetti,
 quelli per cui il blocco non si è potuto applicare, i browser trovati e quelli che non accettano
 criteri.
 
@@ -353,15 +353,15 @@ SQLite, firewall, DNS o file hosts. Pagine, salvataggio, permessi, accessibilit�
 documentati in [docs/UI.md](docs/UI.md), con traduzioni
 [docs/UI.en.md](docs/UI.en.md), [docs/UI.fr.md](docs/UI.fr.md) e [docs/UI.es.md](docs/UI.es.md).
 
-L'interfaccia ha quattro pagine: Panoramica, Protezione, Cronologia e Impostazioni, che include la
-manutenzione della cronologia. Le modifiche si salvano in modo esplicito con **Salva e applica**
-(Ctrl+S) e la protezione le applica senza riavvii, confermandolo nella barra dei messaggi. Senza
-permessi di amministratore le impostazioni sono in sola lettura, con il pulsante **Riavvia come
-amministratore**. La lingua (italiano, inglese, spagnolo o francese) e il tema (come Windows, chiaro
-o scuro) sono preferenze personali di ogni utente Windows e non modificano `appsettings.json`.
-In **Impostazioni > Utenti del computer** si
-scelgono gli account esenti dal filtro e il blocco del DNS crittografato dei browser, nella pagina
-Protezione le categorie bloccate anche per gli esenti, e la cronologia indica l'utente di ogni blocco.
+L'interfaccia ha cinque pagine: Panoramica, Protezione, Utenti, Cronologia e Impostazioni, che
+include la manutenzione della cronologia. Le modifiche si salvano in modo esplicito con **Salva e
+applica** (Ctrl+S) e la protezione le applica senza riavvii, confermandolo nella barra dei messaggi.
+Senza permessi di amministratore le impostazioni sono in sola lettura, con il pulsante **Riavvia
+come amministratore**. La lingua (italiano, inglese, spagnolo o francese) e il tema (come Windows,
+chiaro o scuro) sono preferenze personali di ogni utente Windows e non modificano
+`appsettings.json`. Nella pagina **Utenti** si scelgono gli account esenti dal filtro e il blocco
+del DNS crittografato dei browser, nella pagina Protezione le categorie bloccate anche per gli
+esenti, e la cronologia indica l'utente di ogni blocco.
 
 ### Schermate UI
 
@@ -369,17 +369,17 @@ Protezione le categorie bloccate anche per gli esenti, e la cronologia indica l'
 
 ![Panoramica UI WPF](docs/screenshots/ui-dashboard.png)
 
-**Protezione e Cronologia**
+**Protezione, Utenti e Cronologia**
 
 ![Protezione UI WPF](docs/screenshots/ui-protection.png)
+
+![Utenti UI WPF](docs/screenshots/ui-users.png)
 
 ![Cronologia UI WPF](docs/screenshots/ui-history.png)
 
 **Impostazioni e manutenzione**
 
 ![Impostazioni UI WPF](docs/screenshots/ui-settings.png)
-
-![Utenti del computer UI WPF](docs/screenshots/ui-users.png)
 
 ![Manutenzione UI WPF](docs/screenshots/ui-maintenance.png)
 

@@ -17,13 +17,15 @@ internal static class Program
     }
 
     // X11 or XWayland on Linux, without UseWayland: the Wayland backend exposes nothing to the
-    // screen readers (AvaloniaUI/Avalonia#22696).
+    // screen readers (AvaloniaUI/Avalonia#22696). On macOS the items that Avalonia adds to the
+    // application menu, in English, give way to those of Desktop/MacApplicationMenu.cs.
     public static AppBuilder BuildAvaloniaApp()
     {
         return AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .WithInterFont()
             .With(new FontManagerOptions { DefaultFamilyName = FontFamily })
+            .With(new MacOSPlatformOptions { DisableDefaultApplicationMenuItems = true })
             .LogToTrace();
     }
 }

@@ -51,10 +51,6 @@ internal static class Capture
         {
             window.ScrollToMaintenance();
         }
-        else if (tab == "utenti")
-        {
-            window.ScrollToBrowserLock();
-        }
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
 

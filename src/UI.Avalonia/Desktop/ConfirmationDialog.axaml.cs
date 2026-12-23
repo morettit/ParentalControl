@@ -1,5 +1,8 @@
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using ParentalControl.UI.Localization;
 
 namespace ParentalControl.UI.Avalonia.Desktop;
 
@@ -29,7 +32,10 @@ public partial class ConfirmationDialog : Window
         bool destructive)
     {
         InitializeComponent();
-        Title = title;
+        // The title bar names the application, as WPF does; the question is the heading, and the
+        // name that screen readers announce when the dialog opens.
+        Title = UiStrings.Get("AppTitle");
+        AutomationProperties.SetName(this, title);
         TitleText.Text = title;
         MessageText.Text = message;
         ConfirmButton.Content = confirmText;
@@ -50,6 +56,8 @@ public partial class ConfirmationDialog : Window
     {
         Close(ConfirmationResult.Confirm);
     }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new NamedWindowPeer(this);
 
     private void Secondary_Click(object? sender, RoutedEventArgs e)
     {

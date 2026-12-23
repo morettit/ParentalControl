@@ -35,6 +35,7 @@ public partial class App : Application
 
         if (!capture)
         {
+            window.FitToWorkArea();
             window.Show();
             return;
         }
@@ -53,10 +54,6 @@ public partial class App : Application
             if (tab == "manutenzione")
             {
                 window.ScrollToMaintenance();
-            }
-            else if (tab == "utenti")
-            {
-                window.ScrollToBrowserLock();
             }
             Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
             {

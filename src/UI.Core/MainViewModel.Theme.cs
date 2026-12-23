@@ -83,9 +83,7 @@ public sealed partial class MainViewModel
         catch (Exception exception) when (
             exception is IOException or UnauthorizedAccessException)
         {
-            ShowStatus(
-                $"{UiStrings.Get("ThemeNotSaved")}: {exception.Message}",
-                StatusKind.Warning);
+            ShowStatus(UiStrings.Get("ThemeNotSaved"), StatusKind.Warning, DescribeFailure(exception));
         }
     }
 }

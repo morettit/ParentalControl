@@ -3,10 +3,6 @@ using ParentalControl.Tracking;
 
 namespace ParentalControl.UI;
 
-// The user closed the authentication window of an administrator: nothing changed.
-public sealed class AuthenticationCancelledException()
-    : OperationCanceledException("The authentication of an administrator was cancelled.");
-
 // Linux and macOS: the history belongs to root, so its maintenance goes through the CLI next to
 // the interface, which an administrator authorizes and which stops the protection while it
 // repairs or empties the database. The CLI reads the same settings as the interface.
@@ -42,7 +38,7 @@ public sealed class ElevatedMaintenanceService(IElevatedCli cli) : ITrackingMain
         await RunAsync(["--reset-db", "--yes"], cancellationToken);
     }
 
-    // A failure is reported with what the CLI wrote on stderr.
+    // A failure carries what the CLI wrote, shown on request next to a message of the interface.
     private async Task<CommandResult> RunAsync(
         IReadOnlyList<string> arguments,
         CancellationToken cancellationToken,
@@ -56,7 +52,6 @@ public sealed class ElevatedMaintenanceService(IElevatedCli cli) : ITrackingMain
             return result;
         }
 
-        var error = result.StandardError.Trim();
-        throw new IOException(error.Length > 0 ? error : $"The CLI exited with code {result.ExitCode}.");
+        throw CliCommandException.From(string.Join(' ', arguments), result);
     }
 }
