@@ -16,15 +16,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Explicit labels rather than macos-latest, which changes version without notice.
+        # Explicit labels rather than macos-latest, which changes version without notice. macOS
+        # runs on Intel, whose runners are always available: the Apple silicon ones, often busy
+        # for hours, run the same tests every night (macos-arm64.yml) and build the release (D12).
         include:
           - os: windows-latest
             build: ParentalControl.slnx
           - os: ubuntu-latest
             build: src/Tests/ParentalControl.Tests.csproj
           - os: ubuntu-24.04-arm
-            build: src/Tests/ParentalControl.Tests.csproj
-          - os: macos-26
             build: src/Tests/ParentalControl.Tests.csproj
           - os: macos-26-intel
             build: src/Tests/ParentalControl.Tests.csproj
@@ -157,17 +157,16 @@ jobs:
   # The protection installed for real on disposable Macs (phase 3 of the Linux and macOS plan),
   # from the archive that build-release.ps1 builds and signs ad hoc: the launchd daemon, the DNS of
   # every network service, the account at the console, the browser policies, the repair of the
-  # database and the removal. The runner is thrown away afterwards.
+  # database and the removal. The runner is thrown away afterwards. Both versions of macOS run
+  # here on Intel, and every night on Apple silicon (macos-arm64.yml, D12).
   macos-system-test:
     name: macOS system test on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            runtime: osx-arm64
-          - os: macos-26
-            runtime: osx-arm64
+          - os: macos-15-intel
+            runtime: osx-x64
           - os: macos-26-intel
             runtime: osx-x64
     runs-on: ${{ matrix.os }}

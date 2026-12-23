@@ -11,6 +11,12 @@ public sealed class ReleaseDocumentationTests
         RegexOptions.None,
         TimeSpan.FromSeconds(1));
 
+    // An image of the repository, in Markdown or in HTML.
+    private static readonly Regex LocalImage = new(
+        @"!\[[^\]]*\]\((?<path>(?!https?://)[^)\s]+)\)|<img\s[^>]*src=""(?<path>(?!https?://)[^""]+)""",
+        RegexOptions.None,
+        TimeSpan.FromSeconds(1));
+
     [Fact]
     public void Documentation_LinksTheFilesOfTheNewestRelease()
     {
@@ -47,6 +53,32 @@ public sealed class ReleaseDocumentationTests
                 Assert.Equal(tag, link.Groups["tag"].Value);
                 AssertBelongsToItsRelease(link);
             }
+        }
+    }
+
+    // The badges of the platforms and of the supported systems are files of docs/badges, like the
+    // screenshots: each README shows the same ones, and each exists.
+    [Fact]
+    public void Readmes_ShowTheSameImagesOfTheRepository()
+    {
+        var root = RepositoryRoot();
+        var shown = Directory.GetFiles(root, "README*.md").ToDictionary(
+            readme => Path.GetFileName(readme),
+            readme => LocalImage.Matches(File.ReadAllText(readme))
+                .Select(image => image.Groups["path"].Value)
+                .ToHashSet());
+
+        var italian = shown["README.md"];
+        Assert.NotEmpty(italian);
+        foreach (var (readme, images) in shown)
+        {
+            foreach (var image in images)
+            {
+                Assert.True(File.Exists(Path.Combine(root, image)), $"{readme} shows {image}, which does not exist.");
+            }
+            Assert.True(
+                images.SetEquals(italian),
+                $"{readme} differs from README.md: it lacks [{string.Join(", ", italian.Except(images))}] and adds [{string.Join(", ", images.Except(italian))}].");
         }
     }
 

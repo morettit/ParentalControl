@@ -7,13 +7,22 @@
 [![Build](https://github.com/morettit/ParentalControl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/morettit/ParentalControl/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/morettit/ParentalControl?display_name=tag&sort=semver)](https://github.com/morettit/ParentalControl/releases)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4)](#descargas)
+[![Windows](docs/badges/platform-windows.svg)](#descargas)
+[![Linux](docs/badges/platform-linux.svg)](docs/CLI.es.md#linux)
+[![macOS](docs/badges/platform-macos.svg)](docs/CLI.es.md#macos-vista-previa)
 [![Codecov](https://codecov.io/gh/morettit/ParentalControl/graph/badge.svg?branch=main)](https://codecov.io/gh/morettit/ParentalControl)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=morettit_ParentalControl&metric=alert_status)](https://sonarcloud.io/dashboard?id=morettit_ParentalControl)
 [![Errores](https://sonarcloud.io/api/project_badges/measure?project=morettit_ParentalControl&metric=bugs)](https://sonarcloud.io/dashboard?id=morettit_ParentalControl)
 [![Vulnerabilidades](https://sonarcloud.io/api/project_badges/measure?project=morettit_ParentalControl&metric=vulnerabilities)](https://sonarcloud.io/dashboard?id=morettit_ParentalControl)
 [![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=morettit_ParentalControl&metric=code_smells)](https://sonarcloud.io/dashboard?id=morettit_ParentalControl)
+
+<!-- Las insignias de las plataformas y de los sistemas compatibles están en docs/badges: las dibuja scripts/build-badges.ps1. -->
+[![Windows 11](docs/badges/system-windows.svg)](#descargas)
+[![Ubuntu 22.04+](docs/badges/system-ubuntu.svg)](docs/CLI.es.md#linux)
+[![Debian 13](docs/badges/system-debian.svg)](docs/CLI.es.md#linux)
+[![Fedora 43+](docs/badges/system-fedora.svg)](docs/CLI.es.md#linux)
+[![macOS 15+](docs/badges/system-macos.svg)](docs/CLI.es.md#macos-vista-previa)
 
 ## Índice
 
@@ -581,10 +590,14 @@ Con PowerShell 7 y `-Runtime linux-x64` o `-Runtime linux-arm64`, el mismo scrip
 `release/<runtime>/assets` el archivo comprimido y los paquetes `.deb` y `.rpm` de la CLI para
 Linux; en un Mac, con `-Runtime osx-arm64` o `-Runtime osx-x64`, el archivo comprimido de la CLI
 para macOS, con el programa firmado ad hoc. El workflow los genera en los runners de cada sistema,
-cada uno después de las pruebas portables, comprueba que estén todos los archivos esperados y
-escribe un único `SHA256SUMS`; luego crea las atestaciones y publica la release. Un push a una rama
-`port/**` que cambia cómo se genera la release la ensaya con la versión
-`0.0.<número de ejecución>`, sin atestaciones y sin publicar nada.
+cada uno después de las pruebas portables, y arranca el programa de cada archivo comprimido de la
+CLI para Linux y macOS en el procesador al que está destinado; comprueba que estén todos los
+archivos esperados y escribe un único `SHA256SUMS`; luego crea las atestaciones y publica la
+release, si las últimas pruebas nocturnas en los Mac con Apple silicon no encontraron errores. Los
+runners con Apple silicon de GitHub suelen estar ocupados durante horas: cada push prueba macOS en
+los Mac Intel, y el workflow `macos-arm64.yml` repite cada noche las pruebas portables y la prueba
+de sistema en los Mac con Apple silicon. Un push a una rama `port/**` que cambia cómo se genera la
+release la ensaya con la versión `0.0.<número de ejecución>`, sin atestaciones y sin publicar nada.
 
 Si existe, `.github/release-notes/<tag>.md`, escrito en los cuatro idiomas como la documentación,
 precede a las notas generadas por GitHub. Con una nueva versión los enlaces a los archivos en los

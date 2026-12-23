@@ -454,6 +454,9 @@ public sealed class BlocklistComposerTests
 
             Assert.True(await WaitUntilAsync(() => statusFile.Read()?.HasApplied(savedAt) == true));
             Assert.Equal(2, statusFile.Read()!.BlockedDomains);
+            // The worker writes the file, then keeps what it wrote: the two agree once the update
+            // has ended.
+            await WaitUntilAsync(() => Equals(statusFile.Read(), worker.Status));
             Assert.Equal(statusFile.Read(), worker.Status);
         }
         finally

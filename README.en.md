@@ -7,13 +7,22 @@
 [![Build](https://github.com/morettit/ParentalControl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/morettit/ParentalControl/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/morettit/ParentalControl?display_name=tag&sort=semver)](https://github.com/morettit/ParentalControl/releases)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4)](#download)
+[![Windows](docs/badges/platform-windows.svg)](#download)
+[![Linux](docs/badges/platform-linux.svg)](docs/CLI.en.md#linux)
+[![macOS](docs/badges/platform-macos.svg)](docs/CLI.en.md#macos-preview)
 [![Codecov](https://codecov.io/gh/morettit/ParentalControl/graph/badge.svg?branch=main)](https://codecov.io/gh/morettit/ParentalControl)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=morettit_ParentalControl&metric=alert_status)](https://sonarcloud.io/dashboard?id=morettit_ParentalControl)
 [![Bugs](https://sonarcloud.io/api/project_badges/measure?project=morettit_ParentalControl&metric=bugs)](https://sonarcloud.io/dashboard?id=morettit_ParentalControl)
 [![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=morettit_ParentalControl&metric=vulnerabilities)](https://sonarcloud.io/dashboard?id=morettit_ParentalControl)
 [![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=morettit_ParentalControl&metric=code_smells)](https://sonarcloud.io/dashboard?id=morettit_ParentalControl)
+
+<!-- The badges of the platforms and of the supported systems are in docs/badges: scripts/build-badges.ps1 draws them. -->
+[![Windows 11](docs/badges/system-windows.svg)](#download)
+[![Ubuntu 22.04+](docs/badges/system-ubuntu.svg)](docs/CLI.en.md#linux)
+[![Debian 13](docs/badges/system-debian.svg)](docs/CLI.en.md#linux)
+[![Fedora 43+](docs/badges/system-fedora.svg)](docs/CLI.en.md#linux)
+[![macOS 15+](docs/badges/system-macos.svg)](docs/CLI.en.md#macos-preview)
 
 ## Table of contents
 
@@ -476,8 +485,12 @@ With PowerShell 7 and `-Runtime linux-x64` or `-Runtime linux-arm64`, the same s
 `release/<runtime>/assets` the archive and the `.deb` and `.rpm` packages of the CLI for Linux; on
 a Mac, with `-Runtime osx-arm64` or `-Runtime osx-x64`, the archive of the CLI for macOS, with the
 program signed ad hoc. The workflow builds them on the runners of each system, each after the
-portable tests, checks that every expected file is there and writes a single `SHA256SUMS`; then it
-creates the attestations and publishes the release. A push to a `port/**` branch that changes how
+portable tests, and starts the program of every archive of the CLI for Linux and macOS on the
+processor it is for; it checks that every expected file is there and writes a single `SHA256SUMS`;
+then it creates the attestations and publishes the release, if the last nightly tests on Apple
+silicon Macs found no fault. The Apple silicon runners of GitHub are often busy for hours: every
+push tests macOS on Intel Macs, and the `macos-arm64.yml` workflow repeats the portable tests and
+the system test on Apple silicon Macs every night. A push to a `port/**` branch that changes how
 the release is built rehearses it with the version `0.0.<run number>`, without attestations and
 without publishing anything.
 
