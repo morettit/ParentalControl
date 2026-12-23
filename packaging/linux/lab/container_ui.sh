@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# F0.4 in a disposable container: the packages of the distribution, then f0_avalonia.sh, so that
-# the same prototype meets the Orca of each distribution.
-# Usage, inside the container: container_ui.sh <packaging directory> <published prototype> <results directory>
+# F0.4 and F4 in a disposable container: the packages of the distribution, then the check, so that
+# the same application meets the Orca of each distribution: f0_avalonia.sh for the prototype of
+# F0.4, ui_check.sh for the interface.
+# Usage, inside the container: container_ui.sh <packaging directory> <published application> <results directory> [check]
 set -u
 LAB="$1"
 APP="$2"
 OUT="$3"
+CHECK="${4:-f0_avalonia.sh}"
 if command -v apt-get > /dev/null; then
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq > /dev/null
@@ -18,4 +20,5 @@ fi
 mkdir -p "$OUT"
 . /etc/os-release
 echo "$PRETTY_NAME, Orca $(orca --version 2>/dev/null | grep -oE '[0-9][0-9.]*' | head -1)" | tee "$OUT/system.txt"
-bash "$LAB/linux/lab/f0_avalonia.sh" "$APP" "$OUT/avalonia"
+if [ "$CHECK" = f0_avalonia.sh ]; then RESULTS=avalonia; else RESULTS=interface; fi
+bash "$LAB/linux/lab/$CHECK" "$APP" "$OUT/$RESULTS"
